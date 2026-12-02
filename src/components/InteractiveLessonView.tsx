@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { InteractiveLesson, Exercise } from '../data/lessonExercises';
 import {
   X,
@@ -11,9 +11,16 @@ import {
   BookOpen,
   ArrowRight,
   RotateCcw,
-  Lightbulb
+  Lightbulb,
+  AlertCircle,
+  SkipForward
 } from 'lucide-react';
-import { speakChinese, ChineseSpeechRecognizer, isSpeechRecognitionSupported } from '../utils/speech';
+import {
+  speakChinese,
+  ChineseSpeechRecognizer,
+  isSpeechRecognitionSupported,
+  evaluateChineseSpeech
+} from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
 import confetti from 'canvas-confetti';
 
@@ -38,6 +45,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenResult, setSpokenResult] = useState('');
+  const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
   // Status for current question check
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -49,6 +57,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   // Initialize or reset state when exercise changes
   useEffect(() => {
+    recognizerRef.current?.stop();
+    recognizerRef.current = null;
+    setIsListeningMic(false);
     setCheckStatus('idle');
     setSelectedChoiceId(null);
     setSpokenResult('');
@@ -68,6 +79,10 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         }))
       );
     }
+
+    return () => {
+      recognizerRef.current?.stop();
+    };
   }, [stepIndex, currentExercise]);
 
   const handlePlayAudio = (text?: string) => {
@@ -106,11 +121,19 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   // Speech Recognition handler
   const handleStartMic = () => {
-    if (!isSpeechRecognitionSupported()) {
-      alert('Vui lòng mở trên Safari (iOS) hoặc Chrome để dùng Micro.');
+    if (isListeningMic) {
+      // Tap while recording -> stop immediately and evaluate captured transcript
+      recognizerRef.current?.stop();
       return;
     }
 
+    if (!isSpeechRecognitionSupported()) {
+      setErrorMessage('Trình duyệt này chưa hỗ trợ Micro nhận diện giọng nói (hãy dùng Safari/Chrome hoặc bấm "Bỏ qua câu nói").');
+      return;
+    }
+
+    setErrorMessage('');
+    setCheckStatus('idle');
     setIsListeningMic(true);
     setSpokenResult('');
 
@@ -131,14 +154,14 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
       }
     );
 
+    recognizerRef.current = recognizer;
     recognizer.start();
   };
 
   const verifySpeech = (text: string) => {
-    const cleanSpoken = text.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
-    const cleanTarget = (currentExercise.targetHanzi || '').replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
+    const isMatch = evaluateChineseSpeech(text, currentExercise.targetHanzi || '');
 
-    if (cleanSpoken.includes(cleanTarget) || cleanTarget.includes(cleanSpoken)) {
+    if (isMatch) {
       setCheckStatus('correct');
       soundFx.playSuccess();
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
@@ -213,7 +236,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         <div className="my-5 p-4 bg-slate-800/80 rounded-2xl border border-slate-700 w-full max-w-xs">
           <span className="text-xs text-slate-400">Phần thưởng đạt được:</span>
           <p className="text-3xl font-extrabold text-amber-400 mt-1">+50 XP</p>
-          <p className="text-[11px] text-emerald-400 font-semibold mt-1">🔓 Đã hoàn thành ải 1 và mở ải tiếp theo!</p>
+          <p className="text-[11px] text-emerald-400 font-semibold mt-1">
+            🔓 Đã hoàn thành ải {lesson.levelNumber} và mở ải tiếp theo!
+          </p>
         </div>
 
         <button
@@ -457,11 +482,17 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
         {/* 5. SPEAK TYPE (Luyện nói) */}
         {currentExercise.type === 'speak' && (
-          <div className="flex flex-col items-center text-center space-y-4 w-full max-w-sm mx-auto">
-            <h1 className="text-6xl font-chinese font-bold text-white">
+          <div className="flex flex-col items-center text-center space-y-3 w-full max-w-sm mx-auto">
+            <h1
+              className={`font-chinese font-bold text-white px-2 ${
+                (currentExercise.targetHanzi?.length || 0) > 6
+                  ? 'text-3xl leading-snug'
+                  : 'text-5xl'
+              }`}
+            >
               {currentExercise.targetHanzi}
             </h1>
-            <p className="text-2xl font-mono font-bold text-red-400">
+            <p className="text-xl font-mono font-bold text-red-400">
               {currentExercise.targetPinyin}
             </p>
             <p className="text-xs text-slate-300">"{currentExercise.targetVietnamese}"</p>
@@ -473,27 +504,46 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               <Volume2 className="w-4 h-4" /> Nghe đọc mẫu
             </button>
 
-            <div className="pt-3 flex flex-col items-center">
+            <div className="pt-2 flex flex-col items-center">
               <button
                 onClick={handleStartMic}
-                disabled={isListeningMic}
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 ${
                   isListeningMic
-                    ? 'bg-red-500 text-white animate-pulse'
+                    ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-tr from-red-600 to-amber-500 text-white hover:scale-105'
                 }`}
               >
                 <Mic className="w-8 h-8" />
               </button>
               <span className="text-xs text-slate-400 mt-2">
-                {isListeningMic ? 'Đang lắng nghe...' : 'Bấm micro và đọc to'}
+                {isListeningMic ? 'Đang lắng nghe... (Chạm lại để dừng & chấm)' : 'Bấm micro và đọc to'}
               </span>
             </div>
 
             {spokenResult && (
-              <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs w-full">
                 Máy nghe: <strong className="text-white font-chinese font-bold">"{spokenResult}"</strong>
               </div>
+            )}
+
+            {errorMessage && (
+              <div className="p-3 rounded-2xl bg-amber-950/70 border border-amber-500/50 text-amber-200 text-xs flex items-start gap-2 text-left w-full animate-fade-in">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {checkStatus === 'idle' && (
+              <button
+                onClick={() => {
+                  recognizerRef.current?.stop();
+                  goToNextStep();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-medium border border-slate-700/70 transition active:scale-95"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+                Không tiện nói lúc này (Bỏ qua để qua bài)
+              </button>
             )}
           </div>
         )}
@@ -522,24 +572,36 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
         {/* Wrong Result Banner */}
         {checkStatus === 'wrong' && (
-          <div className="p-3.5 mb-2 rounded-2xl bg-rose-950/90 border border-rose-500/60 flex items-center justify-between text-rose-300 animate-fade-in shadow-xl">
-            <div className="flex items-center gap-2">
+          <div className="p-3.5 mb-2 rounded-2xl bg-rose-950/90 border border-rose-500/60 flex items-center justify-between gap-2 text-rose-300 animate-fade-in shadow-xl">
+            <div className="flex items-center gap-2 min-w-0">
               <XCircle className="w-6 h-6 text-rose-400 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-white">Chưa chính xác!</p>
                 <p className="text-[11px] text-rose-300">
                   {currentExercise.type === 'scramble'
                     ? `Đáp án: ${currentExercise.correctOrder?.join(' ')}`
+                    : currentExercise.type === 'speak'
+                    ? 'Máy nghe chưa khớp câu mẫu. Bạn có thể đọc lại hoặc bỏ qua.'
                     : 'Hãy thử lại nhé!'}
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => setCheckStatus('idle')}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition active:scale-95"
-            >
-              Thử lại
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => setCheckStatus('idle')}
+                className="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition active:scale-95"
+              >
+                Thử lại
+              </button>
+              {currentExercise.type === 'speak' && (
+                <button
+                  onClick={goToNextStep}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition active:scale-95"
+                >
+                  Bỏ qua →
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -554,7 +616,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
             }`}
           >
-            {currentExercise.type === 'intro' ? 'Đã hiểu, Tiếp tục' : 'Kiểm tra'}
+            {currentExercise.type === 'intro'
+              ? 'Đã hiểu, Tiếp tục'
+              : currentExercise.type === 'speak'
+              ? 'Hãy bấm Micro ở trên để nói'
+              : 'Kiểm tra'}
           </button>
         )}
       </div>

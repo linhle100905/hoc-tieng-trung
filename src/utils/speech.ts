@@ -147,9 +147,77 @@ export const isSpeechRecognitionSupported = (): boolean => {
   return typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window);
 };
 
+// Normalize spoken/target Chinese text for resilient matching on mobile ASR
+const normalizeChineseForMatch = (input: string): string => {
+  const digitMap: Record<string, string> = {
+    '0': '零',
+    '1': '一',
+    '2': '二',
+    '3': '三',
+    '4': '四',
+    '5': '五',
+    '6': '六',
+    '7': '七',
+    '8': '八',
+    '9': '九'
+  };
+
+  return input
+    .replace(/[0-9]/g, (d) => digitMap[d] || d)
+    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、；：“”‘’（）\s]/g, '')
+    .trim();
+};
+
+export const evaluateChineseSpeech = (spoken: string, target: string): boolean => {
+  const cleanSpoken = normalizeChineseForMatch(spoken);
+  const cleanTarget = normalizeChineseForMatch(target);
+
+  if (!cleanSpoken || !cleanTarget) return false;
+  if (cleanSpoken.includes(cleanTarget) || cleanTarget.includes(cleanSpoken)) {
+    return true;
+  }
+
+  // Character overlap check (handles slight mobile ASR differences like 儿化音 or single missed words)
+  const spokenChars = cleanSpoken.split('');
+  let matchedCount = 0;
+  for (const ch of cleanTarget) {
+    const idx = spokenChars.indexOf(ch);
+    if (idx !== -1) {
+      matchedCount++;
+      spokenChars.splice(idx, 1);
+    }
+  }
+
+  const ratio = matchedCount / cleanTarget.length;
+  return ratio >= 0.6;
+};
+
+const formatSpeechError = (errorCode: string): string => {
+  switch (errorCode) {
+    case 'not-allowed':
+    case 'permission-denied':
+      return 'Chưa cấp quyền Micro. Hãy vào Cài đặt trình duyệt/iPhone để cho phép Micro hoặc bấm "Bỏ qua câu nói".';
+    case 'service-not-allowed':
+      return 'iPhone đang chặn nhận diện giọng nói trong chế độ App màn hình chính (hoặc chưa bật "Đọc chính tả" trong Cài đặt > Bàn phím). Bạn có thể mở bằng Safari hoặc bấm "Bỏ qua câu nói".';
+    case 'no-speech':
+      return 'Không nghe thấy giọng nói. Hãy ghé sát Micro, nói to rõ hơn hoặc bấm "Bỏ qua câu nói".';
+    case 'audio-capture':
+      return 'Không tìm thấy Micro trên thiết bị hoặc Micro đang bị ứng dụng khác chiếm dụng.';
+    case 'network':
+      return 'Lỗi kết nối mạng khi nhận diện giọng nói. Kiểm tra Wi-Fi/4G hoặc bấm "Bỏ qua câu nói".';
+    case 'aborted':
+      return '';
+    default:
+      return `Không thể nhận diện giọng nói (${errorCode}). Bạn có thể thử lại hoặc bấm "Bỏ qua câu nói".`;
+  }
+};
+
 // Speech Recognition helper
 export class ChineseSpeechRecognizer {
   private recognition: any = null;
+  private latestTranscript = '';
+  private hasFinalized = false;
+  private hasError = false;
 
   constructor(
     private onResult: (text: string, isFinal: boolean) => void,
@@ -162,28 +230,44 @@ export class ChineseSpeechRecognizer {
       this.recognition.lang = 'zh-CN';
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
+      this.recognition.maxAlternatives = 3;
 
       this.recognition.onresult = (event: any) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
+        let fullTranscript = '';
+        let isAnyFinal = false;
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
+        for (let i = 0; i < event.results.length; ++i) {
+          fullTranscript += event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
-          } else {
-            interimTranscript += event.results[i][0].transcript;
+            isAnyFinal = true;
           }
         }
 
-        const transcript = finalTranscript || interimTranscript;
-        this.onResult(transcript.trim(), !!finalTranscript);
+        const clean = fullTranscript.trim();
+        this.latestTranscript = clean;
+
+        if (isAnyFinal) {
+          this.hasFinalized = true;
+        }
+        this.onResult(clean, isAnyFinal);
       };
 
       this.recognition.onerror = (event: any) => {
-        this.onError(event.error || 'Lỗi nhận diện âm thanh');
+        this.hasError = true;
+        const friendlyMsg = formatSpeechError(event.error || 'unknown');
+        if (friendlyMsg) {
+          this.onError(friendlyMsg);
+        }
       };
 
       this.recognition.onend = () => {
+        // On iOS Safari / some mobile browsers, onend fires with only interim results and never emits isFinal=true
+        if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
+          this.hasFinalized = true;
+          this.onResult(this.latestTranscript, true);
+        } else if (!this.hasFinalized && !this.latestTranscript && !this.hasError) {
+          this.onError('Chưa thu được giọng nói. Hãy nói ngay sau khi bấm Micro hoặc bấm "Bỏ qua câu nói".');
+        }
         this.onEnd();
       };
     }
@@ -192,12 +276,21 @@ export class ChineseSpeechRecognizer {
   public start() {
     if (this.recognition) {
       try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        this.latestTranscript = '';
+        this.hasFinalized = false;
+        this.hasError = false;
         this.recognition.start();
       } catch (e) {
         console.warn('Speech recognition already started or error', e);
+        this.onError('Không thể bật Micro lúc này. Hãy thử lại hoặc bấm "Bỏ qua câu nói".');
+        this.onEnd();
       }
     } else {
-      this.onError('Trình duyệt chưa bật quyền Micro hoặc chưa hỗ trợ');
+      this.onError('Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy bấm "Bỏ qua câu nói" để học tiếp.');
+      this.onEnd();
     }
   }
 

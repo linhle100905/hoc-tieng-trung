@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { LearningLevel, DialogueTurn } from '../data/conversations';
 import {
   Volume2,
@@ -9,9 +9,16 @@ import {
   Play,
   RotateCcw,
   CheckCircle2,
-  UserCheck
+  UserCheck,
+  AlertCircle
 } from 'lucide-react';
-import { speakChinese, ChineseSpeechRecognizer, isSpeechRecognitionSupported } from '../utils/speech';
+import {
+  speakChinese,
+  ChineseSpeechRecognizer,
+  isSpeechRecognitionSupported,
+  evaluateChineseSpeech
+} from '../utils/speech';
+import { soundFx } from '../utils/soundFx';
 import confetti from 'canvas-confetti';
 
 interface DialogueViewProps {
@@ -30,12 +37,25 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   const [isRolePlayMode, setIsRolePlayMode] = useState(true);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenTranscript, setSpokenTranscript] = useState('');
+  const [micFeedback, setMicFeedback] = useState('');
   const [completedTurns, setCompletedTurns] = useState<number[]>([]);
   const [isFinished, setIsFinished] = useState(false);
+  const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
   const turns = level.dialogue;
   const currentTurn: DialogueTurn = turns[activeTurnIndex];
   const isUserTurn = currentTurn?.speaker === 'B';
+
+  useEffect(() => {
+    recognizerRef.current?.stop();
+    recognizerRef.current = null;
+    setIsListeningMic(false);
+    setSpokenTranscript('');
+    setMicFeedback('');
+    return () => {
+      recognizerRef.current?.stop();
+    };
+  }, [activeTurnIndex]);
 
   const handlePlaySentence = async (text: string) => {
     await speakChinese(text, 0.9);
@@ -54,11 +74,17 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
   // Start Mic for User's Turn
   const handleStartSpeakingTurn = () => {
-    if (!isSpeechRecognitionSupported()) {
-      alert('Vui lòng mở trên trình duyệt Safari (iOS) hoặc Chrome để sử dụng Micro.');
+    if (isListeningMic) {
+      recognizerRef.current?.stop();
       return;
     }
 
+    if (!isSpeechRecognitionSupported()) {
+      setMicFeedback('Trình duyệt này chưa hỗ trợ Micro nhận diện giọng nói. Hãy bấm "Bỏ qua →" để học tiếp.');
+      return;
+    }
+
+    setMicFeedback('');
     setIsListeningMic(true);
     setSpokenTranscript('');
 
@@ -72,36 +98,23 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       },
       (error) => {
         setIsListeningMic(false);
-        console.warn('Lỗi thu âm:', error);
+        setMicFeedback(error);
       },
       () => {
         setIsListeningMic(false);
       }
     );
 
+    recognizerRef.current = recognizer;
     recognizer.start();
   };
 
   const checkSpeech = (spoken: string) => {
-    const cleanSpoken = spoken.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
-    const cleanTarget = currentTurn.hanzi.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
-
-    // Check if spoken contains key target characters
-    let isMatch = false;
-    if (cleanSpoken.length > 0 && (cleanSpoken.includes(cleanTarget) || cleanTarget.includes(cleanSpoken))) {
-      isMatch = true;
-    } else {
-      // Partial match for longer sentences (at least 50% matched)
-      let matches = 0;
-      for (const char of cleanSpoken) {
-        if (cleanTarget.includes(char)) matches++;
-      }
-      if (matches >= Math.min(cleanTarget.length, 3)) {
-        isMatch = true;
-      }
-    }
+    const isMatch = evaluateChineseSpeech(spoken, currentTurn.hanzi);
 
     if (isMatch) {
+      soundFx.playSuccess();
+      setMicFeedback('');
       confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
       const newCompleted = [...completedTurns, currentTurn.id];
       setCompletedTurns(newCompleted);
@@ -115,14 +128,18 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           if (turns[nextIndex].speaker === 'A') {
             speakChinese(turns[nextIndex].hanzi, 0.9);
           }
-        }, 1000);
+        }, 900);
       } else {
         finishLevel();
       }
+    } else {
+      soundFx.playWrong();
+      setMicFeedback('Máy nghe chưa khớp câu mẫu. Bạn hãy đọc lại rõ hơn hoặc bấm "Bỏ qua →".');
     }
   };
 
   const finishLevel = () => {
+    soundFx.playLevelUp();
     setIsFinished(true);
     confetti({ particleCount: 120, spread: 90, origin: { y: 0.5 } });
     onLevelCompleted(level.levelNumber, level.xpReward);
@@ -280,20 +297,22 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
             <div className="flex items-center gap-3">
               <button
                 onClick={handleStartSpeakingTurn}
-                disabled={isListeningMic}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-lg transition active:scale-95 ${
                   isListeningMic
-                    ? 'bg-red-500 text-white animate-pulse'
+                    ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-r from-red-600 to-amber-500 text-white hover:scale-105'
                 }`}
               >
                 <Mic className="w-4 h-4" />
-                {isListeningMic ? 'Đang lắng nghe bạn đọc...' : 'Bấm Micro và đọc'}
+                {isListeningMic ? 'Đang nghe... (Chạm để dừng)' : 'Bấm Micro và đọc'}
               </button>
 
               <button
-                onClick={handleSkipOrNext}
-                className="px-3 py-2 text-xs text-slate-400 hover:text-white rounded-xl bg-slate-800"
+                onClick={() => {
+                  recognizerRef.current?.stop();
+                  handleSkipOrNext();
+                }}
+                className="px-3 py-2 text-xs text-slate-300 hover:text-white rounded-xl bg-slate-800 border border-slate-700"
               >
                 Bỏ qua →
               </button>
@@ -303,6 +322,13 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               <p className="text-[11px] text-slate-400 mt-2">
                 Máy nghe được: <strong className="text-white font-chinese">"{spokenTranscript}"</strong>
               </p>
+            )}
+
+            {micFeedback && (
+              <div className="mt-2 p-2.5 rounded-xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-[11px] flex items-start gap-1.5 text-left w-full">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <span>{micFeedback}</span>
+              </div>
             )}
           </div>
         ) : (
