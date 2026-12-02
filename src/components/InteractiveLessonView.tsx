@@ -28,12 +28,18 @@ interface InteractiveLessonViewProps {
   lesson: InteractiveLesson;
   onExit: () => void;
   onComplete: (xpEarned: number) => void;
+  onNextChapter?: () => void;
+  nextChapterNumber?: number;
+  completedChaptersCount?: number;
 }
 
 export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   lesson,
   onExit,
-  onComplete
+  onComplete,
+  onNextChapter,
+  nextChapterNumber,
+  completedChaptersCount
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
@@ -52,11 +58,22 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [isFinished, setIsFinished] = useState(false);
 
-  const currentExercise: Exercise = lesson.exercises[stepIndex];
+  // Reset entire lesson progression if switching directly to another chapter
+  useEffect(() => {
+    setStepIndex(0);
+    setIsFinished(false);
+    setCheckStatus('idle');
+    setSelectedChoiceId(null);
+    setSpokenResult('');
+    setErrorMessage('');
+  }, [lesson]);
+
+  const currentExercise: Exercise | undefined = lesson.exercises[stepIndex] || lesson.exercises[0];
   const progressPercent = Math.round(((stepIndex + 1) / lesson.exercises.length) * 100);
 
   // Initialize or reset state when exercise changes
   useEffect(() => {
+    if (!currentExercise) return;
     recognizerRef.current?.stop();
     recognizerRef.current = null;
     setIsListeningMic(false);
@@ -211,9 +228,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
       setIsFinished(true);
       soundFx.playLevelUp();
       confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } });
-      onComplete(50);
+      onComplete(lesson.xpReward || 25);
     }
   };
+
+  if (!currentExercise) return null;
 
   const canCheck =
     currentExercise.type === 'intro' ||
@@ -224,29 +243,59 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     (currentExercise.type === 'speak' && checkStatus !== 'idle');
 
   if (isFinished) {
+    const rewardXp = lesson.xpReward || 25;
+    const isAll4Done = (completedChaptersCount ?? 4) >= 4;
     return (
       <div className="flex flex-col items-center justify-center p-6 bg-slate-900 rounded-3xl border border-slate-800 text-center shadow-2xl my-auto animate-fade-in pt-[max(48px,env(safe-area-inset-top,48px))] pb-[max(36px,env(safe-area-inset-bottom,36px))]">
         <div className="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500/40 rounded-full flex items-center justify-center mb-4">
           <Trophy className="w-10 h-10 text-amber-400 animate-bounce" />
         </div>
-        <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Hoàn Thành Bài Học!</span>
-        <h2 className="text-2xl font-bold text-white mt-1">{lesson.levelTitle}</h2>
-        <p className="text-xs text-slate-300 mt-1">Bạn vừa tự tay vượt qua toàn bộ các thử thách giao tiếp này!</p>
+        <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+          {lesson.chapterNumber
+            ? `Hoàn Thành Chương ${lesson.chapterNumber}/4 • Ải ${lesson.levelNumber}`
+            : 'Hoàn Thành Bài Học!'}
+        </span>
+        <h2 className="text-xl font-bold text-white mt-1">
+          {lesson.chapterTitle ? `${lesson.levelTitle}: ${lesson.chapterTitle}` : lesson.levelTitle}
+        </h2>
+        {lesson.difficultyLabel && (
+          <span className="mt-1.5 text-[11px] font-bold px-3 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            {lesson.difficultyLabel}
+          </span>
+        )}
+        <p className="text-xs text-slate-300 mt-2">Bạn vừa tự tay vượt qua toàn bộ các thử thách trong chương này!</p>
 
         <div className="my-5 p-4 bg-slate-800/80 rounded-2xl border border-slate-700 w-full max-w-xs">
           <span className="text-xs text-slate-400">Phần thưởng đạt được:</span>
-          <p className="text-3xl font-extrabold text-amber-400 mt-1">+50 XP</p>
+          <p className="text-3xl font-extrabold text-amber-400 mt-1">+{rewardXp} XP</p>
           <p className="text-[11px] text-emerald-400 font-semibold mt-1">
-            🔓 Đã hoàn thành ải {lesson.levelNumber} và mở ải tiếp theo!
+            {isAll4Done
+              ? `🔓 Đã hoàn thành 4/4 chương Ải ${lesson.levelNumber} và mở khóa Ải tiếp theo!`
+              : `📌 Tiến độ Ải ${lesson.levelNumber}: ${completedChaptersCount}/4 chương hoàn thành`}
           </p>
         </div>
 
-        <button
-          onClick={onExit}
-          className="w-full max-w-xs py-3.5 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-bold rounded-2xl text-sm shadow-xl shadow-green-600/30 transition active:scale-95"
-        >
-          Trở về Lộ trình
-        </button>
+        <div className="w-full max-w-xs space-y-2.5">
+          {onNextChapter && nextChapterNumber && (
+            <button
+              onClick={onNextChapter}
+              className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-bold rounded-2xl text-sm shadow-xl shadow-green-600/30 transition active:scale-95 flex items-center justify-center gap-1.5"
+            >
+              Học tiếp Chương {nextChapterNumber} <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+
+          <button
+            onClick={onExit}
+            className={`w-full py-3 font-bold rounded-2xl text-sm transition active:scale-95 ${
+              onNextChapter && nextChapterNumber
+                ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                : 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white shadow-xl shadow-green-600/30'
+            }`}
+          >
+            Trở về Lộ trình
+          </button>
+        </div>
       </div>
     );
   }
@@ -254,25 +303,36 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   return (
     <div className="flex flex-col h-full justify-between pt-[max(48px,env(safe-area-inset-top,48px))] pb-[max(36px,env(safe-area-inset-bottom,36px))] px-2">
       {/* TOP PROGRESS BAR: ĐẨY XUỐNG DƯỚI TAI THỎ / DYNAMIC ISLAND */}
-      <div className="shrink-0 flex items-center gap-3 pb-3 border-b border-slate-800">
-        <button
-          onClick={onExit}
-          className="p-1.5 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white transition active:scale-95"
-          title="Thoát bài học"
-        >
-          <X className="w-5 h-5" />
-        </button>
+      <div className="shrink-0 pb-2.5 border-b border-slate-800 space-y-1.5">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onExit}
+            className="p-1.5 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white transition active:scale-95"
+            title="Thoát bài học"
+          >
+            <X className="w-5 h-5" />
+          </button>
 
-        <div className="flex-1 bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700">
-          <div
-            className="bg-gradient-to-r from-green-500 to-emerald-400 h-full rounded-full transition-all duration-300 shadow-sm"
-            style={{ width: `${progressPercent}%` }}
-          />
+          <div className="flex-1 bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700">
+            <div
+              className="bg-gradient-to-r from-green-500 to-emerald-400 h-full rounded-full transition-all duration-300 shadow-sm"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          <span className="text-xs font-mono font-bold text-slate-400 shrink-0">
+            {stepIndex + 1}/{lesson.exercises.length}
+          </span>
         </div>
 
-        <span className="text-xs font-mono font-bold text-slate-400 shrink-0">
-          {stepIndex + 1}/{lesson.exercises.length}
-        </span>
+        {lesson.chapterNumber && (
+          <div className="flex items-center justify-between text-[11px] px-1">
+            <span className="font-bold text-amber-300 truncate">
+              Ải {lesson.levelNumber} • Chương {lesson.chapterNumber}/4: {lesson.chapterTitle}
+            </span>
+            <span className="text-slate-400 shrink-0 ml-2">{lesson.difficultyLabel}</span>
+          </div>
+        )}
       </div>
 
       {/* EXERCISE CONTENT AREA: CĂN GIỮA THOÁNG ĐÃNG */}

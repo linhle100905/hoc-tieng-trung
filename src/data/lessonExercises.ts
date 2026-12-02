@@ -23,6 +23,10 @@ export interface InteractiveLesson {
   levelNumber: number;
   levelTitle: string;
   description: string;
+  chapterNumber?: 1 | 2 | 3 | 4;
+  chapterTitle?: string;
+  difficultyLabel?: string;
+  xpReward?: number;
   exercises: Exercise[];
 }
 

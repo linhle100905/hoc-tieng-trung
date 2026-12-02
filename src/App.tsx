@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { HSK1_VOCAB, VocabWord } from './data/hsk1';
 import { HSK2_VOCAB } from './data/hsk2';
 import { HSK3_VOCAB } from './data/hsk3';
-import { CONVERSATION_LEVELS, LearningLevel } from './data/conversations';
-import { ALL_INTERACTIVE_LESSONS, InteractiveLesson } from './data/lessonExercises';
+import { LearningLevel } from './data/conversations';
+import { InteractiveLesson } from './data/lessonExercises';
+import { ALL_LEVEL_CHAPTERS, LessonChapter } from './data/lessonChapters';
 import { Flashcard } from './components/Flashcard';
 import { HanziWriterCard } from './components/HanziWriterCard';
 import { QuizView } from './components/QuizView';
@@ -40,6 +41,17 @@ export const App: React.FC = () => {
     return saved ? parseInt(saved, 10) : 1;
   });
 
+  // Completed chapters per level: { [levelNumber]: [1, 2, ...] }
+  const [completedChaptersByLevel, setCompletedChaptersByLevel] = useState<Record<number, number[]>>(() => {
+    try {
+      const saved = localStorage.getItem('completed_chapters');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return {};
+  });
+
   // State for which mode is running
   const [activeInteractiveLesson, setActiveInteractiveLesson] = useState<InteractiveLesson | null>(null);
   const [activeDialogueLevel, setActiveDialogueLevel] = useState<LearningLevel | null>(null);
@@ -74,6 +86,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('unlocked_level', unlockedLevel.toString());
   }, [unlockedLevel]);
+
+  useEffect(() => {
+    localStorage.setItem('completed_chapters', JSON.stringify(completedChaptersByLevel));
+  }, [completedChaptersByLevel]);
 
   useEffect(() => {
     localStorage.setItem('mastered_words', JSON.stringify(masteredWordIds));
@@ -114,15 +130,33 @@ export const App: React.FC = () => {
 
   const handleInteractiveComplete = (xpEarned: number) => {
     setTotalXp((prev) => prev + xpEarned);
-    if (activeInteractiveLesson && activeInteractiveLesson.levelNumber >= unlockedLevel) {
-      setUnlockedLevel(activeInteractiveLesson.levelNumber + 1);
+    if (!activeInteractiveLesson) return;
+
+    const lvlNum = activeInteractiveLesson.levelNumber;
+    const chNum = activeInteractiveLesson.chapterNumber;
+
+    if (chNum) {
+      setCompletedChaptersByLevel((prev) => {
+        const existing = prev[lvlNum] || [];
+        const updated = existing.includes(chNum) ? existing : [...existing, chNum].sort((a, b) => a - b);
+        if (updated.length >= 4 && lvlNum >= unlockedLevel) {
+          setUnlockedLevel(Math.min(11, lvlNum + 1));
+        }
+        return { ...prev, [lvlNum]: updated };
+      });
+    } else if (lvlNum >= unlockedLevel) {
+      setUnlockedLevel(Math.min(11, lvlNum + 1));
     }
   };
 
   const handleDialogueCompleted = (completedLevelNum: number, xpEarned: number) => {
     setTotalXp((prev) => prev + xpEarned);
+    setCompletedChaptersByLevel((prev) => ({
+      ...prev,
+      [completedLevelNum]: [1, 2, 3, 4]
+    }));
     if (completedLevelNum >= unlockedLevel) {
-      setUnlockedLevel(completedLevelNum + 1);
+      setUnlockedLevel(Math.min(11, completedLevelNum + 1));
     }
   };
 
@@ -145,7 +179,7 @@ export const App: React.FC = () => {
                     Tiếng Trung
                   </h1>
                   <span className="text-[10px] bg-red-500/20 text-red-300 px-1.5 py-0.2 rounded-full font-mono border border-red-500/30 shrink-0">
-                    Ải {unlockedLevel}/10
+                    Ải {Math.min(unlockedLevel, 10)}/10
                   </span>
                 </div>
               </div>
@@ -269,11 +303,33 @@ export const App: React.FC = () => {
       <main className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${isFullScreenLesson ? 'safe-area-header safe-area-bottom' : ''}`}>
         {/* Interactive Duolingo Lesson Mode */}
         {activeInteractiveLesson ? (
-          <InteractiveLessonView
-            lesson={activeInteractiveLesson}
-            onExit={() => setActiveInteractiveLesson(null)}
-            onComplete={handleInteractiveComplete}
-          />
+          (() => {
+            const lvlNum = activeInteractiveLesson.levelNumber;
+            const currentCh = activeInteractiveLesson.chapterNumber;
+            const nextChNum = currentCh && currentCh < 4 ? currentCh + 1 : undefined;
+            const nextChapterObj = nextChNum
+              ? (ALL_LEVEL_CHAPTERS[lvlNum] || []).find((c) => c.chapterNumber === nextChNum)
+              : undefined;
+            const completedForLvl =
+              lvlNum < unlockedLevel && (completedChaptersByLevel[lvlNum] || []).length === 0
+                ? 4
+                : (completedChaptersByLevel[lvlNum] || []).length;
+
+            return (
+              <InteractiveLessonView
+                lesson={activeInteractiveLesson}
+                onExit={() => setActiveInteractiveLesson(null)}
+                onComplete={handleInteractiveComplete}
+                completedChaptersCount={completedForLvl}
+                nextChapterNumber={nextChNum}
+                onNextChapter={
+                  nextChapterObj
+                    ? () => setActiveInteractiveLesson(nextChapterObj.lesson)
+                    : undefined
+                }
+              />
+            );
+          })()
         ) : activeDialogueLevel ? (
           /* Roleplay Dialogue Mode */
           <DialogueView
@@ -287,9 +343,9 @@ export const App: React.FC = () => {
             {currentTab === 'roadmap' && (
               <RoadmapView
                 unlockedLevel={unlockedLevel}
-                onStartInteractiveLesson={(lvl) => {
-                  const lesson = ALL_INTERACTIVE_LESSONS[lvl.levelNumber] || ALL_INTERACTIVE_LESSONS[1];
-                  setActiveInteractiveLesson(lesson);
+                completedChaptersByLevel={completedChaptersByLevel}
+                onStartChapter={(_lvl, chapter: LessonChapter) => {
+                  setActiveInteractiveLesson(chapter.lesson);
                 }}
                 onStartDialogue={(level) => {
                   setActiveDialogueLevel(level);
