@@ -345,7 +345,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         {/* 1. INTRO TYPE (Học từ mới) */}
         {currentExercise.type === 'intro' && (
           <div className="bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 text-center shadow-2xl animate-fade-in w-full max-w-sm mx-auto">
-            <h1 className="text-7xl font-chinese font-bold text-white mb-2 tracking-wider">
+            <h1
+              className={`font-chinese font-bold text-white mb-2 tracking-wider ${
+                (currentExercise.targetHanzi?.length || 0) > 5 ? 'text-4xl leading-snug' : 'text-7xl'
+              }`}
+            >
               {currentExercise.targetHanzi}
             </h1>
             <div className="flex items-center justify-center gap-2 mb-3">
@@ -392,8 +396,16 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             )}
 
             {currentExercise.targetHanzi && (
-              <div className="text-center mb-3">
-                <span className="text-5xl font-chinese font-bold text-white">
+              <div className="text-center mb-3 px-2">
+                <span
+                  className={`font-chinese font-bold text-white ${
+                    currentExercise.targetHanzi.length > 6
+                      ? 'text-2xl leading-snug'
+                      : currentExercise.targetHanzi.length > 3
+                      ? 'text-4xl'
+                      : 'text-5xl'
+                  }`}
+                >
                   {currentExercise.targetHanzi}
                 </span>
               </div>
@@ -504,8 +516,12 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <div className="space-y-4 w-full max-w-sm mx-auto">
             <div className="bg-slate-900 p-4 rounded-2xl border border-slate-700">
               <span className="text-xs text-slate-400">{currentExercise.dialogueContext}</span>
-              <div className="mt-2 text-xl font-chinese font-bold text-white flex items-center gap-1">
-                <span>{currentExercise.dialogueSpeaker}</span>
+              <div className="mt-2 text-lg font-chinese font-bold text-white flex flex-wrap items-center gap-1 leading-relaxed">
+                {currentExercise.dialogueSpeaker && (
+                  <span className="text-xs font-sans text-amber-300 mr-1">
+                    {currentExercise.dialogueSpeaker}
+                  </span>
+                )}
                 <span>{currentExercise.blankPrefix}</span>
                 <span className="px-3 py-1 border-b-2 border-amber-400 text-amber-300 font-bold bg-amber-400/10 rounded">
                   {selectedChoiceId

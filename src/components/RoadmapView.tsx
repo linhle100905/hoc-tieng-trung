@@ -35,7 +35,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </span>
         <h2 className="text-xl font-bold text-white mt-2">10 Ải • 4 Chương / Ải</h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Hoàn thành 4 chương theo cấp độ tăng dần để mở khóa ải tiếp theo
+          Mỗi chương 25 câu theo cấp độ tăng dần — xong 4 chương để mở khóa ải sau
         </p>
       </div>
 
