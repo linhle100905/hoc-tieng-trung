@@ -13,7 +13,8 @@ import {
   RotateCcw,
   Lightbulb,
   AlertCircle,
-  SkipForward
+  SkipForward,
+  Keyboard
 } from 'lucide-react';
 import {
   speakChinese,
@@ -21,6 +22,7 @@ import {
   isSpeechRecognitionSupported,
   evaluateChineseSpeech
 } from '../utils/speech';
+import { verifyPinyinAnswer, applyToneToLastSyllable } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import confetti from 'canvas-confetti';
 
@@ -53,6 +55,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   const [spokenResult, setSpokenResult] = useState('');
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
+  // For Pinyin typing exercise
+  const [pinyinText, setPinyinText] = useState('');
+  const [strictToneMode, setStrictToneMode] = useState(false);
+  const pinyinInputRef = useRef<HTMLInputElement | null>(null);
+
   // Status for current question check
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -65,6 +72,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setCheckStatus('idle');
     setSelectedChoiceId(null);
     setSpokenResult('');
+    setPinyinText('');
     setErrorMessage('');
   }, [lesson]);
 
@@ -80,6 +88,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setCheckStatus('idle');
     setSelectedChoiceId(null);
     setSpokenResult('');
+    setPinyinText('');
     setErrorMessage('');
 
     if (currentExercise.audioText) {
@@ -218,6 +227,21 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         setCheckStatus('wrong');
         soundFx.playWrong();
       }
+    } else if (currentExercise.type === 'pinyinInput') {
+      const isCorrect = verifyPinyinAnswer(
+        pinyinText,
+        currentExercise.targetPinyin || '',
+        strictToneMode
+      );
+      if (isCorrect) {
+        setCheckStatus('correct');
+        soundFx.playSuccess();
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        if (currentExercise.audioText) speakChinese(currentExercise.audioText);
+      } else {
+        setCheckStatus('wrong');
+        soundFx.playWrong();
+      }
     }
   };
 
@@ -240,6 +264,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     (currentExercise.type === 'listen' && selectedChoiceId !== null) ||
     (currentExercise.type === 'fill' && selectedChoiceId !== null) ||
     (currentExercise.type === 'scramble' && selectedWordChips.length > 0) ||
+    (currentExercise.type === 'pinyinInput' && pinyinText.trim().length > 0) ||
     (currentExercise.type === 'speak' && checkStatus !== 'idle');
 
   if (isFinished) {
@@ -623,23 +648,148 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             )}
           </div>
         )}
+
+        {/* 6. PINYIN INPUT TYPE (Nhìn chữ Hán, tự viết Pinyin) */}
+        {currentExercise.type === 'pinyinInput' && (
+          <div className="flex flex-col items-center text-center space-y-3.5 w-full max-w-sm mx-auto">
+            {/* Hanzi Display Card on Top */}
+            <div className="w-full bg-slate-900/95 border border-slate-700/80 rounded-3xl p-5 shadow-xl">
+              <h1
+                className={`font-chinese font-bold text-white tracking-wider mb-2 ${
+                  (currentExercise.targetHanzi?.length || 0) > 8
+                    ? 'text-2xl leading-snug'
+                    : (currentExercise.targetHanzi?.length || 0) > 4
+                    ? 'text-4xl leading-snug'
+                    : 'text-6xl'
+                }`}
+              >
+                {currentExercise.targetHanzi}
+              </h1>
+
+              {currentExercise.targetVietnamese && (
+                <p className="text-xs font-semibold text-emerald-400 mb-2.5">
+                  Nghĩa: {currentExercise.targetVietnamese}
+                </p>
+              )}
+
+              <button
+                onClick={() => handlePlayAudio(currentExercise.audioText || currentExercise.targetHanzi)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 hover:text-white text-xs transition active:scale-95"
+              >
+                <Volume2 className="w-3.5 h-3.5" /> Nghe phát âm
+              </button>
+            </div>
+
+            {/* Pinyin Input Box */}
+            <div className="w-full space-y-2">
+              <div className="relative">
+                <Keyboard className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  ref={pinyinInputRef}
+                  type="text"
+                  value={pinyinText}
+                  disabled={checkStatus === 'correct'}
+                  onChange={(e) => {
+                    if (checkStatus === 'wrong') setCheckStatus('idle');
+                    setPinyinText(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      if (checkStatus === 'idle' && pinyinText.trim()) handleCheck();
+                      else if (checkStatus === 'correct') goToNextStep();
+                    }
+                  }}
+                  placeholder="Gõ Pinyin vào đây (vd: ni hao)..."
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="w-full bg-slate-900 border-2 border-slate-700 focus:border-amber-400 rounded-2xl pl-10 pr-9 py-3.5 text-base font-mono font-bold text-white placeholder-slate-500 focus:outline-none transition"
+                />
+                {pinyinText && checkStatus !== 'correct' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinyinText('');
+                      setCheckStatus('idle');
+                      pinyinInputRef.current?.focus();
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs p-1"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              {/* 1-Tap Quick Tone Bar + Mode Switch */}
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1">
+                  {([1, 2, 3, 4] as const).map((tone) => {
+                    const marks = ['ˉ', 'ˊ', 'ˇ', 'ˋ'];
+                    return (
+                      <button
+                        key={tone}
+                        type="button"
+                        onClick={() => {
+                          setPinyinText((prev) => applyToneToLastSyllable(prev, tone));
+                          pinyinInputRef.current?.focus();
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-mono text-xs font-bold active:scale-95 transition"
+                        title={`Gắn thanh ${tone} vào âm vừa gõ`}
+                      >
+                        {tone} {marks[tone - 1]}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinyinText((prev) => prev + 'ü');
+                      pinyinInputRef.current?.focus();
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-mono text-xs font-bold active:scale-95 transition"
+                    title="Chèn chữ ü"
+                  >
+                    ü
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setStrictToneMode((v) => !v)}
+                  className={`px-2 py-1.5 rounded-xl border text-[10px] font-semibold transition ${
+                    strictToneMode
+                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                  }`}
+                >
+                  {strictToneMode ? 'Chấm đúng dấu' : 'Không cần dấu'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* BOTTOM ACTION DRAWER: NẰM CAO HẲN LÊN TRÊN THANH HOME IPHONE */}
       <div className="shrink-0 pt-2 pb-1">
         {/* Correct Result Banner */}
         {checkStatus === 'correct' && (
-          <div className="p-3.5 mb-2 rounded-2xl bg-emerald-950/90 border border-emerald-500/60 flex items-center justify-between text-emerald-300 animate-fade-in shadow-xl">
-            <div className="flex items-center gap-2">
+          <div className="p-3.5 mb-2 rounded-2xl bg-emerald-950/90 border border-emerald-500/60 flex items-center justify-between gap-2 text-emerald-300 animate-fade-in shadow-xl">
+            <div className="flex items-center gap-2 min-w-0">
               <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-white">Chính xác! Xuất sắc!</p>
-                <p className="text-[11px] text-emerald-400">+10 XP</p>
+                <p className="text-[11px] text-emerald-400 truncate">
+                  {currentExercise.type === 'pinyinInput'
+                    ? `Pinyin chuẩn: ${currentExercise.targetPinyin}`
+                    : '+10 XP'}
+                </p>
               </div>
             </div>
             <button
               onClick={goToNextStep}
-              className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95"
+              className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95 shrink-0"
             >
               Tiếp tục →
             </button>
@@ -656,6 +806,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 <p className="text-[11px] text-rose-300">
                   {currentExercise.type === 'scramble'
                     ? `Đáp án: ${currentExercise.correctOrder?.join(' ')}`
+                    : currentExercise.type === 'pinyinInput'
+                    ? `Pinyin chuẩn: ${currentExercise.targetPinyin}`
                     : currentExercise.type === 'speak'
                     ? 'Máy nghe chưa khớp câu mẫu. Bạn có thể đọc lại hoặc bỏ qua.'
                     : 'Hãy thử lại nhé!'}

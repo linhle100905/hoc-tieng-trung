@@ -107,7 +107,7 @@ export const TOPIC_BANK_1_TO_5: TopicBank[] = [
     ],
     qas: [
       { questionHanzi: '你好，请问你叫什么名字？', questionPinyin: 'Nǐ hǎo, qǐngwèn nǐ jiào shénme míngzi?', questionMeaning: 'Xin chào, cho hỏi bạn tên là gì?', answerHanzi: '你好，我叫阿敏！', answerPinyin: 'Nǐ hǎo, wǒ jiào Ā Mǐn!', answerMeaning: 'Chào bạn, tôi tên là A Mẫn!' },
-      { questionHanzi: '请问，您贵姓？', questionPinyin: 'Qǐngwèn, nín guìxìng?', questionMeaning: 'Xin hỏi quý tính của ngài?', answerHanzi: '免贵姓阮，叫阮华。', answerPinyin: 'Miǎnguì xìng Ruǎn, jiào Ruǎn Huá.', answerMeaning: 'Tôi họ Nguyễn, tên là Nguyễn Hoa.' },
+      { questionHanzi: '你好，请问您贵姓？', questionPinyin: 'Nǐ hǎo, qǐngwèn nín guìxìng?', questionMeaning: 'Chào bạn, xin hỏi quý họ của bạn là gì?', answerHanzi: '免贵姓阮，叫阮华。', answerPinyin: 'Miǎnguì xìng Ruǎn, jiào Ruǎn Huá.', answerMeaning: 'Tôi họ Nguyễn, tên là Nguyễn Hoa.' },
       { questionHanzi: '请问，您来自哪个国家？', questionPinyin: 'Qǐngwèn, nín láizì nǎge guójiā?', questionMeaning: 'Xin hỏi, bạn đến từ quốc gia nào vậy?', answerHanzi: '我是越南人，我来自河内。', answerPinyin: 'Wǒ shì Yuènán rén, wǒ láizì Hénèi.', answerMeaning: 'Tôi là người Việt Nam, đến từ Hà Nội.' },
       { questionHanzi: '很高兴认识你！', questionPinyin: 'Hěn gāoxìng rènshi nǐ!', questionMeaning: 'Rất vui được quen biết bạn!', answerHanzi: '认识你我也很高兴！', answerPinyin: 'Rènshi nǐ wǒ yě hěn gāoxìng!', answerMeaning: 'Quen biết bạn tôi cũng rất vui!' },
       { questionHanzi: '你在越南做什么工作？', questionPinyin: 'Nǐ zài Yuènán zuò shénme gōngzuò?', questionMeaning: 'Bạn làm công việc gì ở Việt Nam?', answerHanzi: '我是一名工程师。', answerPinyin: 'Wǒ shì yì míng gōngchéngshī.', answerMeaning: 'Tôi là một kỹ sư.' },
