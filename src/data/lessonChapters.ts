@@ -267,7 +267,6 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           (x, isCorrect, id) => ({
             id,
             text: x.meaning,
-            subText: `Hán Việt: ${x.hanViet}`,
             isCorrect
           }),
           levelNumber + i
@@ -306,7 +305,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         )
       }
     ]),
-    // Intro words 10..11 (2) + Hán Việt choices for words[10], words[11], words[0] (3)
+    // Intro words 10..11 (2) + Pinyin reading choices for words[10], words[11], words[0] (3)
     {
       id: 0,
       type: 'intro' as const,
@@ -332,16 +331,16 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
     ...([10, 11, 0] as const).map((i) => ({
       id: 0,
       type: 'choice' as const,
-      prompt: `Âm Hán-Việt của từ "${words[i].hanzi}" (${words[i].meaning}) là gì?`,
+      prompt: `Cách đọc Pinyin đúng của từ "${words[i].hanzi}" (${words[i].meaning}) là gì?`,
       targetHanzi: words[i].hanzi,
       audioText: words[i].hanzi,
       options: buildOptions(
         words[i],
         words,
-        (x) => x.hanViet,
+        (x) => x.pinyin,
         (x, isCorrect, id) => ({
           id,
-          text: x.hanViet,
+          text: x.pinyin,
           isCorrect
         }),
         levelNumber * 3 + i
