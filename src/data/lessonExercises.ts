@@ -1,4 +1,12 @@
-export type ExerciseType = 'intro' | 'choice' | 'scramble' | 'listen' | 'speak' | 'fill' | 'pinyinInput';
+export type ExerciseType =
+  | 'intro'
+  | 'choice'
+  | 'scramble'
+  | 'listen'
+  | 'speak'
+  | 'fill'
+  | 'pinyinInput'
+  | 'pinyinToHanzi';
 
 export interface Exercise {
   id: number;

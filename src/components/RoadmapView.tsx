@@ -35,7 +35,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </span>
         <h2 className="text-xl font-bold text-white mt-2">10 Ải • 4 Chương / Ải</h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Học từ vựng, viết Pinyin &amp; luyện nghe nói theo cấp độ — xong 4 chương để mở ải sau
+          Học từ $\rightarrow$ Chọn nghĩa Việt $\rightarrow$ Gõ Pinyin ra chữ Hán theo từng cấp độ
         </p>
       </div>
 

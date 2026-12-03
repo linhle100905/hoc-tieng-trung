@@ -115,3 +115,11 @@ export function applyToneToLastSyllable(text: string, tone: 1 | 2 | 3 | 4): stri
 
   return prefix + chars.join('');
 }
+
+// Normalize Chinese Hanzi input/target (ignore punctuation, spaces, and case for tokens like WiFi/PDF)
+export function normalizeHanziForCompare(text: string): string {
+  return text
+    .replace(/[.,\/#!$%\^&\*;:{}=\-_`'’"“”‘’~()?!，。！？、；：（）\s]/g, '')
+    .toLowerCase()
+    .trim();
+}

@@ -22,7 +22,11 @@ import {
   isSpeechRecognitionSupported,
   evaluateChineseSpeech
 } from '../utils/speech';
-import { verifyPinyinAnswer, applyToneToLastSyllable } from '../utils/pinyinMatch';
+import {
+  verifyPinyinAnswer,
+  applyToneToLastSyllable,
+  normalizeHanziForCompare
+} from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import confetti from 'canvas-confetti';
 
@@ -55,10 +59,14 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   const [spokenResult, setSpokenResult] = useState('');
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
-  // For Pinyin typing exercise
+  // For Pinyin typing exercise & Native Chinese Keyboard Hanzi exercise
   const [pinyinText, setPinyinText] = useState('');
   const [strictToneMode, setStrictToneMode] = useState(false);
   const pinyinInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [hanziInputText, setHanziInputText] = useState('');
+  const isComposingRef = useRef(false);
+  const hanziInputRef = useRef<HTMLInputElement | null>(null);
 
   // Status for current question check
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -73,6 +81,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setSelectedChoiceId(null);
     setSpokenResult('');
     setPinyinText('');
+    setHanziInputText('');
     setErrorMessage('');
   }, [lesson]);
 
@@ -89,6 +98,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setSelectedChoiceId(null);
     setSpokenResult('');
     setPinyinText('');
+    setHanziInputText('');
+    isComposingRef.current = false;
     setErrorMessage('');
 
     if (currentExercise.audioText) {
@@ -242,6 +253,18 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         setCheckStatus('wrong');
         soundFx.playWrong();
       }
+    } else if (currentExercise.type === 'pinyinToHanzi') {
+      const userHanzi = normalizeHanziForCompare(hanziInputText);
+      const targetHanzi = normalizeHanziForCompare(currentExercise.targetHanzi || '');
+      if (userHanzi && userHanzi === targetHanzi) {
+        setCheckStatus('correct');
+        soundFx.playSuccess();
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        if (currentExercise.audioText) speakChinese(currentExercise.audioText);
+      } else {
+        setCheckStatus('wrong');
+        soundFx.playWrong();
+      }
     }
   };
 
@@ -265,6 +288,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     (currentExercise.type === 'fill' && selectedChoiceId !== null) ||
     (currentExercise.type === 'scramble' && selectedWordChips.length > 0) ||
     (currentExercise.type === 'pinyinInput' && pinyinText.trim().length > 0) ||
+    (currentExercise.type === 'pinyinToHanzi' && hanziInputText.trim().length > 0) ||
     (currentExercise.type === 'speak' && checkStatus !== 'idle');
 
   if (isFinished) {
@@ -769,6 +793,78 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             </div>
           </div>
         )}
+        {/* 7. PINYIN TO HANZI (Dùng bàn phím tiếng Trung của máy gõ Pinyin ra chữ Hán) */}
+        {currentExercise.type === 'pinyinToHanzi' && (
+          <div className="flex flex-col items-center text-center space-y-4 w-full max-w-sm mx-auto">
+            {/* Vietnamese Meaning Prompt Card (Hides Hanzi until checked) */}
+            <div className="w-full bg-slate-900/95 border border-slate-700/80 rounded-3xl p-5 shadow-xl space-y-3">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-0.5 rounded-full">
+                Nghĩa tiếng Việt
+              </span>
+              <h2 className="text-xl font-bold text-white leading-snug px-1">
+                "{currentExercise.targetVietnamese}"
+              </h2>
+
+              <button
+                onClick={() => handlePlayAudio(currentExercise.audioText || currentExercise.targetHanzi)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 hover:text-white text-xs transition active:scale-95"
+              >
+                <Volume2 className="w-4 h-4" /> Nghe phát âm gợi ý
+              </button>
+            </div>
+
+            {/* Native Chinese Keyboard Input Box */}
+            <div className="w-full space-y-2">
+              <div className="relative">
+                <Keyboard className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  ref={hanziInputRef}
+                  type="text"
+                  lang="zh-Hans"
+                  enterKeyHint="done"
+                  value={hanziInputText}
+                  disabled={checkStatus === 'correct'}
+                  onCompositionStart={() => {
+                    isComposingRef.current = true;
+                  }}
+                  onCompositionEnd={(e) => {
+                    isComposingRef.current = false;
+                    setHanziInputText(e.currentTarget.value);
+                  }}
+                  onChange={(e) => {
+                    if (checkStatus === 'wrong') setCheckStatus('idle');
+                    setHanziInputText(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isComposingRef.current) {
+                      if (checkStatus === 'idle' && hanziInputText.trim()) handleCheck();
+                      else if (checkStatus === 'correct') goToNextStep();
+                    }
+                  }}
+                  placeholder="Chuyển bàn phím tiếng Trung & gõ Pinyin..."
+                  className="w-full bg-slate-900 border-2 border-slate-700 focus:border-amber-400 rounded-2xl pl-10 pr-9 py-3.5 text-xl font-chinese font-bold text-white placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder-slate-500 focus:outline-none transition text-center"
+                />
+                {hanziInputText && checkStatus !== 'correct' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHanziInputText('');
+                      setCheckStatus('idle');
+                      hanziInputRef.current?.focus();
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs p-1"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-400 leading-relaxed px-2">
+                💡 Bật <strong className="text-slate-300">bàn phím tiếng Trung (Pinyin)</strong> trên điện thoại và gõ Pinyin để chọn ra chữ Hán như bình thường.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* BOTTOM ACTION DRAWER: NẰM CAO HẲN LÊN TRÊN THANH HOME IPHONE */}
@@ -783,6 +879,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 <p className="text-[11px] text-emerald-400 truncate">
                   {currentExercise.type === 'pinyinInput'
                     ? `Pinyin chuẩn: ${currentExercise.targetPinyin}`
+                    : currentExercise.type === 'pinyinToHanzi'
+                    ? `${currentExercise.targetHanzi} (${currentExercise.targetPinyin})`
                     : '+10 XP'}
                 </p>
               </div>
@@ -808,6 +906,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                     ? `Đáp án: ${currentExercise.correctOrder?.join(' ')}`
                     : currentExercise.type === 'pinyinInput'
                     ? `Pinyin chuẩn: ${currentExercise.targetPinyin}`
+                    : currentExercise.type === 'pinyinToHanzi'
+                    ? `Đáp án: ${currentExercise.targetHanzi} (${currentExercise.targetPinyin})`
                     : currentExercise.type === 'speak'
                     ? 'Máy nghe chưa khớp câu mẫu. Bạn có thể đọc lại hoặc bỏ qua.'
                     : 'Hãy thử lại nhé!'}
