@@ -36,7 +36,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
       >
         {/* Top Badges */}
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-wider bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-bold uppercase tracking-wider bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-1 rounded-full">
             {word.level} • {word.category}
           </span>
 
@@ -84,7 +84,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
 
             {word.radical && (
               <div className="bg-pink-50/90 p-2.5 rounded-xl border border-pink-200/80">
-                <span className="text-[11px] text-rose-500 flex items-center gap-1 font-semibold">
+                <span className="text-xs text-rose-500 flex items-center gap-1 font-semibold">
                   <BookOpen className="w-3 h-3 text-rose-500" /> Bộ thủ
                 </span>
                 <p className="text-xs text-rose-900 mt-0.5">{word.radical}</p>
@@ -93,7 +93,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
 
             {word.tips && (
               <div className="bg-rose-50/90 p-2.5 rounded-xl border border-pink-200">
-                <span className="text-[11px] text-rose-600 flex items-center gap-1 font-semibold">
+                <span className="text-xs text-rose-600 flex items-center gap-1 font-semibold">
                   <Lightbulb className="w-3 h-3 text-rose-500" /> Mẹo ghi nhớ
                 </span>
                 <p className="text-xs text-rose-900 mt-0.5 leading-relaxed">{word.tips}</p>

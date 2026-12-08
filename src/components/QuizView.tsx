@@ -155,7 +155,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             >
               <div>
                 <span className="font-semibold block">{option.meaning}</span>
-                <span className="text-[11px] text-rose-500">Hán Việt: {option.hanViet}</span>
+                <span className="text-xs text-rose-500">Hán Việt: {option.hanViet}</span>
               </div>
 
               {isAnswered && isCorrect && (

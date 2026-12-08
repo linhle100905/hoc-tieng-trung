@@ -166,7 +166,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             <button
               key={s}
               onClick={() => setScope(s)}
-              className={`py-1.5 rounded-xl text-[11px] font-bold transition ${
+              className={`py-1.5 rounded-xl text-xs font-bold transition ${
                 scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
               }`}
             >
@@ -237,7 +237,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-2xl space-y-4">
           {cardMode === 'flashcard' ? (
             <div className="text-center space-y-2 py-2">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-rose-600">
+              <span className="text-[11.5px] uppercase tracking-wider font-bold text-rose-600">
                 {cardState ? `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày` : 'Từ mới tinh'}
               </span>
               <div className="text-6xl font-bold font-chinese text-rose-950 tracking-wider py-2">
@@ -253,7 +253,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           ) : (
             <div className="space-y-3">
               <div className="text-center space-y-1">
-                <span className="text-[10px] uppercase tracking-wider font-bold text-sky-700">
+                <span className="text-[11.5px] uppercase tracking-wider font-bold text-sky-700">
                   Chế độ Gõ Pinyin Nhắn Tin (SRS)
                 </span>
                 <p className="text-xl font-extrabold text-rose-950">{currentWord.meaning}</p>
@@ -319,7 +319,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                   {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
                 </p>
                 <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
-                <p className="text-[11px] text-rose-600">Hán-Việt: {currentWord.hanViet}</p>
+                <p className="text-xs text-rose-600">Hán-Việt: {currentWord.hanViet}</p>
               </div>
 
               <button
@@ -328,8 +328,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               >
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
-                  <p className="text-[11px] text-amber-700">{currentWord.examplePinyin}</p>
-                  <p className="text-[11px] text-rose-600">{currentWord.exampleMeaning}</p>
+                  <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
+                  <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
                 </div>
                 <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
               </button>
@@ -386,7 +386,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
       <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3.5">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-500/20 border border-purple-500/35 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11.5px] font-bold uppercase tracking-wider text-purple-700 bg-purple-500/20 border border-purple-500/35 px-2.5 py-0.5 rounded-full">
               Thuật toán SM-2 • Nhớ dài hạn
             </span>
             <h2 className="text-lg font-extrabold text-rose-950 mt-1.5">Ôn Tập Ngắt Quãng (SRS)</h2>
@@ -395,7 +395,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-600">
               <Flame className="w-4 h-4 fill-amber-400" /> {reviewedToday} thẻ
             </span>
-            <p className="text-[10px] text-rose-600">đã ôn hôm nay</p>
+            <p className="text-[11.5px] text-rose-600">đã ôn hôm nay</p>
           </div>
         </div>
 
@@ -412,7 +412,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             <button
               key={s.id}
               onClick={() => setScope(s.id)}
-              className={`py-1.5 rounded-xl text-[10px] font-bold transition ${
+              className={`py-1.5 rounded-xl text-[11.5px] font-bold transition ${
                 scope === s.id
                   ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
                   : 'text-rose-600 hover:text-rose-950'
@@ -427,25 +427,25 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         <div className="grid grid-cols-4 gap-2">
           <div className="p-2.5 rounded-2xl bg-rose-50/90 border border-rose-500/35 text-center">
             <p className="text-lg font-extrabold text-rose-700">{summary.due}</p>
-            <p className="text-[10px] text-rose-800">Đến hạn ôn</p>
+            <p className="text-[11.5px] text-rose-800">Đến hạn ôn</p>
           </div>
           <div className="p-2.5 rounded-2xl bg-sky-50/90 border border-sky-500/35 text-center">
             <p className="text-lg font-extrabold text-sky-700">{summary.newWords}</p>
-            <p className="text-[10px] text-sky-800">Từ mới</p>
+            <p className="text-[11.5px] text-sky-800">Từ mới</p>
           </div>
           <div className="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-500/35 text-center">
             <p className="text-lg font-extrabold text-amber-700">{summary.learning}</p>
-            <p className="text-[10px] text-amber-800">Đang nhớ</p>
+            <p className="text-[11.5px] text-amber-800">Đang nhớ</p>
           </div>
           <div className="p-2.5 rounded-2xl bg-emerald-50/90 border border-emerald-500/35 text-center">
             <p className="text-lg font-extrabold text-emerald-700">{summary.mastered}</p>
-            <p className="text-[10px] text-emerald-800">Thuộc sâu</p>
+            <p className="text-[11.5px] text-emerald-800">Thuộc sâu</p>
           </div>
         </div>
 
         {/* Study Mode Picker */}
         <div className="space-y-1.5">
-          <p className="text-[11px] font-bold text-rose-800">Chọn kiểu ôn tập SRS:</p>
+          <p className="text-xs font-bold text-rose-800">Chọn kiểu ôn tập SRS:</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setCardMode('flashcard')}
@@ -457,7 +457,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             >
               <Layers className="w-4 h-4 text-purple-700 mb-1" />
               <p className="text-xs font-bold">Lật thẻ Mặt chữ</p>
-              <p className="text-[10px] opacity-80">Nhớ nghĩa & phát âm nhanh</p>
+              <p className="text-[11.5px] opacity-80">Nhớ nghĩa & phát âm nhanh</p>
             </button>
             <button
               onClick={() => setCardMode('pinyinType')}
@@ -469,7 +469,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             >
               <Keyboard className="w-4 h-4 text-sky-700 mb-1" />
               <p className="text-xs font-bold">Gõ Pinyin Nhắn tin</p>
-              <p className="text-[10px] opacity-80">Nghe & nhìn Việt → Gõ chữ Hán</p>
+              <p className="text-[11.5px] opacity-80">Nghe & nhìn Việt → Gõ chữ Hán</p>
             </button>
           </div>
         </div>
@@ -493,7 +493,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                 saveSrsStore({});
               }
             }}
-            className="w-full py-1.5 text-[11px] text-rose-600 hover:text-rose-700 inline-flex items-center justify-center gap-1"
+            className="w-full py-1.5 text-xs text-rose-600 hover:text-rose-700 inline-flex items-center justify-center gap-1"
           >
             <RotateCcw className="w-3 h-3" /> Đặt lại lịch SRS
           </button>

@@ -51,7 +51,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-rose-950">Từ điển {currentHskLevel}</h3>
-              <p className="text-[11px] text-rose-600">Tra cứu nhanh toàn bộ kho từ vựng</p>
+              <p className="text-xs text-rose-600">Tra cứu nhanh toàn bộ kho từ vựng</p>
             </div>
           </div>
           <button
@@ -147,11 +147,11 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                         <span className="text-xs font-mono font-bold text-amber-700">
                           {word.pinyin}
                         </span>
-                        <span className="text-[10px] bg-white/85 text-rose-600 px-1.5 py-0.2 rounded-md">
+                        <span className="text-[11.5px] bg-white/85 text-rose-600 px-1.5 py-0.2 rounded-md">
                           HV: {word.hanViet}
                         </span>
                         {isMastered && (
-                          <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 bg-emerald-50/90 px-1.5 py-0.2 rounded-md border border-emerald-800/40">
+                          <span className="flex items-center gap-0.5 text-[11.5px] text-emerald-600 bg-emerald-50/90 px-1.5 py-0.2 rounded-md border border-emerald-800/40">
                             <CheckCircle className="w-2.5 h-2.5" /> Đã thuộc
                           </span>
                         )}

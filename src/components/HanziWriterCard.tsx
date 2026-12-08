@@ -128,7 +128,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       {/* Multi-character selector */}
       {charList.length > 1 && (
         <div className="flex items-center justify-center gap-2 mb-3 bg-pink-50/90 px-3 py-1.5 rounded-2xl border border-pink-200">
-          <span className="text-[11px] text-rose-600 font-medium">Chọn chữ tập viết:</span>
+          <span className="text-xs text-rose-600 font-medium">Chọn chữ tập viết:</span>
           <div className="flex gap-1.5">
             {charList.map((ch, idx) => (
               <button
@@ -218,7 +218,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       </div>
 
       {/* Instructions */}
-      <p className="text-[11px] text-rose-500 mt-3 text-center">
+      <p className="text-xs text-rose-500 mt-3 text-center">
         {mode === 'quiz'
           ? '👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận'
           : '👀 Quan sát thứ tự các nét bút thuận và hướng vẽ'}

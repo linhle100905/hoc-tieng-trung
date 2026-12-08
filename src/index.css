@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    font-size: 16.5px;
+  }
+
   html, body, #root {
     position: fixed;
     inset: 0;

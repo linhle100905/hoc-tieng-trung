@@ -203,7 +203,7 @@ export const App: React.FC = () => {
                     <h1 className="text-sm font-extrabold tracking-tight text-rose-950 whitespace-nowrap">
                       Tiếng Trung
                     </h1>
-                    <span className="text-[10px] bg-pink-100 text-rose-600 px-1.5 py-0.5 rounded-full font-mono font-bold border border-pink-200 shrink-0">
+                    <span className="text-[11.5px] bg-pink-100 text-rose-600 px-1.5 py-0.5 rounded-full font-mono font-bold border border-pink-200 shrink-0">
                       Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
                     </span>
                   </div>
@@ -241,10 +241,10 @@ export const App: React.FC = () => {
                 <p className="font-bold text-rose-600">
                   🎯 Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:
                 </p>
-                <p className="text-[11px] text-rose-800 leading-relaxed">
+                <p className="text-xs text-rose-800 leading-relaxed">
                   15p <strong>Lộ trình (24 ải)</strong> → 10p <strong>Ngữ pháp ghép câu</strong> → 10p <strong>Ôn SRS (SM-2)</strong> → 10p <strong>Phản xạ mù chữ</strong>.
                 </p>
-                <p className="text-[11px] text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
+                <p className="text-xs text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
                   📱 Cài app điện thoại: Mở bằng <strong>Safari/Chrome</strong> → <strong>Chia sẻ</strong> → <strong>"Thêm vào Màn hình chính"</strong>.
                 </p>
               </div>
@@ -268,7 +268,7 @@ export const App: React.FC = () => {
                           setSelectedHskLevel(lvl.id);
                           setWordIndex(0);
                         }}
-                        className={`py-1 rounded-lg text-[11px] font-bold transition ${
+                        className={`py-1 rounded-lg text-xs font-bold transition ${
                           selectedHskLevel === lvl.id
                             ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
                             : 'text-rose-600/80 hover:text-rose-950'
@@ -294,7 +294,7 @@ export const App: React.FC = () => {
                   <div className="grid grid-cols-2 gap-1 p-0.5 bg-pink-50 rounded-xl border border-pink-200 shrink-0">
                     <button
                       onClick={() => setVocabSubMode('flashcard')}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1 ${
                         vocabSubMode === 'flashcard'
                           ? 'bg-rose-400 text-white'
                           : 'text-rose-600'
@@ -304,7 +304,7 @@ export const App: React.FC = () => {
                     </button>
                     <button
                       onClick={() => setVocabSubMode('write')}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1 ${
                         vocabSubMode === 'write'
                           ? 'bg-pink-500 text-white'
                           : 'text-rose-600'
@@ -438,7 +438,7 @@ export const App: React.FC = () => {
 
               {currentTab === 'vocab' && (
                 <div className="my-auto pb-6">
-                  <p className="text-center text-[11px] font-bold text-rose-800 bg-white/85 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm">
+                  <p className="text-center text-xs font-bold text-rose-800 bg-white/85 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm">
                     {selectedHskLevel} • Từ {wordIndex + 1}/{currentVocabList.length} • Tổng kho{' '}
                     {HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ
                   </p>
@@ -485,7 +485,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Map className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Lộ trình</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Lộ trình</span>
               </button>
 
               <button
@@ -497,7 +497,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Puzzle className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Ngữ pháp</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Ngữ pháp</span>
               </button>
 
               <button
@@ -509,7 +509,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Headphones className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Phản xạ</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Phản xạ</span>
               </button>
 
               <button
@@ -521,7 +521,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <BookOpen className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Từ vựng</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Từ vựng</span>
               </button>
 
               <button
@@ -533,7 +533,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Brain className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Ôn SRS</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Ôn SRS</span>
               </button>
             </div>
           </nav>

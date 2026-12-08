@@ -271,10 +271,10 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       {/* Control Panel */}
       <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-500/20 border border-rose-500/35 px-2.5 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-rose-700 bg-rose-500/20 border border-rose-500/35 px-2.5 py-0.5 rounded-full">
             <Headphones className="w-3 h-3" /> Luyện Tai & Phản Xạ Không Nhìn Chữ
           </span>
-          <span className="text-[11px] font-extrabold text-amber-600">
+          <span className="text-xs font-extrabold text-amber-600">
             🔥 Combo {combo} • {completedCount} câu
           </span>
         </div>
@@ -296,7 +296,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   setDrillMode(m.id);
                   setItemIndex(0);
                 }}
-                className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                className={`py-1.5 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
                   drillMode === m.id
                     ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
                     : 'text-rose-600 hover:text-rose-950'
@@ -325,7 +325,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   setMonthScope(sc.id);
                   setItemIndex(0);
                 }}
-                className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition ${
+                className={`px-2.5 py-1 rounded-xl text-[11.5px] font-bold border transition ${
                   monthScope === sc.id
                     ? 'bg-sky-500/25 border-sky-400 text-sky-800'
                     : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
@@ -342,7 +342,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
               <button
                 key={sp}
                 onClick={() => setSpeed(sp)}
-                className={`px-2 py-1 rounded-xl text-[10px] font-bold border transition ${
+                className={`px-2 py-1 rounded-xl text-[11.5px] font-bold border transition ${
                   speed === sp
                     ? 'bg-amber-500/25 border-amber-400 text-amber-800'
                     : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
@@ -368,7 +368,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       {/* Main Blind Reflex Card */}
       {currentItem && (
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-rose-800">
               Ải {currentItem.levelNumber}: {currentItem.topicTitle}
             </span>
@@ -392,7 +392,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
               className="w-24 h-24 rounded-full bg-gradient-to-tr from-pink-400 via-rose-400 to-pink-500 flex flex-col items-center justify-center shadow-2xl shadow-rose-500/30 active:scale-95 transition border-4 border-white/20"
             >
               <Volume2 className="w-10 h-10 text-rose-950" />
-              <span className="text-[10px] font-extrabold text-rose-950/95 mt-0.5">{speed}x</span>
+              <span className="text-[11.5px] font-extrabold text-rose-950/95 mt-0.5">{speed}x</span>
             </button>
             <p className="text-xs text-rose-800 text-center">
               {drillMode === 'shadowing'
@@ -408,7 +408,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             <div className="p-3.5 rounded-2xl bg-rose-50/90 border border-pink-200/80 text-center space-y-2">
               {drillMode === 'qa' ? (
                 <>
-                  <p className="text-[10px] uppercase font-bold text-amber-600">
+                  <p className="text-[11.5px] uppercase font-bold text-amber-600">
                     Ý định bạn cần trả lời bằng tiếng Trung:
                   </p>
                   <p className="text-base font-bold text-rose-950">“{currentItem.targetMeaning}”</p>
@@ -421,7 +421,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
               <button
                 onClick={() => setRevealed(true)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 hover:text-sky-700 pt-1"
+                className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 pt-1"
               >
                 <Eye className="w-3.5 h-3.5" /> Bí quá? Hé xem chữ Hán & Pinyin
               </button>
@@ -429,12 +429,12 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           ) : (
             <div className="p-3.5 rounded-2xl bg-rose-50/90 border border-sky-500/40 space-y-2 animate-fade-in">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase text-sky-700">
+                <span className="text-[11.5px] font-bold uppercase text-sky-700">
                   {drillMode === 'qa' ? 'Câu hỏi & Đáp án mẫu' : 'Nội dung câu gốc'}
                 </span>
                 <button
                   onClick={() => setRevealed(false)}
-                  className="inline-flex items-center gap-1 text-[10px] text-rose-600 hover:text-rose-950"
+                  className="inline-flex items-center gap-1 text-[11.5px] text-rose-600 hover:text-rose-950"
                 >
                   <EyeOff className="w-3 h-3" /> Che lại
                 </button>
@@ -442,9 +442,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
               {drillMode === 'qa' && (
                 <div className="pb-2 border-b border-pink-200/80">
-                  <p className="text-[10px] text-rose-600">Đối phương hỏi:</p>
+                  <p className="text-[11.5px] text-rose-600">Đối phương hỏi:</p>
                   <p className="text-sm font-bold font-chinese text-rose-900">{currentItem.promptHanzi}</p>
-                  <p className="text-[11px] text-rose-600">{currentItem.promptPinyin} — {currentItem.promptMeaning}</p>
+                  <p className="text-xs text-rose-600">{currentItem.promptPinyin} — {currentItem.promptMeaning}</p>
                 </div>
               )}
 
@@ -481,13 +481,13 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
               {spokenText && (
                 <div className="px-3 py-2 rounded-xl bg-pink-50/85 border border-pink-200/80 text-center">
-                  <span className="text-[10px] text-rose-600 block">Máy nghe được bạn nói:</span>
+                  <span className="text-[11.5px] text-rose-600 block">Máy nghe được bạn nói:</span>
                   <span className="text-base font-bold font-chinese text-rose-950">{spokenText}</span>
                 </div>
               )}
 
               {micError && (
-                <div className="p-2.5 rounded-xl bg-amber-50/90 border border-amber-500/40 text-[11px] text-amber-800 flex items-start gap-2">
+                <div className="p-2.5 rounded-xl bg-amber-50/90 border border-amber-500/40 text-xs text-amber-800 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                   <span>{micError}</span>
                 </div>
