@@ -368,12 +368,12 @@ export const App: React.FC = () => {
               alt=""
               className="w-full h-[120%] object-cover object-center -translate-y-[14%]"
             />
-            {/* Lớp phủ hồng phấn nhạt dịu mắt, giữ rõ ảnh nền */}
+            {/* Lớp phủ hồng phấn thật mỏng để ảnh nền hinh.jpg hiện rõ nét */}
             <div
               className={`absolute inset-0 ${
                 isFullScreenLesson
-                  ? 'bg-gradient-to-b from-pink-50/82 via-white/75 to-pink-100/85 backdrop-blur-[2px]'
-                  : 'bg-gradient-to-b from-pink-100/55 via-pink-50/42 to-rose-100/62'
+                  ? 'bg-gradient-to-b from-pink-50/35 via-white/22 to-pink-100/38'
+                  : 'bg-gradient-to-b from-pink-100/18 via-transparent to-pink-100/22'
               }`}
             />
           </div>
