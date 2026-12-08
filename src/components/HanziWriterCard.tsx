@@ -50,9 +50,9 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
 
     try {
       writerRef.current = HanziWriter.create(containerRef.current, activeChar, {
-        width: 220,
-        height: 220,
-        padding: 15,
+        width: 192,
+        height: 192,
+        padding: 12,
         showOutline: true,
         strokeAnimationSpeed: 1.2,
         delayBetweenStrokes: 180,
@@ -117,9 +117,9 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
+    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
       {/* Header Info */}
-      <div className="text-center mb-3">
+      <div className="text-center mb-2">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
           {pos && (
@@ -194,7 +194,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       </div>
 
       {/* Control Buttons */}
-      <div className="flex items-center gap-2.5 mt-4 w-full">
+      <div className="flex items-center gap-2 mt-2.5 w-full">
         <button
           onClick={handleAnimate}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
@@ -229,7 +229,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       </div>
 
       {/* Instructions */}
-      <p className="text-xs text-rose-500 mt-3 text-center">
+      <p className="text-xs text-rose-500 mt-2 text-center">
         {mode === 'quiz'
           ? t('👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận', '👆 用手指按正确笔顺逐笔书写')
           : t('👀 Quan sát thứ tự các nét bút thuận và hướng vẽ', '👀 观察汉字笔顺动画和笔画走向')}

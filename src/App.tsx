@@ -496,9 +496,9 @@ export const App: React.FC = () => {
               {currentTab === 'reflex' && <BlindReflexView onXpEarned={awardXp} />}
 
               {currentTab === 'vocab' && (
-                <div className="h-full min-h-0 flex flex-col gap-2.5">
+                <div className="h-full min-h-0 flex flex-col gap-1.5">
                   {/* Pinned Frosted Rounded-3xl Control Card (Đồng bộ giao diện bo góc với Lộ trình, Ngữ pháp, Phản xạ, Ôn SRS) */}
-                  <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-lg shadow-pink-200/40 space-y-2">
+                  <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-2.5 shadow-lg shadow-pink-200/40 space-y-1.5">
                     <div className="flex items-center gap-1.5">
                       <div className="grid grid-cols-3 gap-1 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80 flex-1">
                         {(
@@ -608,8 +608,8 @@ export const App: React.FC = () => {
 
                   {/* Scrollable Vocab Card Area */}
                   <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col">
-                    <div className="my-auto py-1 pb-6">
-                      <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-2.5 shadow-sm whitespace-nowrap">
+                    <div className="my-auto py-0.5 pb-1.5">
+                      <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-0.5 w-fit mx-auto mb-1.5 shadow-sm whitespace-nowrap">
                         {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
                         {t(
                           `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,

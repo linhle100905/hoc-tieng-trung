@@ -32,7 +32,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
     <div className="w-full max-w-sm mx-auto perspective-1000">
       <div
         onClick={handleFlip}
-        className={`relative min-h-[380px] w-full rounded-3xl p-6 transition-all duration-500 cursor-pointer shadow-xl shadow-pink-200/50 backdrop-blur-md border ${
+        className={`relative min-h-[320px] w-full rounded-3xl p-4 transition-all duration-500 cursor-pointer shadow-xl shadow-pink-200/50 backdrop-blur-md border ${
           isFlipped
             ? 'bg-white/88 border-pink-300'
             : 'bg-white/85 border-pink-200/90'
@@ -69,23 +69,23 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
         {/* Card Main Body */}
         {!isFlipped ? (
           /* FRONT SIDE */
-          <div className="flex flex-col items-center justify-center my-6 text-center">
-            <h1 className="text-7xl font-chinese font-bold text-rose-950 tracking-widest">
+          <div className="flex flex-col items-center justify-center my-3 text-center">
+            <h1 className="text-6xl font-chinese font-bold text-rose-950 tracking-widest leading-none">
               {word.hanzi}
             </h1>
 
-            <p className="text-3xl font-bold text-rose-500 mt-3 font-mono">
+            <p className="text-2xl font-bold text-rose-500 mt-2 font-mono">
               {word.pinyin}
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3.5 py-1.5 rounded-full">
-              <Sparkles className="w-4 h-4 text-rose-400" />
+            <div className="mt-2.5 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
+              <Sparkles className="w-3.5 h-3.5 text-rose-400" />
               <span className="text-xs font-semibold text-rose-700">
                 {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
               </span>
             </div>
 
-            <p className="text-xs text-rose-400 mt-6 flex items-center gap-1.5">
+            <p className="text-xs text-rose-400 mt-3.5 flex items-center gap-1.5">
               <Rotate3D className="w-3.5 h-3.5 text-rose-400" />
               {t('Chạm vào thẻ để xem nghĩa & ví dụ', '点击卡片查看词义与例句')}
             </p>
@@ -152,7 +152,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
         )}
 
         {/* Bottom Review Action Buttons */}
-        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-pink-200/80" onClick={(e) => e.stopPropagation()}>
+        <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-pink-200/80" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={() => onNeedReview(word.id)}
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-700 text-xs font-semibold transition active:scale-95"
