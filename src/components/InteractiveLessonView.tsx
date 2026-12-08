@@ -756,9 +756,6 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
                 {/* User Target Reply (Masked by default for real reflex!) */}
                 <div className="w-full p-3.5 rounded-2xl bg-pink-50/85 border border-amber-500/40 space-y-2">
-                  <span className="text-[11.5px] font-bold uppercase tracking-wider text-amber-600 block">
-                    Bạn hãy trả lời bằng tiếng Trung:
-                  </span>
                   <p className="text-base font-extrabold text-rose-950">
                     “{currentExercise.targetVietnamese}”
                   </p>

@@ -207,7 +207,17 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         setSpokenText(transcript);
         if (isFinal) {
           setIsListening(false);
-          if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
+          if (drillMode === 'qa') {
+            const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
+            const isMeaningfulChineseReply =
+              evaluateChineseSpeech(transcript, currentItem.targetHanzi) ||
+              (chineseChars.length >= 2 && new Set(chineseChars).size >= 2);
+            if (isMeaningfulChineseReply) {
+              handlePass();
+            } else {
+              handleFail();
+            }
+          } else if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
             handlePass();
           } else {
             handleFail();
@@ -221,7 +231,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       () => {
         setIsListening(false);
       },
-      currentItem.targetHanzi
+      drillMode === 'qa' ? undefined : currentItem.targetHanzi
     );
 
     recognizerRef.current = rec;
@@ -424,17 +434,6 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                     {formatSpeedLabel(speed)}
                   </span>
                 </button>
-
-                {drillMode === 'qa' && !revealed && (
-                  <div className="w-full px-3 py-2 rounded-2xl bg-pink-50/90 border border-pink-200/80 text-center">
-                    <span className="text-[10.5px] font-bold uppercase text-amber-600 block">
-                      {t('Gợi ý ý cần trả lời:', '建议回答内容：')}
-                    </span>
-                    <p className="text-xs font-bold text-rose-950 mt-0.5">
-                      “{currentItem.targetMeaning}”
-                    </p>
-                  </div>
-                )}
 
                 {!revealed && (
                   <button

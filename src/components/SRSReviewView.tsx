@@ -583,9 +583,6 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                 <div className="shrink-0">
                   <div className="space-y-2 pb-2">
                     <div className="text-center space-y-1">
-                      <span className="text-[11px] uppercase tracking-wider font-bold text-sky-700 block">
-                        {t('Chế độ Gõ Pinyin Nhắn Tin (SRS)', '拼音打字复习模式 (SRS)')}
-                      </span>
                       <p className="text-lg font-extrabold text-rose-950">{currentWord.meaning}</p>
                       <p className="text-xs text-rose-600">
                         {t('Hán-Việt:', '汉越音：')} {currentWord.hanViet} • {currentWord.category}

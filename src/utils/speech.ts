@@ -453,6 +453,40 @@ export const evaluateChineseSpeech = (spoken: string, target: string): boolean =
   return cleanSpoken.length >= minRequiredChars && lcs >= minRequiredChars;
 };
 
+/**
+ * If spoken text already satisfies target (e.g. user misspoke "爬" then read "她" -> "爬她"),
+ * find the shortest suffix that maximizes ordered match against target (so 100% match like
+ * "我很好谢谢你呢" keeps "我" while stripping earlier noise like "我想说").
+ */
+export const extractCleanMatchedSpeech = (spoken: string, target: string): string => {
+  const trimmed = spoken.trim();
+  if (!trimmed || !target?.trim()) return trimmed;
+  if (!evaluateChineseSpeech(trimmed, target)) return trimmed;
+
+  const cleanTarget = normalizeChineseForMatch(target);
+  const chars = Array.from(trimmed);
+  let bestCandidate = trimmed;
+  let bestLcs = -1;
+
+  for (let start = chars.length - 1; start >= 0; start--) {
+    const candidate = chars.slice(start).join('').trim();
+    if (!candidate || !evaluateChineseSpeech(candidate, target)) continue;
+    const cleanCand = normalizeChineseForMatch(candidate);
+    const lcs = cleanCand.includes(cleanTarget)
+      ? cleanTarget.length
+      : computeOrderedLcsLength(cleanCand, cleanTarget);
+
+    if (lcs > bestLcs) {
+      bestLcs = lcs;
+      bestCandidate = candidate;
+      if (bestLcs >= cleanTarget.length) {
+        return bestCandidate;
+      }
+    }
+  }
+  return bestCandidate;
+};
+
 const formatSpeechError = (errorCode: string): string => {
   switch (errorCode) {
     case 'not-allowed':
@@ -566,6 +600,7 @@ export class ChineseSpeechRecognizer {
         for (let i = 0; i < event.results.length; ++i) {
           const result = event.results[i];
           const primary = (result[0]?.transcript || '').trim();
+          const prevBase = baseSessionText;
           baseSessionText += primary;
           if (result.isFinal) {
             isAnyFinal = true;
@@ -575,43 +610,60 @@ export class ChineseSpeechRecognizer {
             for (let k = 0; k < result.length; k++) {
               const altText = (result[k]?.transcript || '').trim();
               if (!altText) continue;
-              const prefixOther = baseSessionText.slice(0, baseSessionText.length - primary.length);
-              const candidate = this.combineTranscripts(this.accumulatedTranscript, prefixOther + altText);
-              if (evaluateChineseSpeech(candidate, this.targetText)) {
-                matchedSessionText = prefixOther + altText;
+              // Prefer standalone segment or suffix if user re-spoke the right word after an error
+              if (evaluateChineseSpeech(altText, this.targetText)) {
+                matchedSessionText = altText;
+                break;
+              }
+              const withAccumulated = this.combineTranscripts(this.accumulatedTranscript, prevBase + altText);
+              if (evaluateChineseSpeech(withAccumulated, this.targetText)) {
+                matchedSessionText = prevBase + altText;
                 break;
               }
             }
           }
         }
 
-        const cleanSession = (matchedSessionText || baseSessionText).trim();
-        this.currentSessionTranscript = cleanSession;
-        const combined = this.combineTranscripts(this.accumulatedTranscript, cleanSession);
-        this.latestTranscript = combined;
+        const rawSession = (matchedSessionText || baseSessionText).trim();
+        let nextText = rawSession;
+
+        if (this.targetText && rawSession && evaluateChineseSpeech(rawSession, this.targetText)) {
+          // User just read the correct sentence on its own -> drop any prior misrecognized prefix
+          this.accumulatedTranscript = '';
+          nextText = extractCleanMatchedSpeech(rawSession, this.targetText);
+        } else {
+          const combined = this.combineTranscripts(this.accumulatedTranscript, rawSession);
+          nextText =
+            this.targetText && evaluateChineseSpeech(combined, this.targetText)
+              ? extractCleanMatchedSpeech(combined, this.targetText)
+              : combined;
+        }
+
+        this.currentSessionTranscript = rawSession;
+        this.latestTranscript = nextText;
         this.lastSpeechAt = Date.now();
         this.clearSilenceTimer();
 
         if (isAnyFinal) {
           // If there is a target sentence and speaker hasn't finished reading it yet,
           // keep accumulating and give grace period (1.4s for short word, 5.5s for long sentence).
-          if (this.targetText && !this.isFullMatchSoFar(combined) && !this.isStoppedByUser) {
-            this.accumulatedTranscript = combined;
+          if (this.targetText && !this.isFullMatchSoFar(nextText) && !this.isStoppedByUser) {
+            this.accumulatedTranscript = nextText;
             this.currentSessionTranscript = '';
-            this.onResult(combined, false);
-            this.scheduleFinalizeCheck(combined);
+            this.onResult(nextText, false);
+            this.scheduleFinalizeCheck(nextText);
             return;
           }
 
           this.hasFinalized = true;
-          this.onResult(combined, true);
+          this.onResult(nextText, true);
           return;
         }
 
-        if (combined) {
-          this.scheduleFinalizeCheck(combined);
+        if (nextText) {
+          this.scheduleFinalizeCheck(nextText);
         }
-        this.onResult(combined, false);
+        this.onResult(nextText, false);
       };
 
       this.recognition.onerror = (event: any) => {
@@ -662,7 +714,11 @@ export class ChineseSpeechRecognizer {
         ensurePlaybackAudioSession();
         if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
           this.hasFinalized = true;
-          this.onResult(this.latestTranscript, true);
+          const finalOut =
+            this.targetText && evaluateChineseSpeech(this.latestTranscript, this.targetText)
+              ? extractCleanMatchedSpeech(this.latestTranscript, this.targetText)
+              : this.latestTranscript;
+          this.onResult(finalOut, true);
         } else if (!this.hasFinalized && !this.latestTranscript && !this.hasError) {
           this.onError('Chưa thu được giọng nói. Hãy nói ngay sau khi bấm Micro hoặc bấm "Bỏ qua câu nói".');
         }

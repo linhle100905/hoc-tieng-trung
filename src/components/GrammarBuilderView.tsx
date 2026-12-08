@@ -163,7 +163,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   // =========================================================================
   if (activeLesson) {
     return (
-      <div className="h-full min-h-0 flex flex-col gap-2.5 animate-fade-in">
+      <div className="h-full min-h-0 flex flex-col gap-2 pb-1 animate-fade-in">
         {/* Pinned Top bar */}
         <div className="shrink-0 flex items-center justify-between gap-2 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-2.5 py-2 shadow-sm">
           <button
@@ -177,272 +177,269 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
           </span>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-3 pb-8">
-        {/* Grammar Formula Card */}
-        <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-2.5">
-          <h3 className="text-base font-extrabold text-rose-950">{activeLesson.title}</h3>
-          <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3 py-2">
-            <span className="text-[11.5px] uppercase font-bold text-amber-700 block">
-              {t('Công thức vàng', '核心句型公式')}
-            </span>
-            <p className="text-sm font-bold text-rose-950 font-chinese mt-0.5">{activeLesson.formula}</p>
-          </div>
-          <p className="text-xs text-rose-900 leading-relaxed">{activeLesson.explanation}</p>
-
-          <div className="bg-rose-50/90 border border-rose-500/35 rounded-2xl p-2.5 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <p className="text-xs text-rose-800 leading-relaxed">
-              <strong>{t('Bẫy người Việt hay sai:', '常见易错点：')}</strong> {activeLesson.vietnameseTrap}
-            </p>
-          </div>
-
-          {/* Examples */}
-          <div className="space-y-1.5 pt-1">
-            {activeLesson.examples.map((ex, i) => (
-              <button
-                key={i}
-                onClick={() => speakChinese(ex.hanzi, 0.9)}
-                className="w-full text-left p-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 hover:border-pink-300/80 flex items-center justify-between gap-2 transition active:scale-[0.99]"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-rose-950 font-chinese">{ex.hanzi}</p>
-                  <p className="text-xs text-amber-700">{ex.pinyin}</p>
-                  <p className="text-xs text-rose-600">{ex.meaning}</p>
-                </div>
-                <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Practice Card */}
-        {lessonDone ? (
-          <div className="bg-white/82 backdrop-blur-md border border-emerald-500/50 rounded-3xl p-6 text-center shadow-2xl space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
-              <CheckCircle2 className="w-9 h-9 text-emerald-600" />
-            </div>
-            <h4 className="text-lg font-extrabold text-rose-950">
-              {t('Đã thông thạo cấu trúc này!', '已掌握此语法结构！')}
-            </h4>
-            <p className="text-xs text-rose-800">
-              {t('Bạn đã hoàn thành toàn bộ bài ghép câu & luyện gõ Pinyin của bài', '您已完成本课全部组句与拼音打字练习：')}{' '}
-              <strong>{activeLesson.title}</strong>.
-            </p>
-            <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => startLesson(activeLesson)}
-                className="flex-1 py-2.5 rounded-2xl bg-white/85 hover:bg-pink-100/90 text-rose-900 text-xs font-bold"
-              >
-                {t('Luyện lại', '再练一次')}
-              </button>
-              {activeLesson.id < GRAMMAR_LESSONS.length && (
+        {/* Single Fixed-Frame White Card (khung trắng đứng yên, chỉ trượt nội dung bên trong) */}
+        <div className="flex-1 min-h-0 flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl shadow-xl overflow-hidden">
+          {lessonDone ? (
+            <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll p-6 flex flex-col items-center justify-center text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
+                <CheckCircle2 className="w-9 h-9 text-emerald-600" />
+              </div>
+              <h4 className="text-lg font-extrabold text-rose-950">
+                {t('Đã thông thạo cấu trúc này!', '已掌握此语法结构！')}
+              </h4>
+              <p className="text-xs text-rose-800">
+                {t('Bạn đã hoàn thành toàn bộ bài ghép câu & luyện gõ Pinyin của bài', '您已完成本课全部组句与拼音打字练习：')}{' '}
+                <strong>{activeLesson.title}</strong>.
+              </p>
+              <div className="flex gap-2 pt-2 w-full max-w-xs">
                 <button
-                  onClick={() => {
-                    const next = GRAMMAR_LESSONS.find((g) => g.id === activeLesson.id + 1);
-                    if (next) startLesson(next);
-                  }}
-                  className="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold"
+                  onClick={() => startLesson(activeLesson)}
+                  className="flex-1 py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200"
                 >
-                  {t('Bài tiếp theo →', '下一课 →')}
+                  {t('Luyện lại', '再练一次')}
                 </button>
-              )}
-            </div>
-          </div>
-        ) : currentEx ? (
-          <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-emerald-700 whitespace-nowrap shrink-0">
-                {t(`Câu ${exIndex + 1}/${activeLesson.exercises.length}`, `第 ${exIndex + 1}/${activeLesson.exercises.length} 题`)}
-              </span>
-              {/* Mode Switch: Ghép thẻ vs Gõ Pinyin */}
-              <div className="flex items-center gap-1 p-0.5 rounded-xl bg-pink-50/85 border border-pink-200/80 shrink-0">
-                <button
-                  onClick={() => {
-                    setPracticeMode('blocks');
-                    resetCurrentExercise();
-                  }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
-                    practiceMode === 'blocks' ? 'bg-amber-500 text-white' : 'text-rose-600'
-                  }`}
-                >
-                  <Puzzle className="w-3 h-3 shrink-0" /> {t('Ghép thẻ', '选词组句')}
-                </button>
-                <button
-                  onClick={() => {
-                    setPracticeMode('pinyin');
-                    resetCurrentExercise();
-                  }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
-                    practiceMode === 'pinyin' ? 'bg-sky-500 text-white' : 'text-rose-600'
-                  }`}
-                >
-                  <Keyboard className="w-3 h-3 shrink-0" /> {t('Gõ Pinyin', '拼音打字')}
-                </button>
+                {activeLesson.id < GRAMMAR_LESSONS.length && (
+                  <button
+                    onClick={() => {
+                      const next = GRAMMAR_LESSONS.find((g) => g.id === activeLesson.id + 1);
+                      if (next) startLesson(next);
+                    }}
+                    className="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold"
+                  >
+                    {t('Bài tiếp theo →', '下一课 →')}
+                  </button>
+                )}
               </div>
             </div>
-
-            {/* Vietnamese Prompt */}
-            <div className="bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3">
-              <p className="text-[11.5px] uppercase tracking-wider text-rose-600 font-bold">
-                {t('Dịch & ghép thành câu tiếng Trung chuẩn:', '翻译并组成地道中文句子：')}
-              </p>
-              <p className="text-base font-bold text-rose-950 mt-1">“{currentEx.vietnamesePrompt}”</p>
-              <p className="text-xs text-amber-700 mt-1 flex items-center gap-1">
-                <Lightbulb className="w-3.5 h-3.5 shrink-0" /> {t('Gợi ý:', '提示：')} {currentEx.hint}
-              </p>
-            </div>
-
-            {practiceMode === 'blocks' ? (
-              <>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] text-rose-600 whitespace-nowrap">
-                    {t('Chạm ghép đúng thứ tự:', '按正确语序点击词块：')}
-                  </span>
+          ) : currentEx ? (
+            <>
+              {/* Pinned Card Sub-header */}
+              <div className="shrink-0 px-4 pt-3 pb-2.5 border-b border-pink-200/70 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-emerald-700 whitespace-nowrap shrink-0">
+                  {t(`Câu ${exIndex + 1}/${activeLesson.exercises.length}`, `第 ${exIndex + 1}/${activeLesson.exercises.length} 题`)}
+                </span>
+                {/* Mode Switch: Ghép thẻ vs Gõ Pinyin */}
+                <div className="flex items-center gap-1 p-0.5 rounded-xl bg-pink-50/85 border border-pink-200/80 shrink-0">
                   <button
-                    onClick={() => setShowPinyinOnBlocks((v) => !v)}
-                    className="text-[11px] font-bold text-sky-600 hover:underline whitespace-nowrap shrink-0"
+                    onClick={() => {
+                      setPracticeMode('blocks');
+                      resetCurrentExercise();
+                    }}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                      practiceMode === 'blocks' ? 'bg-amber-500 text-white' : 'text-rose-600'
+                    }`}
                   >
-                    {showPinyinOnBlocks ? t('Ẩn Pinyin', '隐藏拼音') : t('Hiện Pinyin', '显示拼音')}
+                    <Puzzle className="w-3 h-3 shrink-0" /> {t('Ghép thẻ', '选词组句')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setPracticeMode('pinyin');
+                      resetCurrentExercise();
+                    }}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                      practiceMode === 'pinyin' ? 'bg-sky-500 text-white' : 'text-rose-600'
+                    }`}
+                  >
+                    <Keyboard className="w-3 h-3 shrink-0" /> {t('Gõ Pinyin', '拼音打字')}
                   </button>
                 </div>
+              </div>
 
-                {/* Drop zone */}
-                <div className="min-h-[60px] p-2.5 rounded-2xl bg-pink-50/85 border-2 border-dashed border-pink-200/90 flex flex-wrap gap-2 items-center">
-                  {selectedBlocks.length === 0 ? (
-                    <span className="text-xs text-rose-400 italic">
-                      {t('Câu bạn ghép sẽ hiện ở đây...', '你组成的句子会显示在这里...')}
-                    </span>
-                  ) : (
-                    selectedBlocks.map((b) => (
+              {/* Scrollable Inner Content (chỉ nội dung bên trong kéo lên xuống được) */}
+              <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3">
+                {/* Grammar Formula & Examples Section */}
+                <div className="space-y-2 pb-3 border-b border-pink-200/70">
+                  <h3 className="text-base font-extrabold text-rose-950">{activeLesson.title}</h3>
+                  <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3 py-2">
+                    <p className="text-sm font-bold text-rose-950 font-chinese">{activeLesson.formula}</p>
+                  </div>
+                  <p className="text-xs text-rose-900 leading-relaxed">{activeLesson.explanation}</p>
+
+                  <div className="bg-rose-50/90 border border-rose-500/35 rounded-2xl p-2.5 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    <p className="text-xs text-rose-800 leading-relaxed">
+                      <strong>{t('Bẫy người Việt hay sai:', '常见易错点：')}</strong> {activeLesson.vietnameseTrap}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-0.5">
+                    {activeLesson.examples.map((ex, i) => (
                       <button
-                        key={b.uid}
-                        onClick={() => handleToggleBlock(b)}
-                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-rose-950 active:scale-95 transition"
+                        key={i}
+                        onClick={() => speakChinese(ex.hanzi, 0.9)}
+                        className="w-full text-left p-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 hover:border-pink-300/80 flex items-center justify-between gap-2 transition active:scale-[0.99]"
                       >
-                        <span className="text-sm font-bold font-chinese block leading-tight">{b.hanzi}</span>
-                        {showPinyinOnBlocks && (
-                          <span className="text-[11.5px] text-amber-800 block">{b.pinyin}</span>
-                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-rose-950 font-chinese">{ex.hanzi}</p>
+                          <p className="text-xs text-amber-700">{ex.pinyin}</p>
+                          <p className="text-xs text-rose-600">{ex.meaning}</p>
+                        </div>
+                        <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
                       </button>
-                    ))
-                  )}
+                    ))}
+                  </div>
                 </div>
 
-                {/* Available pool */}
-                <div className="flex flex-wrap gap-2">
-                  {availablePool.map((b) => {
-                    const isUsed = selectedBlocks.some((s) => s.uid === b.uid);
-                    return (
+                {/* Vietnamese Prompt (đã xóa dòng DỊCH & GHÉP THÀNH CÂU TIẾNG TRUNG CHUẨN thừa) */}
+                <div className="bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3">
+                  <p className="text-base font-bold text-rose-950">“{currentEx.vietnamesePrompt}”</p>
+                  <p className="text-xs text-amber-700 mt-1 flex items-center gap-1">
+                    <Lightbulb className="w-3.5 h-3.5 shrink-0" /> {t('Gợi ý:', '提示：')} {currentEx.hint}
+                  </p>
+                </div>
+
+                {practiceMode === 'blocks' ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11.5px] text-rose-600 whitespace-nowrap">
+                        {t('Chạm ghép đúng thứ tự:', '按正确语序点击词块：')}
+                      </span>
                       <button
-                        key={b.uid}
-                        disabled={isUsed}
-                        onClick={() => handleToggleBlock(b)}
-                        className={`px-3 py-2 rounded-xl border transition active:scale-95 ${
-                          isUsed
-                            ? 'bg-white/82 border-pink-200/80 text-rose-700 opacity-40 cursor-not-allowed'
-                            : 'bg-white/85 border-pink-300/80 hover:border-amber-400 text-rose-950'
-                        }`}
+                        onClick={() => setShowPinyinOnBlocks((v) => !v)}
+                        className="text-[11px] font-bold text-sky-600 hover:underline whitespace-nowrap shrink-0"
                       >
-                        <span className="text-sm font-bold font-chinese block leading-tight">{b.hanzi}</span>
-                        {showPinyinOnBlocks && (
-                          <span className="text-[11.5px] text-rose-800 block">{b.pinyin}</span>
-                        )}
+                        {showPinyinOnBlocks ? t('Ẩn Pinyin', '隐藏拼音') : t('Hiện Pinyin', '显示拼音')}
                       </button>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              /* Pinyin Typing Mode */
-              <div className="space-y-2">
-                <p className="text-xs text-sky-700">
-                  {t(
-                    'Bật bàn phím tiếng Trung (Pinyin) trên điện thoại/máy tính rồi gõ ra câu chữ Hán:',
-                    '请切换到中文拼音键盘输入汉字句子：'
-                  )}
-                </p>
-                <input
-                  type="text"
-                  value={typedHanzi}
-                  onChange={(e) => {
-                    setTypedHanzi(e.target.value);
-                    setStatus('idle');
-                  }}
-                  placeholder={`${t('Gõ Pinyin để ra chữ Hán', '输入汉字')} (${currentEx.targetPinyin})...`}
-                  className="w-full px-3.5 py-3 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-sky-400 focus:outline-none text-base font-chinese text-rose-950"
-                />
-                <button
-                  onClick={() => speakChinese(currentEx.targetHanzi, 0.85)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800"
-                >
-                  <Volume2 className="w-3.5 h-3.5" /> {t('Nghe câu mẫu để gõ theo', '听示范朗读')}
-                </button>
-              </div>
-            )}
+                    </div>
 
-            {/* Feedback */}
-            {status === 'wrong' && (
-              <div className="p-3 rounded-2xl bg-rose-50/90 border border-rose-500/50 text-xs text-rose-800 space-y-1">
-                <p className="font-bold">
-                  {t('Chưa khớp trật tự ngữ pháp, thử lại nhé!', '语序还不太对，再试一次吧！')}
-                </p>
-                <p className="text-xs text-rose-700">
-                  {t('Đáp án chuẩn:', '正确答案：')}{' '}
-                  <strong className="font-chinese text-rose-950">{currentEx.targetHanzi}</strong> ({currentEx.targetPinyin})
-                </p>
-              </div>
-            )}
+                    {/* Drop zone */}
+                    <div className="min-h-[60px] p-2.5 rounded-2xl bg-pink-50/85 border-2 border-dashed border-pink-200/90 flex flex-wrap gap-2 items-center">
+                      {selectedBlocks.length === 0 ? (
+                        <span className="text-xs text-rose-400 italic">
+                          {t('Câu bạn ghép sẽ hiện ở đây...', '你组成的句子会显示在这里...')}
+                        </span>
+                      ) : (
+                        selectedBlocks.map((b) => (
+                          <button
+                            key={b.uid}
+                            onClick={() => handleToggleBlock(b)}
+                            className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-rose-950 active:scale-95 transition"
+                          >
+                            <span className="text-sm font-bold font-chinese block leading-tight">{b.hanzi}</span>
+                            {showPinyinOnBlocks && (
+                              <span className="text-[11.5px] text-amber-800 block">{b.pinyin}</span>
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
 
-            {status === 'correct' && (
-              <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-500/50 text-xs text-emerald-800 flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-bold text-emerald-700">{t('Chuẩn xác! +15 XP', '完全正确！+15 XP')}</p>
-                  <p className="text-sm font-bold text-rose-950 font-chinese mt-0.5">{currentEx.targetHanzi}</p>
-                  <p className="text-xs text-emerald-800">{currentEx.targetPinyin}</p>
-                </div>
-                <button
-                  onClick={() => speakChinese(currentEx.targetHanzi, 0.9)}
-                  className="p-2 rounded-xl bg-emerald-500/20 text-emerald-700"
-                >
-                  <Volume2 className="w-5 h-5" />
-                </button>
-              </div>
-            )}
+                    {/* Available pool */}
+                    <div className="flex flex-wrap gap-2">
+                      {availablePool.map((b) => {
+                        const isUsed = selectedBlocks.some((s) => s.uid === b.uid);
+                        return (
+                          <button
+                            key={b.uid}
+                            disabled={isUsed}
+                            onClick={() => handleToggleBlock(b)}
+                            className={`px-3 py-2 rounded-xl border transition active:scale-95 ${
+                              isUsed
+                                ? 'bg-white/82 border-pink-200/80 text-rose-700 opacity-40 cursor-not-allowed'
+                                : 'bg-white/85 border-pink-300/80 hover:border-amber-400 text-rose-950'
+                            }`}
+                          >
+                            <span className="text-sm font-bold font-chinese block leading-tight">{b.hanzi}</span>
+                            {showPinyinOnBlocks && (
+                              <span className="text-[11.5px] text-rose-800 block">{b.pinyin}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  /* Pinyin Typing Mode */
+                  <div className="space-y-2">
+                    <p className="text-xs text-sky-700">
+                      {t(
+                        'Bật bàn phím tiếng Trung (Pinyin) trên điện thoại/máy tính rồi gõ ra câu chữ Hán:',
+                        '请切换到中文拼音键盘输入汉字句子：'
+                      )}
+                    </p>
+                    <input
+                      type="text"
+                      value={typedHanzi}
+                      onChange={(e) => {
+                        setTypedHanzi(e.target.value);
+                        setStatus('idle');
+                      }}
+                      placeholder={`${t('Gõ Pinyin để ra chữ Hán', '输入汉字')} (${currentEx.targetPinyin})...`}
+                      className="w-full px-3.5 py-3 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-sky-400 focus:outline-none text-base font-chinese text-rose-950"
+                    />
+                    <button
+                      onClick={() => speakChinese(currentEx.targetHanzi, 0.85)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> {t('Nghe câu mẫu để gõ theo', '听示范朗读')}
+                    </button>
+                  </div>
+                )}
 
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                onClick={resetCurrentExercise}
-                className="p-3 rounded-2xl bg-white/85 text-rose-800 hover:text-rose-950 active:scale-95"
-                title={t('Làm lại', '重置')}
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-              {status === 'correct' ? (
+                {/* Feedback */}
+                {status === 'wrong' && (
+                  <div className="p-3 rounded-2xl bg-rose-50/90 border border-rose-500/50 text-xs text-rose-800 space-y-1">
+                    <p className="font-bold">
+                      {t('Chưa khớp trật tự ngữ pháp, thử lại nhé!', '语序还不太对，再试一次吧！')}
+                    </p>
+                    <p className="text-xs text-rose-700">
+                      {t('Đáp án chuẩn:', '正确答案：')}{' '}
+                      <strong className="font-chinese text-rose-950">{currentEx.targetHanzi}</strong> ({currentEx.targetPinyin})
+                    </p>
+                  </div>
+                )}
+
+                {status === 'correct' && (
+                  <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-500/50 text-xs text-emerald-800 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-emerald-700">{t('Chuẩn xác! +15 XP', '完全正确！+15 XP')}</p>
+                      <p className="text-sm font-bold text-rose-950 font-chinese mt-0.5">{currentEx.targetHanzi}</p>
+                      <p className="text-xs text-emerald-800">{currentEx.targetPinyin}</p>
+                    </div>
+                    <button
+                      onClick={() => speakChinese(currentEx.targetHanzi, 0.9)}
+                      className="p-2 rounded-xl bg-emerald-500/20 text-emerald-700"
+                    >
+                      <Volume2 className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Pinned Bottom Action Bar */}
+              <div className="shrink-0 px-4 pt-2.5 pb-3.5 border-t border-pink-200/70 flex items-center gap-2">
                 <button
-                  onClick={handleNextExercise}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-md active:scale-95 transition ml-auto"
+                  onClick={resetCurrentExercise}
+                  className="p-3 rounded-2xl bg-pink-50 border border-pink-200/80 text-rose-800 hover:text-rose-950 active:scale-95"
+                  title={t('Làm lại', '重置')}
                 >
-                  {exIndex < activeLesson.exercises.length - 1
-                    ? t('Tiếp theo', '下一题')
-                    : t('Hoàn thành 🎉', '完成 🎉')}
+                  <RotateCcw className="w-4 h-4" />
                 </button>
-              ) : (
-                <button
-                  onClick={handleCheck}
-                  disabled={
-                    practiceMode === 'blocks'
-                      ? selectedBlocks.length === 0
-                      : typedHanzi.trim().length === 0
-                  }
-                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
-                >
-                  {t('Kiểm tra câu', '检查句子')}
-                </button>
-              )}
-            </div>
-          </div>
-        ) : null}
+                {status === 'correct' ? (
+                  <button
+                    onClick={handleNextExercise}
+                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
+                  >
+                    {exIndex < activeLesson.exercises.length - 1
+                      ? t('Tiếp theo', '下一题')
+                      : t('Hoàn thành bài ngữ pháp 🎉', '完成本课语法 🎉')}
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleCheck}
+                    disabled={
+                      practiceMode === 'blocks'
+                        ? selectedBlocks.length === 0
+                        : typedHanzi.trim().length === 0
+                    }
+                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
+                  >
+                    {t('Kiểm tra câu', '检查句子')}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
     );
