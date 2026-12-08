@@ -123,7 +123,7 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
         <button
           onClick={handleStartSpeaking}
           disabled={isListening}
-          className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 ${
+          className={`relative p-3.5 rounded-xl flex items-center justify-center transition-all duration-300 shadow-lg active:scale-95 ${
             isListening
               ? 'bg-red-500 text-white shadow-red-500/50 scale-105'
               : status === 'success'
@@ -133,11 +133,11 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
         >
           {isListening ? (
             <>
-              <span className="absolute inset-0 rounded-full bg-red-500 animate-ping opacity-75" />
-              <Mic className="w-9 h-9 relative z-10 animate-pulse" />
+              <span className="absolute inset-0 rounded-xl bg-red-500 animate-ping opacity-75" />
+              <Mic className="w-6 h-6 relative z-10 animate-pulse" />
             </>
           ) : (
-            <Mic className="w-9 h-9" />
+            <Mic className="w-6 h-6" />
           )}
         </button>
       </div>

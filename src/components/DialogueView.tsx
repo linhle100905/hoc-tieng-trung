@@ -343,14 +343,14 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               "{currentTurn.hanzi}" {!hidePinyin && `(${currentTurn.pinyin})`}
             </p>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-center gap-2.5">
               <button
                 onClick={handleStartSpeakingTurn}
                 aria-label={t('Micro thu âm', '麦克风录音')}
                 title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition active:scale-95 ${
+                className={`p-2.5 rounded-xl flex items-center justify-center shadow-md transition active:scale-95 ${
                   isListeningMic
-                    ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
+                    ? 'bg-red-500 text-white animate-pulse ring-2 ring-red-500/40'
                     : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >

@@ -517,20 +517,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
           {/* Pinned Bottom Controls: Voice Mic / Dictation + Next Question */}
           <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70 space-y-2">
-            {drillMode !== 'dictation' ? (
-              <button
-                onClick={handleStartMic}
-                aria-label={t('Micro thu âm', '麦克风录音')}
-                title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
-                  isListening
-                    ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
-                }`}
-              >
-                <Mic className="w-6 h-6" />
-              </button>
-            ) : (
+            {drillMode === 'dictation' && (
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -543,24 +530,41 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                     if (e.key === 'Enter' && typedText.trim()) handleCheckDictation();
                   }}
                   placeholder={t('Bật bàn phím TQ gõ Pinyin...', '切换中文输入法打字...')}
-                  className="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-amber-400 focus:outline-none text-sm font-chinese text-rose-950"
+                  className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-pink-50/85 border border-pink-200/90 focus:border-amber-400 focus:outline-none text-sm font-chinese text-rose-950"
                 />
                 <button
                   onClick={handleCheckDictation}
                   disabled={!typedText.trim()}
-                  className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 disabled:opacity-40 text-white font-extrabold text-xs active:scale-95 transition shrink-0"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 disabled:opacity-40 text-white font-extrabold text-xs active:scale-95 transition shrink-0"
                 >
                   {t('Kiểm tra', '检查')}
                 </button>
               </div>
             )}
 
-            <button
-              onClick={handleNext}
-              className="w-full py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center transition active:scale-95"
-            >
-              {t('Tiếp theo', '下一题')}
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              {drillMode !== 'dictation' && (
+                <button
+                  onClick={handleStartMic}
+                  aria-label={t('Micro thu âm', '麦克风录音')}
+                  title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
+                  className={`p-3 rounded-xl flex items-center justify-center shadow-md transition active:scale-95 ${
+                    isListening
+                      ? 'bg-rose-600 text-white animate-pulse ring-2 ring-rose-400/50'
+                      : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                  }`}
+                >
+                  <Mic className="w-6 h-6" />
+                </button>
+              )}
+
+              <button
+                onClick={handleNext}
+                className="px-5 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center transition active:scale-95"
+              >
+                {t('Tiếp theo', '下一题')}
+              </button>
+            </div>
           </div>
         </div>
       )}

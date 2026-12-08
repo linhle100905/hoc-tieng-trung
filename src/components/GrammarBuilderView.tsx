@@ -421,11 +421,11 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               {status === 'correct' ? (
                 <button
                   onClick={handleNextExercise}
-                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-md active:scale-95 transition ml-auto"
                 >
                   {exIndex < activeLesson.exercises.length - 1
-                    ? t('Câu tiếp theo →', '下一题 →')
-                    : t('Hoàn thành bài ngữ pháp 🎉', '完成本课语法 🎉')}
+                    ? t('Tiếp theo', '下一题')
+                    : t('Hoàn thành 🎉', '完成 🎉')}
                 </button>
               ) : (
                 <button

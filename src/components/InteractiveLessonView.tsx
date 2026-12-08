@@ -969,13 +969,13 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 onClick={handleStartMic}
                 aria-label={t('Micro thu âm', '麦克风录音')}
                 title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl shadow-pink-400/40 border-4 border-white/90 active:scale-95 ${
+                className={`p-3.5 rounded-xl flex items-center justify-center transition-all duration-300 shadow-lg shadow-pink-400/35 border-2 border-white/90 active:scale-95 ${
                   isListeningMic
-                    ? 'bg-rose-500 text-white animate-pulse ring-4 ring-rose-400/50'
+                    ? 'bg-rose-500 text-white animate-pulse ring-2 ring-rose-400/50'
                     : 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >
-                <Mic className="w-8 h-8" />
+                <Mic className="w-6 h-6" />
               </button>
             </div>
 
