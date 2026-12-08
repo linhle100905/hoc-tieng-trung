@@ -108,7 +108,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           24 Ải Thực Chiến • 96 Chương
         </h2>
         <p className="text-[11px] text-slate-300 mt-0.5">
-          Học từ → Nhận nghĩa → Gõ Pinyin nhắn tin → Nghe & Luyện nói phản xạ
+          Học từ → Tập nói Micro → Chọn nghĩa → Gõ Pinyin & Phản xạ đối đáp (48 câu nói / ải)
         </p>
 
         {/* Overall Progress Bar */}

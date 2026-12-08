@@ -34,32 +34,32 @@ const CHAPTER_TEMPLATES: Record<
   }
 > = {
   1: {
-    title: 'Khởi động & Từ mới',
+    title: 'Khởi động, Từ mới & Tập nói',
     difficultyLabel: 'Cấp 1 • Cơ bản',
     badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    description: '36 câu theo chu trình 3 bước: Học từ mới → Chọn nghĩa tiếng Việt → Gõ ra chữ Hán.',
-    xpReward: 50
+    description: '48 câu theo chu trình 4 bước (12 câu nói Micro): Học từ → Tập nói → Chọn nghĩa → Gõ Pinyin ra chữ Hán.',
+    xpReward: 65
   },
   2: {
-    title: 'Ghép câu & Mẫu câu',
+    title: 'Ghép câu, Gõ Pinyin & Nói câu',
     difficultyLabel: 'Cấp 2 • Trung bình',
     badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    description: '34 câu mở rộng từ vựng 3 bước, ghép thẻ câu & tự gõ chữ Hán câu giao tiếp.',
-    xpReward: 60
+    description: '48 câu gồm 14 câu tập nói Micro: 6 từ mở rộng 4 bước + 8 mẫu câu ghép, gõ chữ Hán & đọc to.',
+    xpReward: 75
   },
   3: {
-    title: 'Nghe hiểu & Hội thoại',
+    title: 'Nghe hiểu, Hội thoại & Đọc đuổi',
     difficultyLabel: 'Cấp 3 • Khá',
     badgeColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    description: '34 câu nghe hiểu bản xứ, điền khuyết hội thoại & gõ lại câu chữ Hán hoàn chỉnh.',
-    xpReward: 70
+    description: '44 câu nghe bản xứ, điền khuyết, gõ chữ Hán & 10 câu tập nói Shadowing (tùy chọn ẩn Pinyin).',
+    xpReward: 85
   },
   4: {
-    title: 'Thực chiến & Luyện nói',
+    title: 'Thực chiến & Phản xạ đối đáp',
     difficultyLabel: 'Cấp 4 • Tổng hợp',
     badgeColor: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    description: '30 câu phản xạ đối đáp, gõ chữ Hán câu trả lời, nghe chọn câu & luyện nói Micro.',
-    xpReward: 85
+    description: '40 câu tổng hợp gồm 12 câu nói phản xạ: nghe đối phương hỏi → che chữ tự bật miệng trả lời Micro.',
+    xpReward: 100
   }
 };
 
@@ -208,15 +208,38 @@ function buildFillExercise(
   };
 }
 
-function makePinyinToHanzi(hanzi: string, pinyin: string, meaning: string): Exercise {
+function makePinyinToHanzi(hanzi: string, pinyin: string, meaning: string, customPrompt?: string): Exercise {
   return {
     id: 0,
     type: 'pinyinToHanzi',
-    prompt: 'Dùng bàn phím tiếng Trung gõ Pinyin để ra chữ Hán:',
+    prompt: customPrompt || 'Dùng bàn phím tiếng Trung gõ Pinyin để ra chữ Hán:',
     targetHanzi: hanzi,
     targetPinyin: pinyin,
     targetVietnamese: meaning,
     audioText: hanzi
+  };
+}
+
+function makeSpeakExercise(
+  hanzi: string,
+  pinyin: string,
+  meaning: string,
+  speakMode: 'word' | 'sentence' | 'shadow' | 'qaReflex',
+  prompt: string,
+  extra?: { questionHanzi?: string; questionPinyin?: string; questionMeaning?: string }
+): Exercise {
+  return {
+    id: 0,
+    type: 'speak',
+    speakMode,
+    prompt,
+    targetHanzi: hanzi,
+    targetPinyin: pinyin,
+    targetVietnamese: meaning,
+    audioText: speakMode === 'qaReflex' && extra?.questionHanzi ? extra.questionHanzi : hanzi,
+    questionHanzi: extra?.questionHanzi,
+    questionPinyin: extra?.questionPinyin,
+    questionMeaning: extra?.questionMeaning
   };
 }
 
@@ -225,8 +248,8 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
   const allSentencePinyins = sentences.map((s) => s.pinyin);
 
   // =========================================================================
-  // CHƯƠNG 1 (CẤP 1 • CƠ BẢN): 12 TỪ x 3 BƯỚC (36 CÂU)
-  // Học từ -> Chọn nghĩa tiếng Việt -> Gõ Pinyin bằng bàn phím ra chữ Hán
+  // CHƯƠNG 1 (CẤP 1 • CƠ BẢN): 12 TỪ x 4 BƯỚC = 48 CÂU (12 CÂU NÓI MICRO)
+  // Học từ -> Tập nói phát âm -> Chọn nghĩa tiếng Việt -> Gõ Pinyin ra chữ Hán
   // =========================================================================
   const ch1Exercises: Exercise[] = (
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const
@@ -235,7 +258,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       {
         id: 0,
         type: 'intro' as const,
-        prompt: `Bước 1/3 • Học từ mới (${topicTitle}):`,
+        prompt: `Bước 1/4 • Học từ mới (${topicTitle}):`,
         targetHanzi: words[i].hanzi,
         targetPinyin: words[i].pinyin,
         hanViet: words[i].hanViet,
@@ -243,10 +266,17 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: words[i].hanzi,
         tips: words[i].tips
       },
+      makeSpeakExercise(
+        words[i].hanzi,
+        words[i].pinyin,
+        words[i].meaning,
+        'word',
+        'Bước 2/4 • Bấm Micro và tập nói chuẩn phát âm từ vừa học:'
+      ),
       {
         id: 0,
         type: 'choice' as const,
-        prompt: `Bước 2/3 • Từ "${words[i].hanzi}" (${words[i].pinyin}) có nghĩa tiếng Việt là gì?`,
+        prompt: `Bước 3/4 • Từ "${words[i].hanzi}" (${words[i].pinyin}) có nghĩa tiếng Việt là gì?`,
         targetHanzi: words[i].hanzi,
         audioText: words[i].hanzi,
         options: buildOptions(
@@ -261,23 +291,26 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           levelNumber + i
         )
       },
-      {
-        ...makePinyinToHanzi(words[i].hanzi, words[i].pinyin, words[i].meaning),
-        prompt: 'Bước 3/3 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
-      }
+      makePinyinToHanzi(
+        words[i].hanzi,
+        words[i].pinyin,
+        words[i].meaning,
+        'Bước 4/4 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
+      )
     ])
     .map((ex, idx) => ({ ...ex, id: idx + 1 }));
 
   // =========================================================================
-  // CHƯƠNG 2 (CẤP 2 • TRUNG BÌNH): 6 TỪ MỞ RỘNG x 3 BƯỚC + 8 MẪU CÂU (34 CÂU)
+  // CHƯƠNG 2 (CẤP 2 • TRUNG BÌNH): 48 CÂU (14 CÂU NÓI MICRO)
+  // 6 từ mở rộng x 4 bước (24 câu) + 8 mẫu câu x 3 bước có tập nói (24 câu)
   // =========================================================================
   const ch2Exercises: Exercise[] = [
-    // 6 từ mở rộng (w[12..17]) x 3 bước = 18 câu
+    // 6 từ mở rộng (w[12..17]) x 4 bước = 24 câu (6 câu nói)
     ...([12, 13, 14, 15, 16, 17] as const).flatMap((i) => [
       {
         id: 0,
         type: 'intro' as const,
-        prompt: `Bước 1/3 • Từ vựng mở rộng (${topicTitle}):`,
+        prompt: `Bước 1/4 • Từ vựng mở rộng (${topicTitle}):`,
         targetHanzi: words[i].hanzi,
         targetPinyin: words[i].pinyin,
         hanViet: words[i].hanViet,
@@ -285,10 +318,17 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: words[i].hanzi,
         tips: words[i].tips
       },
+      makeSpeakExercise(
+        words[i].hanzi,
+        words[i].pinyin,
+        words[i].meaning,
+        'word',
+        'Bước 2/4 • Tập nói to từ mới vừa học:'
+      ),
       {
         id: 0,
         type: 'choice' as const,
-        prompt: `Bước 2/3 • Từ "${words[i].hanzi}" (${words[i].pinyin}) mang nghĩa tiếng Việt nào?`,
+        prompt: `Bước 3/4 • Từ "${words[i].hanzi}" (${words[i].pinyin}) mang nghĩa tiếng Việt nào?`,
         targetHanzi: words[i].hanzi,
         audioText: words[i].hanzi,
         options: buildOptions(
@@ -303,12 +343,14 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           levelNumber + i * 2
         )
       },
-      {
-        ...makePinyinToHanzi(words[i].hanzi, words[i].pinyin, words[i].meaning),
-        prompt: 'Bước 3/3 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
-      }
+      makePinyinToHanzi(
+        words[i].hanzi,
+        words[i].pinyin,
+        words[i].meaning,
+        'Bước 4/4 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
+      )
     ]),
-    // Sentences 0..4: Ghép Pinyin -> Gõ ra chữ Hán câu đó = 10 câu
+    // Sentences 0..4: Ghép Pinyin -> Gõ chữ Hán -> Tập nói cả câu = 15 câu (5 câu nói)
     ...([0, 1, 2, 3, 4] as const).flatMap((i) => [
       buildPinyinScrambleFromStrings(
         sentences[i].pinyin,
@@ -317,9 +359,16 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         allSentencePinyins,
         levelNumber * 7 + i
       ),
-      makePinyinToHanzi(sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning)
+      makePinyinToHanzi(sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning),
+      makeSpeakExercise(
+        sentences[i].hanzi,
+        sentences[i].pinyin,
+        sentences[i].meaning,
+        'sentence',
+        'Tập nói trọn vẹn câu giao tiếp vừa ghép:'
+      )
     ]),
-    // Sentences 5..7: Chọn nghĩa tiếng Việt -> Gõ ra chữ Hán = 6 câu
+    // Sentences 5..7: Chọn nghĩa -> Gõ chữ Hán -> Tập nói cả câu = 9 câu (3 câu nói)
     ...([5, 6, 7] as const).flatMap((i) => [
       {
         id: 0,
@@ -338,15 +387,22 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           levelNumber + i * 3
         )
       },
-      makePinyinToHanzi(sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning)
+      makePinyinToHanzi(sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning),
+      makeSpeakExercise(
+        sentences[i].hanzi,
+        sentences[i].pinyin,
+        sentences[i].meaning,
+        'sentence',
+        'Đọc to trôi chảy câu giao tiếp này:'
+      )
     ])
   ].map((ex, idx) => ({ ...ex, id: idx + 1 }));
 
   // =========================================================================
-  // CHƯƠNG 3 (CẤP 3 • KHÁ): NGHE HIỂU & ĐIỀN KHUYẾT -> GÕ CHỮ HÁN (34 CÂU)
+  // CHƯƠNG 3 (CẤP 3 • KHÁ): 44 CÂU (10 CÂU NÓI SHADOWING HỘI THOẠI)
   // =========================================================================
   const ch3Exercises: Exercise[] = [
-    // Sentences 9..17: Điền khuyết hội thoại -> Gõ Pinyin ra câu chữ Hán = 18 câu
+    // Sentences 9..17: Điền khuyết hội thoại -> Gõ Pinyin ra chữ Hán = 18 câu
     ...([9, 10, 11, 12, 13, 14, 15, 16, 17] as const).flatMap((i) => [
       buildFillExercise(sentences[i], sentences, words, levelNumber + i * 2),
       makePinyinToHanzi(sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning)
@@ -388,7 +444,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         levelNumber + i * 4
       )
     })),
-    // Sentence 8: Chọn nghĩa tiếng Việt -> Gõ Pinyin ra chữ Hán = 2 câu
+    // Sentence 8: Chọn nghĩa -> Gõ Pinyin ra chữ Hán = 2 câu
     {
       id: 0,
       type: 'choice' as const,
@@ -406,11 +462,21 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         levelNumber + 8
       )
     },
-    makePinyinToHanzi(sentences[8].hanzi, sentences[8].pinyin, sentences[8].meaning)
+    makePinyinToHanzi(sentences[8].hanzi, sentences[8].pinyin, sentences[8].meaning),
+    // 10 câu Luyện nói Shadowing hội thoại (sentences[8..17]) — có nút ẩn/hiện Pinyin
+    ...([8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const).map((i) =>
+      makeSpeakExercise(
+        sentences[i].hanzi,
+        sentences[i].pinyin,
+        sentences[i].meaning,
+        'shadow',
+        `Luyện nói đọc đuổi (${sentences[i].context}):`
+      )
+    )
   ].map((ex, idx) => ({ ...ex, id: idx + 1 }));
 
   // =========================================================================
-  // CHƯƠNG 4 (CẤP 4 • TỔNG HỢP): THỰC CHIẾN -> GÕ CHỮ HÁN -> NÓI MICRO (30 CÂU)
+  // CHƯƠNG 4 (CẤP 4 • TỔNG HỢP): 40 CÂU (12 CÂU NÓI PHẢN XẠ ĐỐI ĐÁP)
   // =========================================================================
   const ch4Exercises: Exercise[] = [
     // 6 dịch Việt -> Hán s[9..14]
@@ -451,7 +517,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         levelNumber * 2 + i
       )
     })),
-    // qa[4..7]: Phản xạ tình huống -> Ngay sau là Gõ Pinyin ra chữ Hán câu đáp = 8 câu
+    // qa[4..7]: Phản xạ tình huống -> Gõ Pinyin ra chữ Hán câu đáp = 8 câu
     ...([4, 5, 6, 7] as const).flatMap((i) => [
       {
         id: 0,
@@ -502,16 +568,40 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         levelNumber * 9 + i
       )
     ),
-    // 5 thử thách luyện nói Micro thực chiến (qa[0..2], qa[6..7] answers)
-    ...([0, 1, 2, 6, 7] as const).map((i) => ({
-      id: 0,
-      type: 'speak' as const,
-      prompt: 'Thực hành nói câu giao tiếp phản xạ:',
-      targetHanzi: qas[i].answerHanzi,
-      targetPinyin: qas[i].answerPinyin,
-      targetVietnamese: qas[i].answerMeaning,
-      audioText: qas[i].answerHanzi
-    }))
+    // 3 gõ Pinyin nhắn tin câu cốt lõi sentences[0..2]
+    ...([0, 1, 2] as const).map((i) =>
+      makePinyinToHanzi(
+        sentences[i].hanzi,
+        sentences[i].pinyin,
+        sentences[i].meaning,
+        'Ôn nhắn tin Pinyin câu giao tiếp cốt lõi:'
+      )
+    ),
+    // 8 thử thách Luyện nói Phản xạ Đối đáp Q&A (đủ cả qa[0..7] — nghe hỏi, che đáp án tự trả lời!)
+    ...([0, 1, 2, 3, 4, 5, 6, 7] as const).map((i) =>
+      makeSpeakExercise(
+        qas[i].answerHanzi,
+        qas[i].answerPinyin,
+        qas[i].answerMeaning,
+        'qaReflex',
+        'Phản xạ đối đáp thực tế — Nghe câu hỏi & tự bật miệng trả lời:',
+        {
+          questionHanzi: qas[i].questionHanzi,
+          questionPinyin: qas[i].questionPinyin,
+          questionMeaning: qas[i].questionMeaning
+        }
+      )
+    ),
+    // 4 câu Luyện nói chốt ải thực chiến (sentences[3..6])
+    ...([3, 4, 5, 6] as const).map((i) =>
+      makeSpeakExercise(
+        sentences[i].hanzi,
+        sentences[i].pinyin,
+        sentences[i].meaning,
+        'shadow',
+        `Thử thách nói chốt ải (${sentences[i].context}):`
+      )
+    )
   ].map((ex, idx) => ({ ...ex, id: idx + 1 }));
 
   const chapterBuckets: Record<1 | 2 | 3 | 4, Exercise[]> = {

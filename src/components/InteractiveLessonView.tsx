@@ -14,7 +14,10 @@ import {
   Lightbulb,
   AlertCircle,
   SkipForward,
-  Keyboard
+  Keyboard,
+  Eye,
+  EyeOff,
+  MessageCircle
 } from 'lucide-react';
 import {
   speakChinese,
@@ -57,6 +60,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenResult, setSpokenResult] = useState('');
+  const [speakRate, setSpeakRate] = useState<0.8 | 1.0>(1.0);
+  const [hideSpeakPinyin, setHideSpeakPinyin] = useState(false);
+  const [revealSpeakAnswer, setRevealSpeakAnswer] = useState(false);
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
   // For Pinyin typing exercise & Native Chinese Keyboard Hanzi exercise
@@ -101,9 +107,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setHanziInputText('');
     isComposingRef.current = false;
     setErrorMessage('');
+    setHideSpeakPinyin(currentExercise.speakMode === 'shadow');
+    setRevealSpeakAnswer(false);
 
     if (currentExercise.audioText) {
-      speakChinese(currentExercise.audioText, 0.85);
+      speakChinese(currentExercise.audioText, currentExercise.type === 'speak' ? speakRate : 0.85);
     }
 
     if (currentExercise.type === 'scramble' && currentExercise.scrambleWords) {
@@ -200,6 +208,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
     if (isMatch) {
       setCheckStatus('correct');
+      setRevealSpeakAnswer(true);
       soundFx.playSuccess();
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     } else {
@@ -605,31 +614,150 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           </div>
         )}
 
-        {/* 5. SPEAK TYPE (Luyện nói) */}
+        {/* 5. SPEAK TYPE (Luyện nói Micro — 4 cấp độ từ từ đơn đến phản xạ đối đáp) */}
         {currentExercise.type === 'speak' && (
           <div className="flex flex-col items-center text-center space-y-3 w-full max-w-sm mx-auto">
-            <h1
-              className={`font-chinese font-bold text-white px-2 ${
-                (currentExercise.targetHanzi?.length || 0) > 6
-                  ? 'text-3xl leading-snug'
-                  : 'text-5xl'
-              }`}
-            >
-              {currentExercise.targetHanzi}
-            </h1>
-            <p className="text-xl font-mono font-bold text-red-400">
-              {currentExercise.targetPinyin}
-            </p>
-            <p className="text-xs text-slate-300">"{currentExercise.targetVietnamese}"</p>
+            {/* Q&A Reflex Mode (Chương 4): Hiện lời đối phương hỏi & che đáp án */}
+            {currentExercise.speakMode === 'qaReflex' && currentExercise.questionHanzi ? (
+              <div className="w-full space-y-2.5">
+                {/* Opponent Question Card */}
+                <div className="w-full p-3.5 rounded-2xl bg-slate-900/95 border border-sky-500/40 text-left space-y-1 shadow-lg">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                      <MessageCircle className="w-3.5 h-3.5" /> Đối phương hỏi bạn:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => speakChinese(currentExercise.questionHanzi || '', speakRate)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold active:scale-95"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" /> Nghe câu hỏi
+                    </button>
+                  </div>
+                  <p className="text-lg font-bold font-chinese text-white leading-snug">
+                    {currentExercise.questionHanzi}
+                  </p>
+                  <p className="text-xs text-sky-300/90 font-mono">{currentExercise.questionPinyin}</p>
+                  <p className="text-[11px] text-slate-400">“{currentExercise.questionMeaning}”</p>
+                </div>
 
-            <button
-              onClick={() => handlePlayAudio(currentExercise.audioText)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 hover:text-white text-xs border border-slate-700"
-            >
-              <Volume2 className="w-4 h-4" /> Nghe đọc mẫu
-            </button>
+                {/* User Target Reply (Masked by default for real reflex!) */}
+                <div className="w-full p-3.5 rounded-2xl bg-slate-950/90 border border-amber-500/40 space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
+                    Bạn hãy trả lời bằng tiếng Trung:
+                  </span>
+                  <p className="text-base font-extrabold text-white">
+                    “{currentExercise.targetVietnamese}”
+                  </p>
 
-            <div className="pt-2 flex flex-col items-center">
+                  {revealSpeakAnswer || checkStatus === 'correct' ? (
+                    <div className="pt-2 border-t border-slate-800 space-y-1 animate-fade-in">
+                      <p className="text-2xl font-bold font-chinese text-emerald-300">
+                        {currentExercise.targetHanzi}
+                      </p>
+                      <p className="text-sm font-mono font-bold text-amber-300">
+                        {currentExercise.targetPinyin}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold mt-1"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" /> Nghe câu trả lời mẫu ({speakRate}x)
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setRevealSpeakAnswer(true)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 hover:text-sky-300 pt-1"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Bí quá? Hé xem chữ Hán & Pinyin gợi ý
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Standard Word / Sentence / Shadowing Speaking Card */
+              <div className="w-full space-y-2">
+                <h1
+                  className={`font-chinese font-bold text-white px-2 ${
+                    (currentExercise.targetHanzi?.length || 0) > 8
+                      ? 'text-2xl leading-snug'
+                      : (currentExercise.targetHanzi?.length || 0) > 5
+                      ? 'text-3xl leading-snug'
+                      : 'text-5xl'
+                  }`}
+                >
+                  {currentExercise.targetHanzi}
+                </h1>
+
+                {!hideSpeakPinyin ? (
+                  <p className="text-lg font-mono font-bold text-red-400">
+                    {currentExercise.targetPinyin}
+                  </p>
+                ) : (
+                  <p className="text-xs italic text-slate-400">
+                    🔒 Đang ẩn Pinyin để luyện đọc thẳng mặt chữ Hán
+                  </p>
+                )}
+
+                <p className="text-xs text-slate-300">“{currentExercise.targetVietnamese}”</p>
+
+                {/* Controls: Audio Speed (0.8x / 1.0x) + Toggle Pinyin */}
+                <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+                  <button
+                    type="button"
+                    onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 hover:text-white text-xs border border-slate-700 active:scale-95"
+                  >
+                    <Volume2 className="w-4 h-4 text-amber-400" /> Nghe mẫu ({speakRate}x)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
+                    className="px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-[11px] font-bold text-amber-300 active:scale-95"
+                    title="Đổi tốc độ nghe chậm / chuẩn"
+                  >
+                    {speakRate === 1.0 ? '🐢 Đọc chậm 0.8x' : '⚡ Tốc độ chuẩn 1.0x'}
+                  </button>
+
+                  {currentExercise.speakMode === 'shadow' && (
+                    <button
+                      type="button"
+                      onClick={() => setHideSpeakPinyin((v) => !v)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-[11px] font-bold text-sky-300 active:scale-95"
+                    >
+                      {hideSpeakPinyin ? (
+                        <>
+                          <Eye className="w-3.5 h-3.5" /> Hiện Pinyin
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" /> Ẩn Pinyin
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Speed toggle bar for QA Reflex mode too */}
+            {currentExercise.speakMode === 'qaReflex' && (
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
+                  className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-[11px] font-bold text-amber-300"
+                >
+                  Tốc độ nghe: {speakRate === 1.0 ? 'Chuẩn 1.0x (chạm đổi 0.8x)' : 'Chậm 0.8x (chạm đổi 1.0x)'}
+                </button>
+              </div>
+            )}
+
+            <div className="pt-1 flex flex-col items-center">
               <button
                 onClick={handleStartMic}
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 ${

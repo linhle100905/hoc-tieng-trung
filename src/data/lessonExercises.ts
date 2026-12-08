@@ -25,6 +25,10 @@ export interface Exercise {
   dialogueContext?: string;
   blankPrefix?: string;
   blankSuffix?: string;
+  speakMode?: 'word' | 'sentence' | 'shadow' | 'qaReflex';
+  questionHanzi?: string;
+  questionPinyin?: string;
+  questionMeaning?: string;
 }
 
 export interface InteractiveLesson {
