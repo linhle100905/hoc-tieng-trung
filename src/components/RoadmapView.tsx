@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
 import { CONVERSATION_LEVELS, LearningLevel } from '../data/conversations';
 import { ALL_LEVEL_CHAPTERS, LessonChapter } from '../data/lessonChapters';
 import { Lock, Unlock, CheckCircle2, Play, MessageSquare, X, ChevronRight, Calendar } from 'lucide-react';
@@ -46,6 +46,232 @@ const MONTH_PHASES: {
   }
 ];
 
+interface Point {
+  x: number;
+  y: number;
+  levelNumber: number;
+  isCompleted: boolean;
+  isUnlocked: boolean;
+}
+
+interface PhaseZigzagPathProps {
+  phaseLevels: LearningLevel[];
+  unlockedLevel: number;
+  freeExplore: boolean;
+  getCompletedChapters: (levelNumber: number) => number[];
+  onSelectLevel: (level: LearningLevel) => void;
+}
+
+const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
+  phaseLevels,
+  unlockedLevel,
+  freeExplore,
+  getCompletedChapters,
+  onSelectLevel
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const [points, setPoints] = useState<Point[]>([]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const container = containerRef.current;
+      if (!container) return;
+      const cRect = container.getBoundingClientRect();
+      const measured: Point[] = [];
+
+      for (const lvl of phaseLevels) {
+        const btn = buttonRefs.current[lvl.levelNumber];
+        if (!btn) continue;
+        const bRect = btn.getBoundingClientRect();
+        const completedChapters = getCompletedChapters(lvl.levelNumber);
+        const isCompleted = completedChapters.length >= 4 || lvl.levelNumber < unlockedLevel;
+        const isUnlocked = freeExplore || lvl.levelNumber <= unlockedLevel;
+
+        measured.push({
+          x: bRect.left - cRect.left + bRect.width / 2,
+          y: bRect.top - cRect.top + bRect.height / 2,
+          levelNumber: lvl.levelNumber,
+          isCompleted,
+          isUnlocked
+        });
+      }
+
+      setPoints(measured);
+    };
+
+    measure();
+    const rafId = requestAnimationFrame(measure);
+    const observer = new ResizeObserver(measure);
+    if (containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+    window.addEventListener('resize', measure);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [phaseLevels, unlockedLevel, freeExplore, getCompletedChapters]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-xs flex flex-col items-center space-y-8 my-1"
+    >
+      {/* Curved S-shape Zigzag SVG Connector (Kiểu B) */}
+      {points.length > 1 && (() => {
+        const gradId = `zigzagDoneGrad-${phaseLevels[0]?.levelNumber ?? 0}`;
+        return (
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#34d399" />
+                <stop offset="100%" stopColor="#fbbf24" />
+              </linearGradient>
+            </defs>
+
+            {points.slice(0, -1).map((p1, idx) => {
+              const p2 = points[idx + 1];
+              const midY = (p1.y + p2.y) / 2;
+              const d = `M ${p1.x} ${p1.y} C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${p2.y}`;
+              const midX = (p1.x + p2.x) / 2;
+
+              const segDone = p1.isCompleted;
+              const segActive = !segDone && p1.isUnlocked && p2.isUnlocked;
+
+              return (
+                <g key={`${p1.levelNumber}-${p2.levelNumber}`}>
+                  {/* Dark contrast halo so curve stands out over hinh.jpg */}
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="rgba(2, 6, 23, 0.72)"
+                    strokeWidth={10}
+                    strokeLinecap="round"
+                  />
+                  {/* Main curved zigzag path */}
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={
+                      segDone
+                        ? `url(#${gradId})`
+                        : segActive
+                        ? '#fbbf24'
+                        : 'rgba(226, 232, 240, 0.45)'
+                    }
+                    strokeWidth={segDone || segActive ? 5 : 4}
+                    strokeLinecap="round"
+                    strokeDasharray={segDone ? undefined : '8 7'}
+                  />
+                  {/* Center accent dot along the S-curve */}
+                  <circle
+                    cx={midX}
+                    cy={midY}
+                    r={segDone || segActive ? 4 : 3}
+                    fill={segDone ? '#34d399' : segActive ? '#fbbf24' : '#94a3b8'}
+                    stroke="#020617"
+                    strokeWidth={1.5}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        );
+      })()}
+
+      {phaseLevels.map((level, idx) => {
+        const completedChapters = getCompletedChapters(level.levelNumber);
+        const isCompleted = completedChapters.length >= 4 || level.levelNumber < unlockedLevel;
+        const isUnlocked = freeExplore || level.levelNumber <= unlockedLevel;
+        const isCurrent = level.levelNumber === unlockedLevel && !isCompleted;
+
+        const offsetClass = idx % 2 === 0 ? '-translate-x-12' : 'translate-x-12';
+
+        return (
+          <div
+            key={level.id}
+            className={`relative z-10 flex flex-col items-center transition-all duration-300 ${offsetClass}`}
+          >
+            <button
+              ref={(el) => {
+                buttonRefs.current[level.levelNumber] = el;
+              }}
+              onClick={() => {
+                if (isUnlocked) {
+                  onSelectLevel(level);
+                }
+              }}
+              className={`relative w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-xl active:scale-95 border-4 ${
+                isCurrent
+                  ? 'bg-gradient-to-tr ' + level.color + ' border-amber-400 ring-4 ring-amber-400/25 scale-110 shadow-amber-500/30'
+                  : isCompleted
+                  ? 'bg-gradient-to-tr from-emerald-600 to-teal-700 border-emerald-400/80 shadow-emerald-500/20'
+                  : isUnlocked
+                  ? 'bg-gradient-to-tr ' + level.color + ' border-slate-200/40 shadow-slate-900/60'
+                  : 'bg-slate-900/85 border-slate-700 text-slate-500 cursor-not-allowed opacity-70'
+              }`}
+            >
+              {isUnlocked ? (
+                <span className="text-3xl select-none">{level.icon}</span>
+              ) : (
+                <Lock className="w-7 h-7 text-slate-500" />
+              )}
+
+              <span className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-slate-950/90 border border-slate-600 text-[10px] font-extrabold text-white flex items-center justify-center shadow">
+                {level.levelNumber}
+              </span>
+
+              {isCompleted && (
+                <div className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 p-1 rounded-full shadow">
+                  <CheckCircle2 className="w-4 h-4 fill-amber-400 text-slate-950" />
+                </div>
+              )}
+
+              {isCurrent && (
+                <div className="absolute -top-2.5 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce">
+                  Ải này!
+                </div>
+              )}
+
+              {isUnlocked && (
+                <div className="absolute -bottom-2.5 flex items-center gap-1 bg-slate-950/95 px-2 py-0.5 rounded-full border border-slate-700 shadow">
+                  {[1, 2, 3, 4].map((ch) => (
+                    <span
+                      key={ch}
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        completedChapters.includes(ch) ? 'bg-emerald-400' : 'bg-slate-600'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </button>
+
+            {/* Title Pill */}
+            <div className="text-center mt-3.5 max-w-[160px] bg-slate-950/80 backdrop-blur-sm border border-slate-800/80 px-2.5 py-1.5 rounded-2xl shadow">
+              <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-white' : 'text-slate-400'}`}>
+                {level.title}
+              </h4>
+              <p className="text-[10px] text-slate-300/80 truncate mt-0.5">{level.subtitle}</p>
+              {isUnlocked && (
+                <span className="inline-block mt-0.5 text-[10px] font-semibold text-emerald-400">
+                  {completedChapters.length}/4 chương
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export const RoadmapView: React.FC<RoadmapViewProps> = ({
   unlockedLevel,
   completedChaptersByLevel,
@@ -64,13 +290,16 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
     localStorage.setItem('roadmap_free_explore', next ? '1' : '0');
   };
 
-  const getCompletedChapters = (levelNumber: number): number[] => {
-    const saved = completedChaptersByLevel[levelNumber] || [];
-    if (levelNumber < unlockedLevel && saved.length === 0) {
-      return [1, 2, 3, 4];
-    }
-    return saved;
-  };
+  const getCompletedChapters = useCallback(
+    (levelNumber: number): number[] => {
+      const saved = completedChaptersByLevel[levelNumber] || [];
+      if (levelNumber < unlockedLevel && saved.length === 0) {
+        return [1, 2, 3, 4];
+      }
+      return saved;
+    },
+    [completedChaptersByLevel, unlockedLevel]
+  );
 
   const totalCompletedChapters = CONVERSATION_LEVELS.reduce(
     (sum, lvl) => sum + getCompletedChapters(lvl.levelNumber).length,
@@ -175,91 +404,14 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 <p className="text-[11px] text-slate-300/90 mt-0.5">{phase.goal}</p>
               </div>
 
-              {/* Vertical Winding Path */}
-              <div className="relative w-full max-w-xs flex flex-col items-center space-y-7 my-1">
-                <div className="absolute top-8 bottom-8 left-1/2 -translate-x-1/2 w-1.5 bg-slate-800/80 -z-10 rounded-full" />
-
-                {phaseLevels.map((level, idx) => {
-                  const completedChapters = getCompletedChapters(level.levelNumber);
-                  const isCompleted = completedChapters.length >= 4 || level.levelNumber < unlockedLevel;
-                  const isUnlocked = freeExplore || level.levelNumber <= unlockedLevel;
-                  const isCurrent = level.levelNumber === unlockedLevel && !isCompleted;
-
-                  const offsetClass = idx % 2 === 0 ? '-translate-x-7' : 'translate-x-7';
-
-                  return (
-                    <div
-                      key={level.id}
-                      className={`flex flex-col items-center transition-all duration-300 ${offsetClass}`}
-                    >
-                      <button
-                        onClick={() => {
-                          if (isUnlocked) {
-                            setSelectedPreview(level);
-                          }
-                        }}
-                        className={`relative w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-xl active:scale-95 border-4 ${
-                          isCurrent
-                            ? 'bg-gradient-to-tr ' + level.color + ' border-amber-400 ring-4 ring-amber-400/25 scale-110 shadow-amber-500/30'
-                            : isCompleted
-                            ? 'bg-gradient-to-tr from-emerald-600 to-teal-700 border-emerald-400/80 shadow-emerald-500/20'
-                            : isUnlocked
-                            ? 'bg-gradient-to-tr ' + level.color + ' border-slate-200/40 shadow-slate-900/60'
-                            : 'bg-slate-900/85 border-slate-700 text-slate-500 cursor-not-allowed opacity-70'
-                        }`}
-                      >
-                        {isUnlocked ? (
-                          <span className="text-3xl select-none">{level.icon}</span>
-                        ) : (
-                          <Lock className="w-7 h-7 text-slate-500" />
-                        )}
-
-                        <span className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-slate-950/90 border border-slate-600 text-[10px] font-extrabold text-white flex items-center justify-center shadow">
-                          {level.levelNumber}
-                        </span>
-
-                        {isCompleted && (
-                          <div className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 p-1 rounded-full shadow">
-                            <CheckCircle2 className="w-4 h-4 fill-amber-400 text-slate-950" />
-                          </div>
-                        )}
-
-                        {isCurrent && (
-                          <div className="absolute -top-2.5 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce">
-                            Ải này!
-                          </div>
-                        )}
-
-                        {isUnlocked && (
-                          <div className="absolute -bottom-2.5 flex items-center gap-1 bg-slate-950/95 px-2 py-0.5 rounded-full border border-slate-700 shadow">
-                            {[1, 2, 3, 4].map((ch) => (
-                              <span
-                                key={ch}
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  completedChapters.includes(ch) ? 'bg-emerald-400' : 'bg-slate-600'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        )}
-                      </button>
-
-                      {/* Title Pill */}
-                      <div className="text-center mt-3.5 max-w-[165px] bg-slate-950/75 backdrop-blur-sm border border-slate-800/80 px-2.5 py-1.5 rounded-2xl shadow">
-                        <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-white' : 'text-slate-400'}`}>
-                          {level.title}
-                        </h4>
-                        <p className="text-[10px] text-slate-300/80 truncate mt-0.5">{level.subtitle}</p>
-                        {isUnlocked && (
-                          <span className="inline-block mt-0.5 text-[10px] font-semibold text-emerald-400">
-                            {completedChapters.length}/4 chương
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {/* Curved Winding Zigzag Path */}
+              <PhaseZigzagPath
+                phaseLevels={phaseLevels}
+                unlockedLevel={unlockedLevel}
+                freeExplore={freeExplore}
+                getCompletedChapters={getCompletedChapters}
+                onSelectLevel={(lvl) => setSelectedPreview(lvl)}
+              />
             </div>
           );
         })}
