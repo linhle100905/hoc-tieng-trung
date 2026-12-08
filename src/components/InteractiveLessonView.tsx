@@ -967,7 +967,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             <div className="pt-2 flex flex-col items-center">
               <button
                 onClick={handleStartMic}
-                className={`w-20 h-20 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xl shadow-pink-400/40 border-4 border-white/90 active:scale-95 ${
+                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl shadow-pink-400/40 border-4 border-white/90 active:scale-95 ${
                   isListeningMic
                     ? 'bg-rose-500 text-white animate-pulse ring-4 ring-rose-400/50'
                     : 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white hover:scale-105'
@@ -975,7 +975,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               >
                 <Mic className="w-8 h-8" />
               </button>
-              <span className="text-xs font-bold text-rose-800 mt-2.5 bg-white/88 backdrop-blur-md border border-pink-200 px-3.5 py-1 rounded-2xl shadow-sm">
+              <span className="text-xs font-bold text-rose-800 mt-2.5 bg-white/88 backdrop-blur-md border border-pink-200 px-3.5 py-1 rounded-full shadow-sm">
                 {isListeningMic
                   ? t('Đang lắng nghe... (Chạm lại để dừng & chấm)', '正在聆听...（再按停止并评分）')
                   : t('Bấm micro và đọc to', '按麦克风大声朗读')}
@@ -1002,7 +1002,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   recognizerRef.current?.stop();
                   goToNextStep();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white/85 hover:bg-white/85 text-rose-800 hover:text-rose-950 text-xs font-medium border border-pink-200/90 transition active:scale-95"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/85 hover:bg-white/85 text-rose-800 hover:text-rose-950 text-xs font-medium border border-pink-200/90 transition active:scale-95"
               >
                 <SkipForward className="w-3.5 h-3.5" />
                 {t('Không tiện nói lúc này (Bỏ qua để qua bài)', '现在不便开口（跳过此题）')}
@@ -1243,7 +1243,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             </div>
             <button
               onClick={goToNextStep}
-              className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-2xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95 shrink-0"
+              className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95 shrink-0"
             >
               {t('Tiếp tục →', '继续 →')}
             </button>

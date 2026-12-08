@@ -346,7 +346,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={handleStartSpeakingTurn}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap shadow-lg transition active:scale-95 ${
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs whitespace-nowrap shadow-lg transition active:scale-95 ${
                   isListeningMic
                     ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
@@ -363,7 +363,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   recognizerRef.current?.stop();
                   handleSkipOrNext();
                 }}
-                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-2xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
+                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
               >
                 {t('Bỏ qua →', '跳过 →')}
               </button>
@@ -397,7 +397,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
             <button
               onClick={handleSkipOrNext}
-              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-2xl text-xs font-semibold flex items-center gap-1"
+              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-semibold flex items-center gap-1"
             >
               {t('Tiếp tục →', '继续 →')}
             </button>
