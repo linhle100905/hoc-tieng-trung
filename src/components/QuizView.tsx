@@ -3,6 +3,7 @@ import { VocabWord } from '../data/hsk1';
 import { Volume2, CheckCircle2, XCircle, RotateCcw, Trophy, Sparkles, ArrowRight } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
+import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
 
 interface QuizViewProps {
@@ -37,6 +38,7 @@ function buildQuizSession(vocabList: VocabWord[], count = 10): QuizQuestion[] {
 }
 
 export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) => {
+  const { t } = useLanguage();
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => buildQuizSession(vocabList, 10));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
@@ -118,12 +120,14 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         <div className="w-20 h-20 bg-pink-100 border-2 border-pink-300 rounded-full flex items-center justify-center mb-4">
           <Trophy className="w-10 h-10 text-rose-500 animate-bounce" />
         </div>
-        <h2 className="text-2xl font-bold text-rose-950">Xuất Sắc!</h2>
+        <h2 className="text-2xl font-bold text-rose-950">{t('Xuất Sắc!', '太棒了！')}</h2>
         <p className="text-sm text-rose-700 mt-1">
-          Bạn trả lời đúng <strong className="text-rose-900">{correctCount}/{totalQuestions}</strong> câu trong phiên luyện tập này.
+          {t('Bạn trả lời đúng', '本次测验答对')}{' '}
+          <strong className="text-rose-900">{correctCount}/{totalQuestions}</strong>{' '}
+          {t('câu trong phiên luyện tập này.', '题。')}
         </p>
         <div className="my-5 p-4 bg-pink-50 rounded-2xl border border-pink-200 w-full max-w-xs">
-          <span className="text-xs text-rose-500">Điểm số đạt được:</span>
+          <span className="text-xs text-rose-500">{t('Điểm số đạt được:', '获得经验值：')}</span>
           <p className="text-4xl font-extrabold text-rose-500 mt-1">+{score} XP</p>
         </div>
         <button
@@ -131,7 +135,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-sm shadow-md transition active:scale-95"
         >
           <RotateCcw className="w-4 h-4" />
-          Luyện tập lại
+          {t('Luyện tập lại', '再测一次')}
         </button>
       </div>
     );
@@ -149,7 +153,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
       {/* Progress header */}
       <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-4">
         <span>
-          Câu hỏi {currentIndex + 1}/{totalQuestions}
+          {t(`Câu hỏi ${currentIndex + 1}/${totalQuestions}`, `第 ${currentIndex + 1}/${totalQuestions} 题`)}
         </span>
         <span className="text-rose-600 font-bold flex items-center gap-1">
           <Sparkles className="w-3.5 h-3.5" /> +{score} XP
@@ -158,7 +162,9 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
 
       {/* Target Question */}
       <div className="w-full bg-pink-50/90 rounded-2xl p-5 border border-pink-200 text-center mb-5">
-        <p className="text-xs text-rose-500 mb-1">Chữ Hán này có nghĩa là gì?</p>
+        <p className="text-xs text-rose-500 mb-1">
+          {t('Chữ Hán này có nghĩa là gì?', '这个汉字是什么意思？')}
+        </p>
         <div className="flex items-center justify-center gap-3">
           <h1 className="text-5xl font-chinese font-bold text-rose-950 tracking-wider">
             {currentWord.hanzi}
@@ -210,7 +216,9 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             >
               <div>
                 <span className="font-semibold block">{option.meaning}</span>
-                <span className="text-xs text-rose-500">Hán Việt: {option.hanViet}</span>
+                <span className="text-xs text-rose-500">
+                  {t('Hán Việt:', '汉越音：')} {option.hanViet}
+                </span>
               </div>
 
               {!isChecked && isSelected && (
@@ -239,10 +247,11 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           }`}
         >
           {isUserCorrect ? (
-            <span>🎉 Chính xác! +10 XP</span>
+            <span>🎉 {t('Chính xác! +10 XP', '回答正确！+10 XP')}</span>
           ) : (
             <span>
-              Chưa đúng rồi! Đáp án đúng là: <strong>{currentWord.meaning}</strong> ({currentWord.hanViet})
+              {t('Chưa đúng rồi! Đáp án đúng là:', '答错了！正确答案是：')}{' '}
+              <strong>{currentWord.meaning}</strong> ({currentWord.hanViet})
             </span>
           )}
         </div>
@@ -260,7 +269,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
               : 'bg-pink-100 text-rose-300 border border-pink-200 cursor-not-allowed shadow-none'
           }`}
         >
-          Kiểm tra đáp án
+          {t('Kiểm tra đáp án', '检查答案')}
         </button>
       ) : (
         <button
@@ -270,10 +279,10 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         >
           {currentIndex < totalQuestions - 1 ? (
             <>
-              Câu tiếp theo <ArrowRight className="w-4 h-4" />
+              {t('Câu tiếp theo', '下一题')} <ArrowRight className="w-4 h-4" />
             </>
           ) : (
-            <>Xem kết quả 🏆</>
+            <>{t('Xem kết quả 🏆', '查看结果 🏆')}</>
           )}
         </button>
       )}

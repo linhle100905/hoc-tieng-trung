@@ -16,6 +16,7 @@ import { speakChinese } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
+import { useLanguage } from '../utils/i18n';
 import { QuizView } from './QuizView';
 import confetti from 'canvas-confetti';
 import {
@@ -48,6 +49,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   hsk3,
   onXpEarned
 }) => {
+  const { t } = useLanguage();
   const [activeSubTab, setActiveSubTab] = useState<ReviewTab>('srs');
   const [scope, setScope] = useState<SrsScope>('ALL');
   const [cardMode, setCardMode] = useState<SrsCardMode>('flashcard');
@@ -161,13 +163,13 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             onClick={() => setActiveSubTab('srs')}
             className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
           >
-            <Brain className="w-4 h-4 shrink-0" /> Ôn thông minh SRS
+            <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
           </button>
           <button
             onClick={() => setActiveSubTab('quiz')}
             className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
           >
-            <Award className="w-4 h-4 shrink-0" /> Trắc nghiệm nhanh
+            <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
           </button>
         </div>
 
@@ -180,7 +182,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                 scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
               }`}
             >
-              {s === 'ALL' ? 'Tất cả' : s}
+              {s === 'ALL' ? t('Tất cả', '全部') : s}
             </button>
           ))}
         </div>
@@ -202,22 +204,27 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-400/50 flex items-center justify-center">
             <CheckCircle2 className="w-9 h-9 text-emerald-600" />
           </div>
-          <h3 className="text-xl font-extrabold text-rose-950">Hoàn thành phiên SRS!</h3>
+          <h3 className="text-xl font-extrabold text-rose-950">
+            {t('Hoàn thành phiên SRS!', '完成本轮 SRS 复习！')}
+          </h3>
           <p className="text-xs text-rose-800 leading-relaxed">
-            Bạn vừa ôn xong <strong className="text-emerald-600">{sessionDoneCount} từ</strong>. Hệ thống SM-2 đã tự động hẹn lịch nhắc lại đúng thời điểm bạn sắp quên để nhớ lâu suốt 3 tháng!
+            {t(
+              `Bạn vừa ôn xong ${sessionDoneCount} từ. Hệ thống SM-2 đã tự động hẹn lịch nhắc lại đúng thời điểm bạn sắp quên để nhớ lâu suốt 3 tháng!`,
+              `你刚刚复习完 ${sessionDoneCount} 个词。SM-2 算法已自动安排最佳复习时间，助你牢记不遗忘！`
+            )}
           </p>
           <div className="flex gap-2 pt-2">
             <button
               onClick={() => setInSession(false)}
               className="flex-1 py-3 rounded-2xl bg-white/85 text-rose-900 font-bold text-xs"
             >
-              Về bảng SRS
+              {t('Về bảng SRS', '返回 SRS 看板')}
             </button>
             <button
               onClick={startSession}
               className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-xs"
             >
-              Ôn thêm lượt mới
+              {t('Ôn thêm lượt mới', '再复习一轮')}
             </button>
           </div>
         </div>
@@ -234,13 +241,15 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             onClick={() => setInSession(false)}
             className="text-xs font-bold text-rose-800 hover:text-rose-950"
           >
-            ← Thoát phiên
+            {t('← Thoát phiên', '← 退出复习')}
           </button>
           <div className="flex items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-700 font-bold border border-purple-500/30">
               {currentWord.level}
             </span>
-            <span className="font-bold text-amber-600">Còn {queue.length} thẻ</span>
+            <span className="font-bold text-amber-600">
+              {t(`Còn ${queue.length} thẻ`, `剩余 ${queue.length} 张`)}
+            </span>
           </div>
         </div>
 
@@ -249,7 +258,12 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           {cardMode === 'flashcard' ? (
             <div className="text-center space-y-2 py-2">
               <span className="text-[11.5px] uppercase tracking-wider font-bold text-rose-600">
-                {cardState ? `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày` : 'Từ mới tinh'}
+                {cardState
+                  ? t(
+                      `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày`,
+                      `已复习 ${cardState.repetitions} 次 • 间隔 ${cardState.interval} 天`
+                    )
+                  : t('Từ mới tinh', '全新词汇')}
               </span>
               <div className="text-6xl font-bold font-chinese text-rose-950 tracking-wider py-2">
                 {currentWord.hanzi}
@@ -258,22 +272,24 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                 onClick={() => speakChinese(currentWord.hanzi, 0.85)}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold active:scale-95"
               >
-                <Volume2 className="w-4 h-4" /> Nghe phát âm
+                <Volume2 className="w-4 h-4" /> {t('Nghe phát âm', '听发音')}
               </button>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="text-center space-y-1">
                 <span className="text-[11.5px] uppercase tracking-wider font-bold text-sky-700">
-                  Chế độ Gõ Pinyin Nhắn Tin (SRS)
+                  {t('Chế độ Gõ Pinyin Nhắn Tin (SRS)', '拼音打字复习模式 (SRS)')}
                 </span>
                 <p className="text-xl font-extrabold text-rose-950">{currentWord.meaning}</p>
-                <p className="text-xs text-rose-600">Hán-Việt: {currentWord.hanViet} • {currentWord.category}</p>
+                <p className="text-xs text-rose-600">
+                  {t('Hán-Việt:', '汉越音：')} {currentWord.hanViet} • {currentWord.category}
+                </p>
                 <button
                   onClick={() => speakChinese(currentWord.hanzi, 0.85)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold mt-1"
                 >
-                  <Volume2 className="w-4 h-4" /> Nghe để gõ theo
+                  <Volume2 className="w-4 h-4" /> {t('Nghe để gõ theo', '听音打字')}
                 </button>
               </div>
 
@@ -286,7 +302,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && typedHanzi.trim()) handleCheckTyped();
                     }}
-                    placeholder="Bật bàn phím TQ gõ Pinyin ra chữ Hán..."
+                    placeholder={t('Bật bàn phím TQ gõ Pinyin ra chữ Hán...', '用中文输入法打出对应汉字...')}
                     className="flex-1 px-3.5 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 text-rose-950 font-chinese text-base focus:outline-none focus:border-sky-400"
                   />
                   <button
@@ -294,7 +310,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                     disabled={!typedHanzi.trim()}
                     className="px-4 py-2.5 rounded-2xl bg-sky-500 disabled:opacity-40 text-white font-extrabold text-xs"
                   >
-                    Kiểm tra
+                    {t('Kiểm tra', '检查')}
                   </button>
                 </div>
               )}
@@ -307,7 +323,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               onClick={() => setIsRevealed(true)}
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition"
             >
-              <Eye className="w-4 h-4" /> Hiện đáp án & tự chấm điểm
+              <Eye className="w-4 h-4" /> {t('Hiện đáp án & tự chấm điểm', '查看答案并自评')}
             </button>
           ) : (
             <div className="space-y-3 pt-2 border-t border-pink-200/80 animate-fade-in">
@@ -320,8 +336,14 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                   }`}
                 >
                   {typeFeedback === 'correct'
-                    ? 'Gõ chính xác! Chọn "Nhớ tốt" hoặc "Quá dễ" bên dưới.'
-                    : `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`}
+                    ? t(
+                        'Gõ chính xác! Chọn "Nhớ tốt" hoặc "Quá dễ" bên dưới.',
+                        '输入正确！请在下方选择“记得”或“简单”。'
+                      )
+                    : t(
+                        `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`,
+                        `你输入了“${typedHanzi}”，正确答案是“${currentWord.hanzi}”。`
+                      )}
                 </div>
               )}
 
@@ -330,7 +352,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                   {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
                 </p>
                 <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
-                <p className="text-xs text-rose-600">Hán-Việt: {currentWord.hanViet}</p>
+                <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
               </div>
 
               <button
@@ -349,10 +371,10 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               <div className="grid grid-cols-4 gap-1.5 pt-1">
                 {(
                   [
-                    { rating: 'again', label: 'Quên', cls: 'bg-rose-500 hover:bg-rose-600 text-white' },
-                    { rating: 'hard', label: 'Khó', cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
-                    { rating: 'good', label: 'Nhớ tốt', cls: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
-                    { rating: 'easy', label: 'Quá dễ', cls: 'bg-sky-500 hover:bg-sky-600 text-white' }
+                    { rating: 'again', label: t('Quên', '忘记'), cls: 'bg-rose-500 hover:bg-rose-600 text-white' },
+                    { rating: 'hard', label: t('Khó', '困难'), cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
+                    { rating: 'good', label: t('Nhớ tốt', '记得'), cls: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
+                    { rating: 'easy', label: t('Quá dễ', '简单'), cls: 'bg-sky-500 hover:bg-sky-600 text-white' }
                   ] as { rating: SrsRating; label: string; cls: string }[]
                 ).map((btn) => (
                   <button
@@ -383,13 +405,13 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           onClick={() => setActiveSubTab('srs')}
           className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
         >
-          <Brain className="w-4 h-4 shrink-0" /> Ôn thông minh SRS
+          <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
         </button>
         <button
           onClick={() => setActiveSubTab('quiz')}
           className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
         >
-          <Award className="w-4 h-4 shrink-0" /> Trắc nghiệm nhanh
+          <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
         </button>
       </div>
 
@@ -398,17 +420,17 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-normal text-purple-700 bg-purple-100 border border-purple-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
-              SM-2 • Nhớ dài hạn
+              {t('SM-2 • Nhớ dài hạn', 'SM-2 • 长效记忆')}
             </span>
             <h2 className="text-base font-extrabold text-rose-950 mt-1.5 leading-tight">
-              Ôn Tập Ngắt Quãng (SRS)
+              {t('Ôn Tập Ngắt Quãng (SRS)', '间隔重复复习 (SRS)')}
             </h2>
           </div>
           <div className="text-right shrink-0">
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-600 whitespace-nowrap">
-              <Flame className="w-3.5 h-3.5 fill-amber-400 shrink-0" /> {reviewedToday} thẻ
+              <Flame className="w-3.5 h-3.5 fill-amber-400 shrink-0" /> {reviewedToday} {t('thẻ', '张')}
             </span>
-            <p className="text-[10.5px] text-rose-600 whitespace-nowrap">đã ôn hôm nay</p>
+            <p className="text-[10.5px] text-rose-600 whitespace-nowrap">{t('đã ôn hôm nay', '今日已复习')}</p>
           </div>
         </div>
 
@@ -416,7 +438,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         <div className="grid grid-cols-4 gap-1 p-1 bg-pink-50/85 rounded-2xl border border-pink-200/80">
           {(
             [
-              { id: 'ALL', label: 'Tất cả', count: hsk1.length + hsk2.length + hsk3.length },
+              { id: 'ALL', label: t('Tất cả', '全部'), count: hsk1.length + hsk2.length + hsk3.length },
               { id: 'HSK 1', label: 'HSK 1', count: hsk1.length },
               { id: 'HSK 2', label: 'HSK 2', count: hsk2.length },
               { id: 'HSK 3', label: 'HSK 3', count: hsk3.length }
@@ -432,7 +454,9 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               }`}
             >
               <span className="text-[11px] font-bold whitespace-nowrap">{s.label}</span>
-              <span className="text-[10px] opacity-85 whitespace-nowrap">{s.count} từ</span>
+              <span className="text-[10px] opacity-85 whitespace-nowrap">
+                {s.count} {t('từ', '词')}
+              </span>
             </button>
           ))}
         </div>
@@ -441,25 +465,25 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         <div className="grid grid-cols-4 gap-1.5">
           <div className="p-2 rounded-2xl bg-rose-50/90 border border-rose-300/60 text-center">
             <p className="text-base font-extrabold text-rose-700 leading-tight">{summary.due}</p>
-            <p className="text-[10.5px] font-semibold text-rose-800 whitespace-nowrap mt-0.5">Cần ôn</p>
+            <p className="text-[10.5px] font-semibold text-rose-800 whitespace-nowrap mt-0.5">{t('Cần ôn', '待复习')}</p>
           </div>
           <div className="p-2 rounded-2xl bg-sky-50/90 border border-sky-300/60 text-center">
             <p className="text-base font-extrabold text-sky-700 leading-tight">{summary.newWords}</p>
-            <p className="text-[10.5px] font-semibold text-sky-800 whitespace-nowrap mt-0.5">Từ mới</p>
+            <p className="text-[10.5px] font-semibold text-sky-800 whitespace-nowrap mt-0.5">{t('Từ mới', '新词')}</p>
           </div>
           <div className="p-2 rounded-2xl bg-amber-50/90 border border-amber-300/60 text-center">
             <p className="text-base font-extrabold text-amber-700 leading-tight">{summary.learning}</p>
-            <p className="text-[10.5px] font-semibold text-amber-800 whitespace-nowrap mt-0.5">Đang nhớ</p>
+            <p className="text-[10.5px] font-semibold text-amber-800 whitespace-nowrap mt-0.5">{t('Đang nhớ', '学习中')}</p>
           </div>
           <div className="p-2 rounded-2xl bg-emerald-50/90 border border-emerald-300/60 text-center">
             <p className="text-base font-extrabold text-emerald-700 leading-tight">{summary.mastered}</p>
-            <p className="text-[10.5px] font-semibold text-emerald-800 whitespace-nowrap mt-0.5">Thuộc sâu</p>
+            <p className="text-[10.5px] font-semibold text-emerald-800 whitespace-nowrap mt-0.5">{t('Thuộc sâu', '已掌握')}</p>
           </div>
         </div>
 
         {/* Study Mode Picker */}
         <div className="space-y-1.5">
-          <p className="text-xs font-bold text-rose-800">Chọn kiểu ôn tập SRS:</p>
+          <p className="text-xs font-bold text-rose-800">{t('Chọn kiểu ôn tập SRS:', '选择 SRS 复习方式：')}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setCardMode('flashcard')}
@@ -470,8 +494,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               }`}
             >
               <Layers className="w-4 h-4 text-purple-700 mb-1" />
-              <p className="text-xs font-bold">Lật thẻ Mặt chữ</p>
-              <p className="text-[11.5px] opacity-80">Nhớ nghĩa & phát âm nhanh</p>
+              <p className="text-xs font-bold">{t('Lật thẻ Mặt chữ', '翻卡识字')}</p>
+              <p className="text-[11.5px] opacity-80">{t('Nhớ nghĩa & phát âm nhanh', '快速记词义与发音')}</p>
             </button>
             <button
               onClick={() => setCardMode('pinyinType')}
@@ -482,8 +506,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               }`}
             >
               <Keyboard className="w-4 h-4 text-sky-700 mb-1" />
-              <p className="text-xs font-bold">Gõ Pinyin Nhắn tin</p>
-              <p className="text-[11.5px] opacity-80">Nghe & nhìn Việt → Gõ chữ Hán</p>
+              <p className="text-xs font-bold">{t('Gõ Pinyin Nhắn tin', '拼音打字')}</p>
+              <p className="text-[11.5px] opacity-80">{t('Nghe & nhìn Việt → Gõ chữ Hán', '听音看义 → 打出汉字')}</p>
             </button>
           </div>
         </div>
@@ -495,21 +519,21 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         >
           <Sparkles className="w-4 h-4" />
           {summary.due > 0
-            ? `Ôn ngay ${summary.due} từ đến hạn + 10 từ mới`
-            : 'Bắt đầu phiên SRS (10 từ mới)'}
+            ? t(`Ôn ngay ${summary.due} từ đến hạn + 10 từ mới`, `开始复习 ${summary.due} 待复习词 + 10 新词`)
+            : t('Bắt đầu phiên SRS (10 từ mới)', '开始 SRS 复习（10 个新词）')}
         </button>
 
         {Object.keys(store).length > 0 && (
           <button
             onClick={() => {
-              if (window.confirm('Đặt lại toàn bộ lịch ôn SRS?')) {
+              if (window.confirm(t('Đặt lại toàn bộ lịch ôn SRS?', '确定重置全部 SRS 复习记录吗？'))) {
                 setStore({});
                 saveSrsStore({});
               }
             }}
             className="w-full py-1.5 text-xs text-rose-600 hover:text-rose-700 inline-flex items-center justify-center gap-1"
           >
-            <RotateCcw className="w-3 h-3" /> Đặt lại lịch SRS
+            <RotateCcw className="w-3 h-3" /> {t('Đặt lại lịch SRS', '重置 SRS 记录')}
           </button>
         )}
       </div>

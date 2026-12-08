@@ -16,6 +16,7 @@ import { SRSReviewView } from './components/SRSReviewView';
 import { BlindReflexView } from './components/BlindReflexView';
 import { AuthModal } from './components/AuthModal';
 import { getStreakDays, touchDailyStreak } from './utils/srs';
+import { useLanguage } from './utils/i18n';
 import {
   auth,
   User,
@@ -50,6 +51,7 @@ type VocabSubMode = 'flashcard' | 'write';
 const TOTAL_LEVELS = 24;
 
 export const App: React.FC = () => {
+  const { lang, toggleLang, t } = useLanguage();
   const [currentTab, setCurrentTab] = useState<TabType>('roadmap');
   const [selectedHskLevel, setSelectedHskLevel] = useState<HskLevelType>('HSK 1');
   const [vocabSubMode, setVocabSubMode] = useState<VocabSubMode>('flashcard');
@@ -323,56 +325,68 @@ export const App: React.FC = () => {
                   中
                 </div>
                 <div className="min-w-0 leading-tight">
-                  <h1 className="text-[13.5px] font-extrabold tracking-tight text-rose-950 whitespace-nowrap leading-tight">
-                    Tiếng Trung
+                  <h1 className="text-[13px] font-extrabold tracking-tight text-rose-950 whitespace-nowrap leading-tight">
+                    {t('Tiếng Trung', '学中文')}
                   </h1>
-                  <span className="inline-block text-[10.5px] font-mono font-bold text-rose-500 whitespace-nowrap leading-tight">
-                    Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
+                  <span className="inline-block text-[10px] font-mono font-bold text-rose-500 whitespace-nowrap leading-tight">
+                    {t(`Ải ${Math.min(unlockedLevel, TOTAL_LEVELS)}/${TOTAL_LEVELS}`, `第${Math.min(unlockedLevel, TOTAL_LEVELS)}/${TOTAL_LEVELS}关`)}
                   </span>
                 </div>
               </div>
 
-              {/* Stats badges: Streak, XP, Account & Help */}
+              {/* Stats badges: Streak, XP, Language Switch, Account & Help */}
               <div className="flex items-center gap-1 shrink-0">
                 <div
-                  className="flex items-center gap-1 bg-rose-50 border border-pink-200 px-2 py-1 rounded-xl text-rose-600 text-[11.5px] font-bold whitespace-nowrap"
-                  title="Chuỗi ngày học liên tiếp"
+                  className="flex items-center gap-0.5 bg-rose-50 border border-pink-200 px-1.5 py-1 rounded-xl text-rose-600 text-[11px] font-bold whitespace-nowrap"
+                  title={t('Chuỗi ngày học liên tiếp', '连续学习天数')}
                 >
                   <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-400 shrink-0" />
                   <span>{streakDays}</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 px-2 py-1 rounded-xl text-pink-600 text-[11.5px] font-bold whitespace-nowrap">
+                <div className="flex items-center gap-0.5 bg-pink-50 border border-pink-200 px-1.5 py-1 rounded-xl text-pink-600 text-[11px] font-bold whitespace-nowrap">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{totalXp}</span>
                 </div>
 
                 <button
+                  onClick={toggleLang}
+                  className="px-2 py-1 rounded-xl bg-white hover:bg-pink-100 border border-pink-300 text-rose-700 text-[11px] font-extrabold whitespace-nowrap transition active:scale-95 shrink-0"
+                  title={t('Chuyển giao diện sang Tiếng Trung (中文)', '切换界面为越南语 (VI)')}
+                >
+                  {lang === 'vi' ? 'VI' : '中文'}
+                </button>
+
+                <button
                   onClick={() => setShowAuthModal(true)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-bold border transition active:scale-95 whitespace-nowrap ${
+                  className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
                     currentUser
                       ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white border-pink-300 shadow-sm'
                       : 'bg-white text-rose-600 border-pink-300 hover:bg-pink-50'
                   }`}
-                  title={currentUser ? `Tài khoản: ${userDisplayName}` : 'Đăng nhập / Tạo tài khoản'}
+                  title={
+                    currentUser
+                      ? `${t('Tài khoản:', '账号：')} ${userDisplayName}`
+                      : t('Đăng nhập / Tạo tài khoản', '登录 / 注册账号')
+                  }
                 >
                   {currentUser ? (
                     <>
                       <Cloud className="w-3.5 h-3.5 shrink-0" />
-                      <span className="max-w-[60px] truncate">{userDisplayName || 'Tôi'}</span>
+                      <span className="max-w-[52px] truncate">{userDisplayName || t('Tôi', '我')}</span>
                     </>
                   ) : (
                     <>
                       <UserIcon className="w-3.5 h-3.5 shrink-0" />
-                      <span>Đăng nhập</span>
+                      <span>{t('Đăng nhập', '登录')}</span>
                     </>
                   )}
                 </button>
 
                 <button
                   onClick={() => setShowPwaTip(!showPwaTip)}
-                  className="p-1 text-rose-400 hover:text-rose-700 shrink-0"
-                  title="Hướng dẫn"
+                  className="p-0.5 text-rose-400 hover:text-rose-700 shrink-0"
+                  title={t('Hướng dẫn', '使用指南')}
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
@@ -383,13 +397,22 @@ export const App: React.FC = () => {
             {showPwaTip && (
               <div className="mt-2.5 p-3 rounded-2xl bg-pink-50/95 border border-pink-200 text-xs text-rose-950 animate-fade-in space-y-1.5 shadow-sm">
                 <p className="font-bold text-rose-600">
-                  🎯 Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:
+                  🎯 {t(
+                    'Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:',
+                    '每天 45 分钟，3 个月掌握中文口语与拼音打字：'
+                  )}
                 </p>
                 <p className="text-xs text-rose-800 leading-relaxed">
-                  15p <strong>Lộ trình (24 ải)</strong> → 10p <strong>Ngữ pháp ghép câu</strong> → 10p <strong>Ôn SRS (SM-2)</strong> → 10p <strong>Phản xạ mù chữ</strong>.
+                  {t(
+                    '15p Lộ trình (24 ải) → 10p Ngữ pháp ghép câu → 10p Ôn SRS (SM-2) → 10p Phản xạ mù chữ.',
+                    '15分钟 路线闯关(24关) → 10分钟 语法造句 → 10分钟 间隔复习(SRS) → 10分钟 盲听反应。'
+                  )}
                 </p>
                 <p className="text-xs text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
-                  📱 Cài app điện thoại: Mở bằng <strong>Safari/Chrome</strong> → <strong>Chia sẻ</strong> → <strong>"Thêm vào Màn hình chính"</strong>.
+                  📱 {t(
+                    'Cài app điện thoại: Mở bằng Safari/Chrome → Chia sẻ → "Thêm vào Màn hình chính".',
+                    '安装到手机桌面：用 Safari/Chrome 打开 → 点击分享 → “添加到主屏幕”。'
+                  )}
                 </p>
               </div>
             )}
@@ -419,18 +442,20 @@ export const App: React.FC = () => {
                         }`}
                       >
                         <span className="text-[11px] font-bold whitespace-nowrap">{lvl.id}</span>
-                        <span className="text-[10px] opacity-85 whitespace-nowrap">{lvl.count} từ</span>
+                        <span className="text-[10px] opacity-85 whitespace-nowrap">
+                          {lvl.count} {t('từ', '词')}
+                        </span>
                       </button>
                     ))}
                   </div>
 
                   <button
                     onClick={() => setShowDictionary(true)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 border border-pink-300 text-rose-700 hover:bg-rose-200 text-xs font-bold transition active:scale-95 shrink-0"
-                    title="Tra cứu từ điển"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 border border-pink-300 text-rose-700 hover:bg-rose-200 text-xs font-bold transition active:scale-95 shrink-0 whitespace-nowrap"
+                    title={t('Tra cứu từ điển', '查词典')}
                   >
                     <Search className="w-3.5 h-3.5" />
-                    <span>Tra từ</span>
+                    <span>{t('Tra từ', '查词')}</span>
                   </button>
                 </div>
 
@@ -445,7 +470,7 @@ export const App: React.FC = () => {
                           : 'text-rose-600'
                       }`}
                     >
-                      <BookOpen className="w-3 h-3 shrink-0" /> Thẻ từ
+                      <BookOpen className="w-3 h-3 shrink-0" /> {t('Thẻ từ', '词卡')}
                     </button>
                     <button
                       onClick={() => setVocabSubMode('write')}
@@ -455,7 +480,7 @@ export const App: React.FC = () => {
                           : 'text-rose-600'
                       }`}
                     >
-                      <PenTool className="w-3 h-3 shrink-0" /> Tập viết
+                      <PenTool className="w-3 h-3 shrink-0" /> {t('Tập viết', '练字')}
                     </button>
                   </div>
 
@@ -584,8 +609,11 @@ export const App: React.FC = () => {
               {currentTab === 'vocab' && (
                 <div className="my-auto pb-6">
                   <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm whitespace-nowrap">
-                    {selectedHskLevel} • Từ {wordIndex + 1}/{currentVocabList.length} • Kho{' '}
-                    {HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ
+                    {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
+                    {t(
+                      `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
+                      `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                    )}
                   </p>
                   {vocabSubMode === 'flashcard' ? (
                     <Flashcard
@@ -630,7 +658,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Map className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Lộ trình</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">{t('Lộ trình', '路线')}</span>
               </button>
 
               <button
@@ -642,7 +670,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Puzzle className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Ngữ pháp</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">{t('Ngữ pháp', '语法')}</span>
               </button>
 
               <button
@@ -654,7 +682,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Headphones className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Phản xạ</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">{t('Phản xạ', '反应')}</span>
               </button>
 
               <button
@@ -666,7 +694,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <BookOpen className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Từ vựng</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">{t('Từ vựng', '词汇')}</span>
               </button>
 
               <button
@@ -678,7 +706,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Brain className="w-5 h-5 mb-0.5 shrink-0" />
-                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">Ôn SRS</span>
+                <span className="text-[11.5px] leading-tight font-semibold whitespace-nowrap">{t('Ôn SRS', '复习')}</span>
               </button>
             </div>
           </nav>

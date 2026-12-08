@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Volume2, Rotate3D, Check, X, Sparkles, BookOpen, Lightbulb } from 'lucide-react';
 import { VocabWord } from '../data/hsk1';
 import { speakChinese } from '../utils/speech';
+import { useLanguage } from '../utils/i18n';
 
 interface FlashcardProps {
   word: VocabWord;
@@ -10,6 +11,7 @@ interface FlashcardProps {
 }
 
 export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedReview }) => {
+  const { t } = useLanguage();
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
@@ -65,27 +67,29 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             <div className="mt-4 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3.5 py-1.5 rounded-full">
               <Sparkles className="w-4 h-4 text-rose-400" />
               <span className="text-xs font-semibold text-rose-700">
-                Hán Việt: <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
+                {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
               </span>
             </div>
 
             <p className="text-xs text-rose-400 mt-6 flex items-center gap-1.5">
               <Rotate3D className="w-3.5 h-3.5 text-rose-400" />
-              Chạm vào thẻ để xem nghĩa & ví dụ
+              {t('Chạm vào thẻ để xem nghĩa & ví dụ', '点击卡片查看词义与例句')}
             </p>
           </div>
         ) : (
           /* BACK SIDE */
           <div className="flex flex-col justify-center my-2 text-left space-y-3.5">
             <div>
-              <span className="text-xs text-rose-400 uppercase font-semibold">Nghĩa tiếng Việt</span>
+              <span className="text-xs text-rose-400 uppercase font-semibold">
+                {t('Nghĩa tiếng Việt', '越南语释义')}
+              </span>
               <h3 className="text-2xl font-bold text-rose-600 mt-0.5">{word.meaning}</h3>
             </div>
 
             {word.radical && (
               <div className="bg-pink-50/90 p-2.5 rounded-xl border border-pink-200/80">
                 <span className="text-xs text-rose-500 flex items-center gap-1 font-semibold">
-                  <BookOpen className="w-3 h-3 text-rose-500" /> Bộ thủ
+                  <BookOpen className="w-3 h-3 text-rose-500" /> {t('Bộ thủ', '部首')}
                 </span>
                 <p className="text-xs text-rose-900 mt-0.5">{word.radical}</p>
               </div>
@@ -94,7 +98,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             {word.tips && (
               <div className="bg-rose-50/90 p-2.5 rounded-xl border border-pink-200">
                 <span className="text-xs text-rose-600 flex items-center gap-1 font-semibold">
-                  <Lightbulb className="w-3 h-3 text-rose-500" /> Mẹo ghi nhớ
+                  <Lightbulb className="w-3 h-3 text-rose-500" /> {t('Mẹo ghi nhớ', '记忆技巧')}
                 </span>
                 <p className="text-xs text-rose-900 mt-0.5 leading-relaxed">{word.tips}</p>
               </div>
@@ -103,7 +107,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             {word.exampleHanzi && (
               <div className="bg-pink-50/90 p-3 rounded-xl border border-pink-200 flex items-start justify-between">
                 <div>
-                  <p className="text-xs text-rose-400">Ví dụ minh họa:</p>
+                  <p className="text-xs text-rose-400">{t('Ví dụ minh họa:', '例句：')}</p>
                   <p className="text-sm font-chinese font-semibold text-rose-950 mt-0.5">
                     {word.exampleHanzi}
                   </p>
@@ -128,7 +132,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-700 text-xs font-semibold transition active:scale-95"
           >
             <X className="w-4 h-4 text-rose-500" />
-            Cần ôn lại
+            {t('Cần ôn lại', '还需复习')}
           </button>
 
           <button
@@ -136,7 +140,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold shadow-md shadow-pink-300/40 transition active:scale-95"
           >
             <Check className="w-4 h-4 text-white" />
-            Đã thuộc rồi
+            {t('Đã thuộc rồi', '已掌握')}
           </button>
         </div>
       </div>

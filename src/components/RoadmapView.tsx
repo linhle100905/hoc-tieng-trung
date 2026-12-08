@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
 import { CONVERSATION_LEVELS, LearningLevel } from '../data/conversations';
 import { ALL_LEVEL_CHAPTERS, LessonChapter } from '../data/lessonChapters';
 import { Lock, Unlock, CheckCircle2, Play, MessageSquare, X, ChevronRight, Calendar } from 'lucide-react';
+import { useLanguage, translateDifficultyLabel } from '../utils/i18n';
 
 interface RoadmapViewProps {
   unlockedLevel: number;
@@ -14,34 +15,46 @@ type MonthFilter = 'all' | 1 | 2 | 3;
 
 const MONTH_PHASES: {
   month: 1 | 2 | 3;
-  label: string;
+  labelVi: string;
+  labelZh: string;
   range: [number, number];
-  subtitle: string;
-  goal: string;
+  subtitleVi: string;
+  subtitleZh: string;
+  goalVi: string;
+  goalZh: string;
   badgeClass: string;
 }[] = [
   {
     month: 1,
-    label: 'Tháng 1 • Ải 1–8',
+    labelVi: 'Tháng 1 • Ải 1–8',
+    labelZh: '第1个月 • 第1–8关',
     range: [1, 8],
-    subtitle: 'Sinh tồn & Giao tiếp nền tảng',
-    goal: 'Chào hỏi, ăn uống, mua sắm, hỏi đường, khách sạn, công sở',
+    subtitleVi: 'Sinh tồn & Giao tiếp nền tảng',
+    subtitleZh: '日常生存与基础交际',
+    goalVi: 'Chào hỏi, ăn uống, mua sắm, hỏi đường, khách sạn, công sở',
+    goalZh: '打招呼、点餐、购物、问路、酒店住宿、职场交流',
     badgeClass: 'bg-pink-100 text-rose-700 border-pink-300'
   },
   {
     month: 2,
-    label: 'Tháng 2 • Ải 9–16',
+    labelVi: 'Tháng 2 • Ải 9–16',
+    labelZh: '第2个月 • 第9–16关',
     range: [9, 16],
-    subtitle: 'Đời sống, Thời gian & Nhắn tin Pinyin',
-    goal: 'Giờ giấc, gia đình, thời tiết, thói quen, chat WeChat & Taobao',
+    subtitleVi: 'Đời sống, Thời gian & Nhắn tin Pinyin',
+    subtitleZh: '生活日常、时间与微信聊天',
+    goalVi: 'Giờ giấc, gia đình, thời tiết, thói quen, chat WeChat & Taobao',
+    goalZh: '时间安排、家庭、天气、日常习惯、微信与淘宝交流',
     badgeClass: 'bg-rose-100 text-rose-700 border-rose-300'
   },
   {
     month: 3,
-    label: 'Tháng 3 • Ải 17–24',
+    labelVi: 'Tháng 3 • Ải 17–24',
+    labelZh: '第3个月 • 第17–24关',
     range: [17, 24],
-    subtitle: 'Thực chiến HSK 2–3 & Đàm phán',
-    goal: 'Sân bay, thuê nhà, cảm xúc, thể thao, du lịch, kinh doanh & kể chuyện',
+    subtitleVi: 'Thực chiến HSK 2–3 & Đàm phán',
+    subtitleZh: 'HSK 2–3 实战与谈判表达',
+    goalVi: 'Sân bay, thuê nhà, cảm xúc, thể thao, du lịch, kinh doanh & kể chuyện',
+    goalZh: '机场出行、租房、情绪表达、运动、旅游、商务谈判与叙事',
     badgeClass: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300'
   }
 ];
@@ -69,6 +82,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
   getCompletedChapters,
   onSelectLevel
 }) => {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const [points, setPoints] = useState<Point[]>([]);
@@ -233,8 +247,8 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
               )}
 
               {isCurrent && (
-                <div className="absolute -top-2.5 bg-rose-500 text-white text-[11.5px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce">
-                  Ải này!
+                <div className="absolute -top-2.5 bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce whitespace-nowrap">
+                  {t('Ải này!', '当前关卡')}
                 </div>
               )}
 
@@ -260,7 +274,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
               <p className="text-[11.5px] text-rose-700/75 truncate mt-0.5">{level.subtitle}</p>
               {isUnlocked && (
                 <span className="inline-block mt-0.5 text-[11.5px] font-bold text-rose-500">
-                  {completedChapters.length}/4 chương
+                  {completedChapters.length}/4 {t('chương', '章节')}
                 </span>
               )}
             </div>
@@ -277,6 +291,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   onStartChapter,
   onStartDialogue
 }) => {
+  const { lang, t } = useLanguage();
   const [selectedPreview, setSelectedPreview] = useState<LearningLevel | null>(null);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('all');
   const [freeExplore, setFreeExplore] = useState<boolean>(() => {
@@ -316,7 +331,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
       <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 mb-4 shadow-lg shadow-pink-200/40">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
-            <Calendar className="w-3 h-3 shrink-0" /> Lộ trình 90 ngày
+            <Calendar className="w-3 h-3 shrink-0" /> {t('Lộ trình 90 ngày', '90天口语路线')}
           </span>
           <button
             onClick={toggleFreeExplore}
@@ -325,25 +340,30 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
                 : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
             }`}
-            title="Mở khóa tự chọn mọi ải"
+            title={t('Mở khóa tự chọn mọi ải', '自由解锁全部关卡')}
           >
             {freeExplore ? <Unlock className="w-3 h-3 shrink-0" /> : <Lock className="w-3 h-3 shrink-0" />}
-            {freeExplore ? 'Đang mở tự do' : 'Mở khóa tự do'}
+            {freeExplore ? t('Đang mở tự do', '已自由解锁') : t('Mở khóa tự do', '自由选关')}
           </button>
         </div>
 
         <h2 className="text-lg font-extrabold text-rose-950 mt-2">
-          24 Ải Thực Chiến • 96 Chương
+          {t('24 Ải Thực Chiến • 96 Chương', '24 个实战关卡 • 96 章节')}
         </h2>
         <p className="text-xs text-rose-700/85 mt-0.5">
-          Học từ → Tập nói Micro → Chọn nghĩa → Gõ Pinyin & Phản xạ đối đáp (48 câu nói / ải)
+          {t(
+            'Học từ → Tập nói Micro → Chọn nghĩa → Gõ Pinyin & Phản xạ đối đáp (48 câu nói / ải)',
+            '学词汇 → 开口跟读 → 选词义 → 拼音打字与对话反应（每关 48 句口语）'
+          )}
         </p>
 
         {/* Overall Progress Bar */}
         <div className="mt-3">
           <div className="flex items-center justify-between text-xs mb-1">
             <span className="text-rose-800/80 font-medium">
-              Tiến độ 3 tháng: <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong> chương
+              {t('Tiến độ 3 tháng:', '3个月学习进度：')}{' '}
+              <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong>{' '}
+              {t('chương', '章节')}
             </span>
             <span className="font-extrabold text-rose-500">{progressPct}%</span>
           </div>
@@ -359,10 +379,10 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         <div className="grid grid-cols-4 gap-1 mt-3 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
           {(
             [
-              { id: 'all', label: 'Tất cả' },
-              { id: 1, label: 'Tháng 1' },
-              { id: 2, label: 'Tháng 2' },
-              { id: 3, label: 'Tháng 3' }
+              { id: 'all', label: t('Tất cả', '全部') },
+              { id: 1, label: t('Tháng 1', '第1月') },
+              { id: 2, label: t('Tháng 2', '第2月') },
+              { id: 3, label: t('Tháng 3', '第3月') }
             ] as { id: MonthFilter; label: string }[]
           ).map((tab) => (
             <button
@@ -393,14 +413,21 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 mb-5 shadow-md shadow-pink-200/35">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${phase.badgeClass}`}>
-                    {phase.label}
+                    {lang === 'zh' ? phase.labelZh : phase.labelVi}
                   </span>
                   <span className="text-[11px] text-rose-600/80 font-semibold whitespace-nowrap shrink-0">
-                    {phaseLevels.length} chủ đề • {phaseLevels.length * 18} từ
+                    {t(
+                      `${phaseLevels.length} chủ đề • ${phaseLevels.length * 18} từ`,
+                      `${phaseLevels.length} 主题 • ${phaseLevels.length * 18} 词`
+                    )}
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-rose-950 mt-1">{phase.subtitle}</h3>
-                <p className="text-xs text-rose-700/80 mt-0.5">{phase.goal}</p>
+                <h3 className="text-sm font-bold text-rose-950 mt-1">
+                  {lang === 'zh' ? phase.subtitleZh : phase.subtitleVi}
+                </h3>
+                <p className="text-xs text-rose-700/80 mt-0.5">
+                  {lang === 'zh' ? phase.goalZh : phase.goalVi}
+                </p>
               </div>
 
               {/* Curved Winding Zigzag Path */}
@@ -435,7 +462,10 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-bold text-rose-500 uppercase tracking-wider">
-                  Ải {selectedPreview.levelNumber}/24 • 4 Chương bài tập
+                  {t(
+                    `Ải ${selectedPreview.levelNumber}/24 • 4 Chương bài tập`,
+                    `第 ${selectedPreview.levelNumber}/24 关 • 4 个练习章节`
+                  )}
                 </span>
                 <h3 className="text-base font-extrabold text-rose-950 truncate">{selectedPreview.title}</h3>
                 <p className="text-xs text-rose-700/75 truncate">{selectedPreview.subtitle}</p>
@@ -483,22 +513,22 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                         <span
                           className={`text-[11.5px] font-bold px-2 py-0.5 rounded-full border ${ch.badgeColor}`}
                         >
-                          {ch.difficultyLabel}
+                          {translateDifficultyLabel(ch.difficultyLabel, lang)}
                         </span>
                         <span className="text-[11.5px] text-rose-600/75 font-medium">
-                          {ch.lesson.exercises.length} câu • +{ch.xpReward} XP
+                          {ch.lesson.exercises.length} {t('câu', '题')} • +{ch.xpReward} XP
                         </span>
                       </div>
                       <p className="text-xs font-bold text-rose-950 mt-1 truncate">
-                        Chương {ch.chapterNumber}: {ch.title}
+                        {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}: {ch.title}
                       </p>
                       <p className="text-[11.5px] text-rose-700/75 line-clamp-1">{ch.description}</p>
                     </div>
 
                     <div className="shrink-0">
                       {isNext ? (
-                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[11.5px] font-extrabold shadow-sm">
-                          <Play className="w-3 h-3 fill-white" /> Học
+                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[11.5px] font-extrabold shadow-sm whitespace-nowrap">
+                          <Play className="w-3 h-3 fill-white" /> {t('Học', '开始')}
                         </span>
                       ) : (
                         <ChevronRight className="w-4 h-4 text-rose-400" />
@@ -519,7 +549,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 className="w-full py-2.5 bg-pink-50 hover:bg-pink-100 text-rose-700 font-bold rounded-2xl text-xs border border-pink-200 flex items-center justify-center gap-2 transition active:scale-95"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-rose-500" />
-                Luyện nói kịch bản hội thoại thực tế
+                {t('Luyện nói kịch bản hội thoại thực tế', '情景对话实战演练')}
               </button>
             </div>
           </div>

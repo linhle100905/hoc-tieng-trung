@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { VocabWord } from '../data/hsk1';
 import { Search, X, Volume2, CheckCircle, BookOpen } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
+import { useLanguage } from '../utils/i18n';
 
 interface VocabDictionaryModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
   currentHskLevel,
   onSelectWord
 }) => {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'unmastered' | 'mastered'>('all');
 
@@ -50,8 +52,12 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-rose-950">Từ điển {currentHskLevel}</h3>
-              <p className="text-xs text-rose-600">Tra cứu nhanh toàn bộ kho từ vựng</p>
+              <h3 className="text-base font-bold text-rose-950">
+                {t('Từ điển', '词典')} {currentHskLevel}
+              </h3>
+              <p className="text-xs text-rose-600">
+                {t('Tra cứu nhanh toàn bộ kho từ vựng', '快速检索全部词汇')}
+              </p>
             </div>
           </div>
           <button
@@ -70,7 +76,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo chữ Hán, Pinyin, Hán-Việt, Nghĩa..."
+              placeholder={t('Tìm theo chữ Hán, Pinyin, Hán-Việt, Nghĩa...', '搜索汉字、拼音、汉越音或词义...')}
               className="w-full bg-pink-50/85 border border-pink-200/90 rounded-2xl pl-9 pr-8 py-2 text-xs text-rose-950 placeholder-rose-400 focus:outline-none focus:border-red-500"
             />
             {searchQuery && (
@@ -93,7 +99,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >
-              Tất cả ({vocabList.length})
+              {t('Tất cả', '全部')} ({vocabList.length})
             </button>
             <button
               onClick={() => setFilterType('unmastered')}
@@ -103,7 +109,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >
-              Đang học ({vocabList.length - masteredIds.filter((id) => vocabList.some((w) => w.id === id)).length})
+              {t('Đang học', '学习中')} ({vocabList.length - masteredIds.filter((id) => vocabList.some((w) => w.id === id)).length})
             </button>
             <button
               onClick={() => setFilterType('mastered')}
@@ -113,7 +119,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >
-              Đã thuộc ({masteredIds.filter((id) => vocabList.some((w) => w.id === id)).length})
+              {t('Đã thuộc', '已掌握')} ({masteredIds.filter((id) => vocabList.some((w) => w.id === id)).length})
             </button>
           </div>
         </div>
@@ -122,7 +128,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {filteredWords.length === 0 ? (
             <div className="text-center py-12 text-rose-400 text-xs">
-              Không tìm thấy từ vựng nào khớp với từ khóa "{searchQuery}"
+              {t(`Không tìm thấy từ vựng nào khớp với từ khóa "${searchQuery}"`, `未找到匹配“${searchQuery}”的词汇`)}
             </div>
           ) : (
             filteredWords.map((word) => {
@@ -152,7 +158,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                         </span>
                         {isMastered && (
                           <span className="flex items-center gap-0.5 text-[11.5px] text-emerald-600 bg-emerald-50/90 px-1.5 py-0.2 rounded-md border border-emerald-800/40">
-                            <CheckCircle className="w-2.5 h-2.5" /> Đã thuộc
+                            <CheckCircle className="w-2.5 h-2.5" /> {t('Đã thuộc', '已掌握')}
                           </span>
                         )}
                       </div>

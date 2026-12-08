@@ -19,6 +19,7 @@ import {
   evaluateChineseSpeech
 } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
+import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
 
 interface DialogueViewProps {
@@ -32,6 +33,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   onBack,
   onLevelCompleted
 }) => {
+  const { t } = useLanguage();
   const [activeTurnIndex, setActiveTurnIndex] = useState(0);
   const [isPlayingFull, setIsPlayingFull] = useState(false);
   const [isRolePlayMode, setIsRolePlayMode] = useState(true);
@@ -163,21 +165,27 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
         <div className="w-20 h-20 bg-amber-500/20 border-2 border-amber-500/40 rounded-full flex items-center justify-center mb-4">
           <Trophy className="w-10 h-10 text-amber-600 animate-bounce" />
         </div>
-        <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">Ải {level.levelNumber} Hoàn Thành!</span>
+        <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+          {t(`Ải ${level.levelNumber} Hoàn Thành!`, `第 ${level.levelNumber} 关已完成！`)}
+        </span>
         <h2 className="text-2xl font-bold text-rose-950 mt-1">{level.title}</h2>
-        <p className="text-xs text-rose-800 mt-1">Bạn đã hoàn thành toàn bộ đoạn hội thoại giao tiếp này!</p>
+        <p className="text-xs text-rose-800 mt-1">
+          {t('Bạn đã hoàn thành toàn bộ đoạn hội thoại giao tiếp này!', '你已完成全部情景对话演练！')}
+        </p>
 
         <div className="my-5 p-4 bg-white/85 rounded-2xl border border-pink-200/90 w-full max-w-xs">
-          <span className="text-xs text-rose-600">Phần thưởng mở khóa:</span>
+          <span className="text-xs text-rose-600">{t('Phần thưởng mở khóa:', '通关奖励：')}</span>
           <p className="text-3xl font-extrabold text-amber-600 mt-1">+{level.xpReward} XP</p>
-          <p className="text-xs text-emerald-600 font-semibold mt-1">🔓 Đã mở khóa ải tiếp theo trên lộ trình!</p>
+          <p className="text-xs text-emerald-600 font-semibold mt-1">
+            🔓 {t('Đã mở khóa ải tiếp theo trên lộ trình!', '已解锁下一关！')}
+          </p>
         </div>
 
         <button
           onClick={onBack}
           className="w-full max-w-xs py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-red-500 hover:to-amber-400 text-white font-bold rounded-2xl text-sm shadow-xl shadow-red-500/25 transition active:scale-95"
         >
-          Trở về Lộ trình bài học
+          {t('Trở về Lộ trình bài học', '返回学习路线')}
         </button>
       </div>
     );
@@ -196,19 +204,21 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
         <div className="text-center min-w-0">
           <h3 className="text-[13px] font-bold text-rose-950 flex items-center gap-1 justify-center truncate">
-            <span>{level.icon}</span> Ải {level.levelNumber}: {level.title}
+            <span>{level.icon}</span> {t(`Ải ${level.levelNumber}`, `第${level.levelNumber}关`)}: {level.title}
           </h3>
-          <p className="text-[11px] text-rose-600 whitespace-nowrap">Đóng vai giao tiếp thực tế</p>
+          <p className="text-[11px] text-rose-600 whitespace-nowrap">
+            {t('Đóng vai giao tiếp thực tế', '角色扮演实战对话')}
+          </p>
         </div>
 
         <button
           onClick={handlePlayAll}
           disabled={isPlayingFull}
           className="flex items-center gap-1 px-2.5 py-1.5 bg-pink-100 hover:bg-pink-200 text-rose-700 border border-pink-300 rounded-xl text-[11px] font-bold whitespace-nowrap transition shrink-0"
-          title="Nghe toàn bộ bài"
+          title={t('Nghe toàn bộ bài', '连播全段对话')}
         >
           <Play className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
-          <span>Nghe hết</span>
+          <span>{t('Nghe hết', '全篇播放')}</span>
         </button>
       </div>
 
@@ -288,7 +298,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           /* User's Turn to Speak into Mic */
           <div className="flex flex-col items-center text-center">
             <span className="text-xs font-bold text-amber-600 uppercase tracking-wider mb-1 flex items-center gap-1">
-              <UserCheck className="w-3.5 h-3.5" /> Đến lượt bạn nói câu này!
+              <UserCheck className="w-3.5 h-3.5" /> {t('Đến lượt bạn nói câu này!', '轮到你开口说这句啦！')}
             </span>
             <p className="text-xs text-rose-800 mb-2 truncate max-w-xs font-chinese">
               "{currentTurn.hanzi}" ({currentTurn.pinyin})
@@ -304,7 +314,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 }`}
               >
                 <Mic className="w-4 h-4 shrink-0" />
-                {isListeningMic ? 'Đang nghe... (Chạm dừng)' : 'Bấm Micro và đọc'}
+                {isListeningMic
+                  ? t('Đang nghe... (Chạm dừng)', '聆听中...（点击停止）')
+                  : t('Bấm Micro và đọc', '按麦克风朗读')}
               </button>
 
               <button
@@ -314,13 +326,13 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 }}
                 className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
               >
-                Bỏ qua →
+                {t('Bỏ qua →', '跳过 →')}
               </button>
             </div>
 
             {spokenTranscript && (
               <p className="text-xs text-rose-600 mt-2">
-                Máy nghe được: <strong className="text-rose-950 font-chinese">"{spokenTranscript}"</strong>
+                {t('Máy nghe được:', '识别到：')} <strong className="text-rose-950 font-chinese">"{spokenTranscript}"</strong>
               </p>
             )}
 
@@ -341,14 +353,14 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               >
                 <Volume2 className="w-4 h-4" />
               </button>
-              <span className="text-xs text-rose-800">Nghe bạn học đối thoại</span>
+              <span className="text-xs text-rose-800">{t('Nghe bạn học đối thoại', '听对方说话')}</span>
             </div>
 
             <button
               onClick={handleSkipOrNext}
               className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-semibold flex items-center gap-1"
             >
-              Tiếp tục →
+              {t('Tiếp tục →', '继续 →')}
             </button>
           </div>
         )}

@@ -3,6 +3,7 @@ import HanziWriter from 'hanzi-writer';
 import { Play, RotateCcw, PenTool, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundFx } from '../utils/soundFx';
+import { useLanguage } from '../utils/i18n';
 
 interface HanziWriterProps {
   character: string;
@@ -17,6 +18,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   hanViet,
   meaning
 }) => {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<any>(null);
   const [mode, setMode] = useState<'view' | 'quiz'>('view');
@@ -119,7 +121,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
           <span className="text-[11px] bg-pink-100 text-rose-700 font-semibold px-2.5 py-0.5 rounded-full border border-pink-200 whitespace-nowrap">
-            Hán Việt: {hanViet}
+            {t('Hán Việt:', '汉越音：')} {hanViet}
           </span>
         </div>
         <p className="text-sm text-rose-800 mt-0.5">{meaning}</p>
@@ -128,7 +130,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       {/* Multi-character selector */}
       {charList.length > 1 && (
         <div className="flex items-center justify-center gap-2 mb-3 bg-pink-50/90 px-3 py-1.5 rounded-2xl border border-pink-200">
-          <span className="text-xs text-rose-600 font-medium">Chọn chữ tập viết:</span>
+          <span className="text-xs text-rose-600 font-medium">{t('Chọn chữ tập viết:', '选择要练习的汉字：')}</span>
           <div className="flex gap-1.5">
             {charList.map((ch, idx) => (
               <button
@@ -166,17 +168,19 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
         {quizComplete && (
           <div className="absolute inset-0 bg-white/92 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center z-20 animate-fade-in p-4 text-center">
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mb-2 animate-bounce" />
-            <h3 className="text-lg font-bold text-rose-950 font-chinese">Chữ "{activeChar}" hoàn thành!</h3>
+            <h3 className="text-lg font-bold text-rose-950 font-chinese">
+              {t(`Chữ "${activeChar}" hoàn thành!`, `“${activeChar}” 书写完成！`)}
+            </h3>
             <p className="text-xs text-rose-700 mt-1">
               {mistakes === 0
-                ? 'Tuyệt đỉnh! Viết chuẩn không sai nét nào.'
-                : `Rất tốt! Bạn sai ${mistakes} nét.`}
+                ? t('Tuyệt đỉnh! Viết chuẩn không sai nét nào.', '太棒了！一笔未错，笔顺完美！')
+                : t(`Rất tốt! Bạn sai ${mistakes} nét.`, `不错！共错了 ${mistakes} 笔。`)}
             </p>
             <button
               onClick={handleStartQuiz}
               className="mt-3 px-4 py-1.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-xl text-xs font-bold transition active:scale-95"
             >
-              Viết lại
+              {t('Viết lại', '再写一遍')}
             </button>
           </div>
         )}
@@ -193,7 +197,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
           }`}
         >
           <Play className="w-4 h-4 fill-current" />
-          Xem mẫu
+          {t('Xem mẫu', '看笔顺')}
         </button>
 
         <button
@@ -205,13 +209,13 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
           }`}
         >
           <PenTool className="w-4 h-4" />
-          Tập viết
+          {t('Tập viết', '动手写')}
         </button>
 
         <button
           onClick={handleReset}
           className="p-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-600 transition active:scale-95"
-          title="Vẽ lại"
+          title={t('Vẽ lại', '重播 / 重写')}
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -220,8 +224,8 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       {/* Instructions */}
       <p className="text-xs text-rose-500 mt-3 text-center">
         {mode === 'quiz'
-          ? '👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận'
-          : '👀 Quan sát thứ tự các nét bút thuận và hướng vẽ'}
+          ? t('👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận', '👆 用手指按正确笔顺逐笔书写')
+          : t('👀 Quan sát thứ tự các nét bút thuận và hướng vẽ', '👀 观察汉字笔顺动画和笔画走向')}
       </p>
     </div>
   );

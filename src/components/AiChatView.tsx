@@ -11,6 +11,7 @@ import {
   isSpeechRecognitionSupported
 } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
+import { useLanguage, translateScenarioLabel, translatePartnerName } from '../utils/i18n';
 import {
   Mic,
   Send,
@@ -40,6 +41,7 @@ interface ChatMessage {
 }
 
 export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
+  const { lang, t } = useLanguage();
   const [activeScenario, setActiveScenario] = useState<ChatScenario>(CHAT_SCENARIOS[0]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
@@ -92,7 +94,9 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
     ]);
     setInputText('');
     setMicError('');
-    speakChinese(sc.opening.hanzi, speed === 0.85 ? 0.85 : 1.0);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
   };
 
   const handleSend = async (overrideText?: string) => {
@@ -141,7 +145,12 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
       return;
     }
     if (!isSpeechRecognitionSupported()) {
-      setMicError('Trình duyệt này chưa hỗ trợ Micro nói tiếng Trung. Bạn có thể gõ Pinyin nhắn tin bên dưới nhé!');
+      setMicError(
+        t(
+          'Trình duyệt này chưa hỗ trợ Micro nói tiếng Trung. Bạn có thể gõ Pinyin nhắn tin bên dưới nhé!',
+          '当前浏览器不支持中文语音输入，请直接在下方用拼音打字聊天！'
+        )
+      );
       return;
     }
 
@@ -194,10 +203,12 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
             <span className="text-xl shrink-0">{activeScenario.partnerAvatar}</span>
             <div className="min-w-0">
               <h3 className="text-sm font-extrabold text-rose-950 truncate">
-                AI Chat • {activeScenario.partnerName}
+                {t('AI Chat', 'AI对话')} • {translatePartnerName(activeScenario.id, activeScenario.partnerName, lang)}
               </h3>
               <p className="text-xs text-rose-600 truncate">
-                {hasGeminiKey ? '✨ Đang kết nối Gemini AI mở rộng' : '🌸 Chế độ luyện hội thoại miễn phí'}
+                {hasGeminiKey
+                  ? t('✨ Đang kết nối Gemini AI mở rộng', '✨ 已连接 Gemini AI 进阶对话')
+                  : t('🌸 Chế độ luyện hội thoại miễn phí', '🌸 免费自由口语练习模式')}
               </p>
             </div>
           </div>
@@ -252,7 +263,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
                     : 'bg-pink-50/90 text-rose-700 border-pink-200 hover:bg-pink-100'
                 }`}
               >
-                {sc.icon} {sc.label}
+                {sc.icon} {translateScenarioLabel(sc.id, sc.label, lang)}
               </button>
             );
           })}
@@ -316,7 +327,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         {isSending && (
           <div className="flex items-start">
             <div className="px-3.5 py-2 rounded-2xl bg-pink-50 border border-pink-200 text-xs font-semibold text-rose-500 animate-pulse">
-              {activeScenario.partnerName} đang trả lời...
+              {translatePartnerName(activeScenario.id, activeScenario.partnerName, lang)} {t('đang trả lời...', '正在输入...')}
             </div>
           </div>
         )}
@@ -351,7 +362,11 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && inputText.trim()) handleSend();
           }}
-          placeholder={isListening ? 'Đang nghe giọng bạn nói...' : 'Gõ Pinyin / chữ Hán hoặc bấm Micro...'}
+          placeholder={
+            isListening
+              ? t('Đang nghe giọng bạn nói...', '正在听你说话...')
+              : t('Gõ Pinyin / chữ Hán hoặc bấm Micro...', '输入汉字/拼音，或按麦克风开口...')
+          }
           className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-chinese font-semibold text-rose-950 placeholder:font-sans placeholder-rose-400"
         />
 
@@ -376,28 +391,31 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
               <X className="w-4 h-4" />
             </button>
             <h3 className="text-base font-extrabold text-rose-950 pr-6">
-              ✨ Nâng cấp AI Chat với Gemini (Miễn phí)
+              ✨ {t('Nâng cấp AI Chat với Gemini (Miễn phí)', '接入免费 Gemini AI 进阶对话')}
             </h3>
             <p className="text-xs text-rose-700 leading-relaxed">
-              Mặc định AI Chat đã chạy miễn phí không cần khóa. Nếu bạn muốn AI trả lời mở rộng vô hạn mọi chủ đề như người thật, hãy lấy API Key miễn phí tại <strong>aistudio.google.com</strong> rồi dán vào đây (chỉ lưu riêng trên máy bạn):
+              {t(
+                'Mặc định AI Chat đã chạy miễn phí không cần khóa. Nếu bạn muốn AI trả lời mở rộng vô hạn mọi chủ đề như người thật, hãy lấy API Key miễn phí tại aistudio.google.com rồi dán vào đây (chỉ lưu riêng trên máy bạn):',
+                '默认已内置免费对话引擎，无需密钥。如需无限话题自由聊天，可在 aistudio.google.com 免费获取 API Key 粘贴到此处（仅保存在本机）：'
+              )}
             </p>
             <input
               type="password"
               value={geminiKey}
               onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="Dán Gemini API Key (AIza...) hoặc để trống..."
+              placeholder={t('Dán Gemini API Key (AIza...) hoặc để trống...', '粘贴 Gemini API Key (AIza...) 或留空...')}
               className="w-full px-3.5 py-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-sm text-rose-950 focus:outline-none focus:border-rose-400"
             />
             {keySavedToast && (
               <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4" /> Đã lưu cài đặt AI!
+                <CheckCircle2 className="w-4 h-4" /> {t('Đã lưu cài đặt AI!', 'AI 设置已保存！')}
               </p>
             )}
             <button
               onClick={handleSaveGeminiKey}
               className="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold text-sm shadow-md"
             >
-              Lưu cài đặt
+              {t('Lưu cài đặt', '保存设置')}
             </button>
           </div>
         </div>

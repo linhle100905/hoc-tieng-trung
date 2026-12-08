@@ -3,6 +3,7 @@ import { PINYIN_INITIALS, PINYIN_FINALS, PINYIN_TONES } from '../data/pinyinData
 import { Volume2, Music, Sparkles, Headphones, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
+import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
 
 interface ToneQuestion {
@@ -36,6 +37,7 @@ const TONE_QUESTIONS: ToneQuestion[] = [
 ];
 
 export const PinyinChartView: React.FC = () => {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'initials' | 'finals' | 'tones' | 'quiz'>('initials');
   const [playingItem, setPlayingItem] = useState<string | null>(null);
 
@@ -56,7 +58,6 @@ export const PinyinChartView: React.FC = () => {
     setSelectedTone(null);
     const nextIdx = (currentQuestionIndex + 1) % TONE_QUESTIONS.length;
     setCurrentQuestionIndex(nextIdx);
-    speakChinese(TONE_QUESTIONS[nextIdx].soundTarget, 0.8);
   };
 
   const handleSelectTone = (tone: 1 | 2 | 3 | 4) => {
@@ -77,12 +78,14 @@ export const PinyinChartView: React.FC = () => {
       {/* Title */}
       <div className="text-center mb-3 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg">
         <span className="text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
-          Nền móng phát âm
+          {t('Nền móng phát âm', '发音基础')}
         </span>
         <h2 className="text-xl font-bold text-rose-950 mt-1.5 flex items-center justify-center gap-1.5">
-          <Music className="w-5 h-5 text-rose-600" /> Bảng Ngữ Âm Pinyin
+          <Music className="w-5 h-5 text-rose-600" /> {t('Bảng Ngữ Âm Pinyin', '汉语拼音表')}
         </h2>
-        <p className="text-xs text-rose-600 mt-0.5">Chạm vào bất kỳ âm nào để nghe người bản xứ đọc mẫu</p>
+        <p className="text-xs text-rose-600 mt-0.5">
+          {t('Chạm vào bất kỳ âm nào để nghe người bản xứ đọc mẫu', '点击任意拼音听标准发音')}
+        </p>
       </div>
 
       {/* Mode Tabs: 4 Tabs */}
@@ -95,7 +98,7 @@ export const PinyinChartView: React.FC = () => {
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
-          Thanh mẫu
+          {t('Thanh mẫu', '声母')}
         </button>
 
         <button
@@ -106,7 +109,7 @@ export const PinyinChartView: React.FC = () => {
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
-          Vận mẫu
+          {t('Vận mẫu', '韵母')}
         </button>
 
         <button
@@ -117,13 +120,12 @@ export const PinyinChartView: React.FC = () => {
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
-          4 Thanh điệu
+          {t('4 Thanh điệu', '四声')}
         </button>
 
         <button
           onClick={() => {
             setActiveTab('quiz');
-            speakChinese(currentQ.soundTarget, 0.8);
           }}
           className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 flex items-center justify-center gap-0.5 ${
             activeTab === 'quiz'
@@ -131,7 +133,7 @@ export const PinyinChartView: React.FC = () => {
               : 'text-amber-600 hover:text-rose-950'
           }`}
         >
-          <Headphones className="w-3 h-3 shrink-0" /> Luyện tai
+          <Headphones className="w-3 h-3 shrink-0" /> {t('Luyện tai', '听辨')}
         </button>
       </div>
 
@@ -239,23 +241,26 @@ export const PinyinChartView: React.FC = () => {
             <div className="bg-white/92 backdrop-blur-md border-2 border-pink-200 p-4 rounded-3xl shadow-md shadow-pink-200/45 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-700 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
-                  💡 Bí quyết thanh điệu
+                  💡 {t('Bí quyết thanh điệu', '声调秘诀')}
                 </span>
                 <span className="text-[11px] font-semibold text-rose-500 whitespace-nowrap shrink-0">
-                  Chạm thẻ để nghe
+                  {t('Chạm thẻ để nghe', '点击听发音')}
                 </span>
               </div>
 
               <p className="text-xs font-medium text-rose-900 leading-relaxed">
-                Tiếng Trung có <strong>4 thanh điệu chính</strong>. Cùng một âm <strong className="font-mono text-rose-600">ma</strong>, chỉ cần đổi dấu thanh sẽ thành <strong>4 nghĩa hoàn toàn khác nhau</strong>:
+                {t(
+                  'Tiếng Trung có 4 thanh điệu chính. Cùng một âm ma, chỉ cần đổi dấu thanh sẽ thành 4 nghĩa hoàn toàn khác nhau:',
+                  '汉语有 4 个主要声调。同一个音节 ma，换不同声调意思完全不同：'
+                )}
               </p>
 
               <div className="grid grid-cols-4 gap-1.5 pt-0.5">
                 {[
-                  { hanzi: '妈', pinyin: 'mā', meaning: 'Mẹ', tone: 'Thanh 1' },
-                  { hanzi: '麻', pinyin: 'má', meaning: 'Vừng', tone: 'Thanh 2' },
-                  { hanzi: '马', pinyin: 'mǎ', meaning: 'Ngựa', tone: 'Thanh 3' },
-                  { hanzi: '骂', pinyin: 'mà', meaning: 'Mắng', tone: 'Thanh 4' }
+                  { hanzi: '妈', pinyin: 'mā', meaning: t('Mẹ', '妈妈') },
+                  { hanzi: '麻', pinyin: 'má', meaning: t('Vừng', '芝麻') },
+                  { hanzi: '马', pinyin: 'mǎ', meaning: t('Ngựa', '马匹') },
+                  { hanzi: '骂', pinyin: 'mà', meaning: t('Mắng', '骂人') }
                 ].map((item) => (
                   <button
                     key={item.pinyin}
@@ -303,7 +308,7 @@ export const PinyinChartView: React.FC = () => {
                 </p>
 
                 <div className="mt-2.5 flex items-center justify-between text-xs">
-                  <span className="text-rose-600">Ví dụ minh họa:</span>
+                  <span className="text-rose-600">{t('Ví dụ minh họa:', '例词：')}</span>
                   <span className="font-bold text-amber-700 font-chinese">{tone.example}</span>
                 </div>
               </div>
@@ -316,36 +321,42 @@ export const PinyinChartView: React.FC = () => {
           <div className="bg-white/82 border border-pink-200/80 rounded-3xl p-5 text-center shadow-xl space-y-4 animate-fade-in">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
-                Câu {currentQuestionIndex + 1}/{TONE_QUESTIONS.length}
+                {t(`Câu ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length}`, `第 ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length} 题`)}
               </span>
               <span className="text-xs font-bold text-emerald-600">
-                Điểm: +{quizScore} XP
+                {t('Điểm:', '得分：')} +{quizScore} XP
               </span>
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-rose-950">Bạn đang nghe thanh điệu số mấy?</h3>
-              <p className="text-xs text-rose-600 mt-1">Lắng nghe thật kỹ cao độ và hướng đi của âm thanh</p>
+              <h3 className="text-base font-bold text-rose-950">
+                {t('Bạn đang nghe thanh điệu số mấy?', '你听到的是第几声？')}
+              </h3>
+              <p className="text-xs text-rose-600 mt-1">
+                {t('Nhấn vào nút loa để nghe rồi chọn đúng thanh điệu', '点击喇叭听发音，再选择正确的声调')}
+              </p>
             </div>
 
             {/* Big Audio Play Button */}
             <div className="py-2">
               <button
                 onClick={() => speakChinese(currentQ.soundTarget, 0.8)}
-                className="w-20 h-20 rounded-full bg-gradient-to-tr from-pink-400 to-rose-400 hover:from-red-500 hover:to-amber-400 text-white shadow-xl shadow-red-600/30 flex items-center justify-center mx-auto transition active:scale-95"
+                className="w-20 h-20 rounded-full bg-gradient-to-tr from-pink-400 to-rose-400 hover:from-rose-500 hover:to-pink-500 text-white shadow-xl shadow-pink-400/30 flex items-center justify-center mx-auto transition active:scale-95"
               >
-                <Volume2 className="w-10 h-10 animate-pulse" />
+                <Volume2 className="w-10 h-10" />
               </button>
-              <p className="text-xs text-rose-600 mt-2">Chạm vào loa để nghe lại âm thanh</p>
+              <p className="text-xs text-rose-600 mt-2">
+                {t('Chạm vào loa để phát âm thanh', '点击喇叭播放语音')}
+              </p>
             </div>
 
             {/* 4 Tone Buttons */}
             <div className="grid grid-cols-2 gap-2.5 text-left">
               {[
-                { num: 1, name: 'Thanh 1 (—)', desc: 'Cao & phẳng (55)' },
-                { num: 2, name: 'Thanh 2 (／)', desc: 'Đi lên cao (35)' },
-                { num: 3, name: 'Thanh 3 (∨)', desc: 'Trầm & lượn sóng (214)' },
-                { num: 4, name: 'Thanh 4 (＼)', desc: 'Rơi dứt khoát (51)' }
+                { num: 1, name: t('Thanh 1 (—)', '第一声 (—)'), desc: t('Cao & phẳng (55)', '高平调 (55)') },
+                { num: 2, name: t('Thanh 2 (／)', '第二声 (／)'), desc: t('Đi lên cao (35)', '高升调 (35)') },
+                { num: 3, name: t('Thanh 3 (∨)', '第三声 (∨)'), desc: t('Trầm & lượn (214)', '降升调 (214)') },
+                { num: 4, name: t('Thanh 4 (＼)', '第四声 (＼)'), desc: t('Rơi dứt khoát (51)', '全降调 (51)') }
               ].map((btn) => {
                 const isSelected = selectedTone === btn.num;
                 const isCorrect = currentQ.correctTone === btn.num;
@@ -382,27 +393,33 @@ export const PinyinChartView: React.FC = () => {
                   {selectedTone === currentQ.correctTone ? (
                     <>
                       <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                      <span className="text-sm font-bold text-emerald-600">Chính xác tuyệt đối!</span>
+                      <span className="text-sm font-bold text-emerald-600">
+                        {t('Chính xác tuyệt đối!', '完全正确！')}
+                      </span>
                     </>
                   ) : (
                     <>
                       <XCircle className="w-5 h-5 text-rose-400" />
                       <span className="text-sm font-bold text-rose-400">
-                        Chưa đúng! Đáp án là Thanh {currentQ.correctTone}
+                        {t(
+                          `Chưa đúng! Đáp án là Thanh ${currentQ.correctTone}`,
+                          `答错了！正确答案是第 ${currentQ.correctTone} 声`
+                        )}
                       </span>
                     </>
                   )}
                 </div>
 
                 <div className="text-xs text-rose-800">
-                  Âm vừa phát là: <strong className="text-amber-700 font-mono text-sm">{currentQ.pinyinDisplay}</strong> ({currentQ.soundTarget}) nghĩa là <em>"{currentQ.meaning}"</em>
+                  {t('Âm vừa phát là:', '刚才的发音是：')}{' '}
+                  <strong className="text-amber-700 font-mono text-sm">{currentQ.pinyinDisplay}</strong> ({currentQ.soundTarget}) — <em>"{currentQ.meaning}"</em>
                 </div>
 
                 <button
                   onClick={handleNextQuestion}
                   className="w-full py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-xl text-xs shadow-lg transition active:scale-95"
                 >
-                  Câu tiếp theo ➜
+                  {t('Câu tiếp theo ➜', '下一题 ➜')}
                 </button>
               </div>
             )}

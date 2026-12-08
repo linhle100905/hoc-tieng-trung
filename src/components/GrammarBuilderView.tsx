@@ -4,6 +4,7 @@ import { speakChinese } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
+import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
 import {
   Volume2,
@@ -33,6 +34,7 @@ function deterministicShuffle<T>(arr: T[], seed: number): T[] {
 }
 
 export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarned }) => {
+  const { t } = useLanguage();
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'HSK 1' | 'HSK 2' | 'HSK 3'>('ALL');
   const [activeLesson, setActiveLesson] = useState<GrammarLesson | null>(null);
   const [completedIds, setCompletedIds] = useState<number[]>(() => {
@@ -168,10 +170,10 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             onClick={() => setActiveLesson(null)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/82 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95"
           >
-            <ArrowLeft className="w-4 h-4" /> Danh sách
+            <ArrowLeft className="w-4 h-4" /> {t('Danh sách', '返回列表')}
           </button>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-700 border border-amber-500/40">
-            Bài {activeLesson.id}/20 • {activeLesson.level}
+            {t(`Bài ${activeLesson.id}/20`, `第 ${activeLesson.id}/20 课`)} • {activeLesson.level}
           </span>
         </div>
 
@@ -179,7 +181,9 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-2.5">
           <h3 className="text-base font-extrabold text-rose-950">{activeLesson.title}</h3>
           <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3 py-2">
-            <span className="text-[11.5px] uppercase font-bold text-amber-700 block">Công thức vàng</span>
+            <span className="text-[11.5px] uppercase font-bold text-amber-700 block">
+              {t('Công thức vàng', '核心句型公式')}
+            </span>
             <p className="text-sm font-bold text-rose-950 font-chinese mt-0.5">{activeLesson.formula}</p>
           </div>
           <p className="text-xs text-rose-900 leading-relaxed">{activeLesson.explanation}</p>
@@ -187,7 +191,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
           <div className="bg-rose-50/90 border border-rose-500/35 rounded-2xl p-2.5 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
             <p className="text-xs text-rose-800 leading-relaxed">
-              <strong>Bẫy người Việt hay sai:</strong> {activeLesson.vietnameseTrap}
+              <strong>{t('Bẫy người Việt hay sai:', '常见易错点：')}</strong> {activeLesson.vietnameseTrap}
             </p>
           </div>
 
@@ -216,16 +220,19 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
               <CheckCircle2 className="w-9 h-9 text-emerald-600" />
             </div>
-            <h4 className="text-lg font-extrabold text-rose-950">Đã thông thạo cấu trúc này!</h4>
+            <h4 className="text-lg font-extrabold text-rose-950">
+              {t('Đã thông thạo cấu trúc này!', '已掌握此语法结构！')}
+            </h4>
             <p className="text-xs text-rose-800">
-              Bạn đã hoàn thành toàn bộ bài ghép câu & luyện gõ Pinyin của bài <strong>{activeLesson.title}</strong>.
+              {t('Bạn đã hoàn thành toàn bộ bài ghép câu & luyện gõ Pinyin của bài', '您已完成本课全部组句与拼音打字练习：')}{' '}
+              <strong>{activeLesson.title}</strong>.
             </p>
             <div className="flex gap-2 pt-2">
               <button
                 onClick={() => startLesson(activeLesson)}
                 className="flex-1 py-2.5 rounded-2xl bg-white/85 hover:bg-pink-100/90 text-rose-900 text-xs font-bold"
               >
-                Luyện lại
+                {t('Luyện lại', '再练一次')}
               </button>
               {activeLesson.id < GRAMMAR_LESSONS.length && (
                 <button
@@ -235,7 +242,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                   }}
                   className="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold"
                 >
-                  Bài tiếp theo →
+                  {t('Bài tiếp theo →', '下一课 →')}
                 </button>
               )}
             </div>
@@ -244,7 +251,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
           <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-emerald-700 whitespace-nowrap shrink-0">
-                Câu {exIndex + 1}/{activeLesson.exercises.length}
+                {t(`Câu ${exIndex + 1}/${activeLesson.exercises.length}`, `第 ${exIndex + 1}/${activeLesson.exercises.length} 题`)}
               </span>
               {/* Mode Switch: Ghép thẻ vs Gõ Pinyin */}
               <div className="flex items-center gap-1 p-0.5 rounded-xl bg-pink-50/85 border border-pink-200/80 shrink-0">
@@ -257,7 +264,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                     practiceMode === 'blocks' ? 'bg-amber-500 text-white' : 'text-rose-600'
                   }`}
                 >
-                  <Puzzle className="w-3 h-3 shrink-0" /> Ghép thẻ
+                  <Puzzle className="w-3 h-3 shrink-0" /> {t('Ghép thẻ', '选词组句')}
                 </button>
                 <button
                   onClick={() => {
@@ -268,7 +275,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                     practiceMode === 'pinyin' ? 'bg-sky-500 text-white' : 'text-rose-600'
                   }`}
                 >
-                  <Keyboard className="w-3 h-3 shrink-0" /> Gõ Pinyin
+                  <Keyboard className="w-3 h-3 shrink-0" /> {t('Gõ Pinyin', '拼音打字')}
                 </button>
               </div>
             </div>
@@ -276,30 +283,34 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             {/* Vietnamese Prompt */}
             <div className="bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3">
               <p className="text-[11.5px] uppercase tracking-wider text-rose-600 font-bold">
-                Dịch & ghép thành câu tiếng Trung chuẩn:
+                {t('Dịch & ghép thành câu tiếng Trung chuẩn:', '翻译并组成地道中文句子：')}
               </p>
               <p className="text-base font-bold text-rose-950 mt-1">“{currentEx.vietnamesePrompt}”</p>
               <p className="text-xs text-amber-700 mt-1 flex items-center gap-1">
-                <Lightbulb className="w-3.5 h-3.5 shrink-0" /> Gợi ý: {currentEx.hint}
+                <Lightbulb className="w-3.5 h-3.5 shrink-0" /> {t('Gợi ý:', '提示：')} {currentEx.hint}
               </p>
             </div>
 
             {practiceMode === 'blocks' ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] text-rose-600 whitespace-nowrap">Chạm ghép đúng thứ tự:</span>
+                  <span className="text-[11.5px] text-rose-600 whitespace-nowrap">
+                    {t('Chạm ghép đúng thứ tự:', '按正确语序点击词块：')}
+                  </span>
                   <button
                     onClick={() => setShowPinyinOnBlocks((v) => !v)}
                     className="text-[11px] font-bold text-sky-600 hover:underline whitespace-nowrap shrink-0"
                   >
-                    {showPinyinOnBlocks ? 'Ẩn Pinyin' : 'Hiện Pinyin'}
+                    {showPinyinOnBlocks ? t('Ẩn Pinyin', '隐藏拼音') : t('Hiện Pinyin', '显示拼音')}
                   </button>
                 </div>
 
                 {/* Drop zone */}
                 <div className="min-h-[60px] p-2.5 rounded-2xl bg-pink-50/85 border-2 border-dashed border-pink-200/90 flex flex-wrap gap-2 items-center">
                   {selectedBlocks.length === 0 ? (
-                    <span className="text-xs text-rose-400 italic">Câu bạn ghép sẽ hiện ở đây...</span>
+                    <span className="text-xs text-rose-400 italic">
+                      {t('Câu bạn ghép sẽ hiện ở đây...', '你组成的句子会显示在这里...')}
+                    </span>
                   ) : (
                     selectedBlocks.map((b) => (
                       <button
@@ -344,7 +355,10 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               /* Pinyin Typing Mode */
               <div className="space-y-2">
                 <p className="text-xs text-sky-700">
-                  Bật bàn phím tiếng Trung (Pinyin) trên điện thoại/máy tính rồi gõ ra câu chữ Hán:
+                  {t(
+                    'Bật bàn phím tiếng Trung (Pinyin) trên điện thoại/máy tính rồi gõ ra câu chữ Hán:',
+                    '请切换到中文拼音键盘输入汉字句子：'
+                  )}
                 </p>
                 <input
                   type="text"
@@ -353,14 +367,14 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                     setTypedHanzi(e.target.value);
                     setStatus('idle');
                   }}
-                  placeholder={`Gõ Pinyin để ra chữ Hán (${currentEx.targetPinyin})...`}
+                  placeholder={`${t('Gõ Pinyin để ra chữ Hán', '输入汉字')} (${currentEx.targetPinyin})...`}
                   className="w-full px-3.5 py-3 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-sky-400 focus:outline-none text-base font-chinese text-rose-950"
                 />
                 <button
                   onClick={() => speakChinese(currentEx.targetHanzi, 0.85)}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-800"
                 >
-                  <Volume2 className="w-3.5 h-3.5" /> Nghe câu mẫu để gõ theo
+                  <Volume2 className="w-3.5 h-3.5" /> {t('Nghe câu mẫu để gõ theo', '听示范朗读')}
                 </button>
               </div>
             )}
@@ -368,9 +382,12 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             {/* Feedback */}
             {status === 'wrong' && (
               <div className="p-3 rounded-2xl bg-rose-50/90 border border-rose-500/50 text-xs text-rose-800 space-y-1">
-                <p className="font-bold">Chưa khớp trật tự ngữ pháp, thử lại nhé!</p>
+                <p className="font-bold">
+                  {t('Chưa khớp trật tự ngữ pháp, thử lại nhé!', '语序还不太对，再试一次吧！')}
+                </p>
                 <p className="text-xs text-rose-700">
-                  Đáp án chuẩn: <strong className="font-chinese text-rose-950">{currentEx.targetHanzi}</strong> ({currentEx.targetPinyin})
+                  {t('Đáp án chuẩn:', '正确答案：')}{' '}
+                  <strong className="font-chinese text-rose-950">{currentEx.targetHanzi}</strong> ({currentEx.targetPinyin})
                 </p>
               </div>
             )}
@@ -378,7 +395,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             {status === 'correct' && (
               <div className="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-500/50 text-xs text-emerald-800 flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-bold text-emerald-700">Chuẩn xác! +15 XP</p>
+                  <p className="font-bold text-emerald-700">{t('Chuẩn xác! +15 XP', '完全正确！+15 XP')}</p>
                   <p className="text-sm font-bold text-rose-950 font-chinese mt-0.5">{currentEx.targetHanzi}</p>
                   <p className="text-xs text-emerald-800">{currentEx.targetPinyin}</p>
                 </div>
@@ -396,7 +413,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               <button
                 onClick={resetCurrentExercise}
                 className="p-3 rounded-2xl bg-white/85 text-rose-800 hover:text-rose-950 active:scale-95"
-                title="Làm lại"
+                title={t('Làm lại', '重置')}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -405,7 +422,9 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                   onClick={handleNextExercise}
                   className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
                 >
-                  {exIndex < activeLesson.exercises.length - 1 ? 'Câu tiếp theo →' : 'Hoàn thành bài ngữ pháp 🎉'}
+                  {exIndex < activeLesson.exercises.length - 1
+                    ? t('Câu tiếp theo →', '下一题 →')
+                    : t('Hoàn thành bài ngữ pháp 🎉', '完成本课语法 🎉')}
                 </button>
               ) : (
                 <button
@@ -417,7 +436,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                   }
                   className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
                 >
-                  Kiểm tra câu
+                  {t('Kiểm tra câu', '检查句子')}
                 </button>
               )}
             </div>
@@ -436,15 +455,20 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
       <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-normal text-amber-700 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
-            <BookOpen className="w-3 h-3 shrink-0" /> 20 Cấu Trúc Cốt Lõi
+            <BookOpen className="w-3 h-3 shrink-0" /> {t('20 Cấu Trúc Cốt Lõi', '20个核心语法句型')}
           </span>
           <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-emerald-600 whitespace-nowrap shrink-0">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" /> {completedIds.length}/20 bài
+            <Sparkles className="w-3.5 h-3.5 shrink-0" /> {completedIds.length}/20 {t('bài', '课')}
           </span>
         </div>
-        <h2 className="text-lg font-extrabold text-rose-950 mt-2">Ngữ Pháp Ghép Câu & Nhắn Tin</h2>
+        <h2 className="text-lg font-extrabold text-rose-950 mt-2">
+          {t('Ngữ Pháp Ghép Câu & Nhắn Tin', '语法组句与打字实战')}
+        </h2>
         <p className="text-xs text-rose-800 mt-0.5">
-          Nắm chắc 20 cấu trúc này giúp bạn tự đặt hàng nghìn câu nói & nhắn Pinyin không bị "đứng hình".
+          {t(
+            'Nắm chắc 20 cấu trúc này giúp bạn tự đặt hàng nghìn câu nói & nhắn Pinyin không bị "đứng hình".',
+            '掌握这 20 个高频句型，轻松举一反三、流利开口与微信打字。'
+          )}
         </p>
 
         {/* Filter Pills */}
@@ -459,7 +483,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                   : 'text-rose-600 hover:text-rose-950'
               }`}
             >
-              {lvl === 'ALL' ? 'Tất cả' : lvl}
+              {lvl === 'ALL' ? t('Tất cả', '全部') : lvl}
             </button>
           ))}
         </div>
@@ -502,7 +526,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                     {lesson.level}
                   </span>
                   <span className="text-[11.5px] text-rose-600">
-                    Tháng {lesson.month} • {lesson.exercises.length} câu thực hành
+                    {t(`Tháng ${lesson.month} • ${lesson.exercises.length} câu thực hành`, `第${lesson.month}月 • ${lesson.exercises.length} 道练习`)}
                   </span>
                 </div>
                 <h3 className="text-xs font-bold text-rose-950 mt-1 truncate">{lesson.title}</h3>
