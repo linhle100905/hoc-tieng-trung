@@ -152,10 +152,10 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
   const isUserCorrect = selectedOptionId === currentWord.id;
 
   return (
-    <div className="flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-hidden">
+    <div className="flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-hidden">
       {/* Pinned Top: Progress header & Target Question */}
       <div className="shrink-0">
-        <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-2.5">
+        <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-1.5">
           <span>
             {t(`Câu hỏi ${currentIndex + 1}/${totalQuestions}`, `第 ${currentIndex + 1}/${totalQuestions} 题`)}
           </span>
@@ -164,25 +164,25 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           </span>
         </div>
 
-        <div className="w-full bg-pink-50/90 rounded-2xl p-3.5 border border-pink-200 text-center mb-3">
-          <p className="text-[11.5px] text-rose-500 mb-1">
+        <div className="w-full bg-pink-50/90 rounded-2xl px-3 py-2.5 border border-pink-200 text-center mb-2">
+          <p className="text-[11px] text-rose-500 mb-0.5">
             {t('Chữ Hán này có nghĩa là gì?', '这个汉字是什么意思？')}
           </p>
-          <div className="flex items-center justify-center gap-2.5">
-            <h1 className="text-4xl font-chinese font-bold text-rose-950 tracking-wider leading-tight">
+          <div className="flex items-center justify-center gap-2">
+            <h1 className="text-3xl sm:text-4xl font-chinese font-bold text-rose-950 tracking-wider leading-tight">
               {currentWord.hanzi}
             </h1>
             <button
               type="button"
               onClick={() => speakChinese(currentWord.hanzi)}
-              className="p-2 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
+              className="p-1.5 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
               title="Nghe âm"
             >
               <Volume2 className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center justify-center gap-2 mt-1 flex-wrap">
-            <p className="text-sm text-rose-500 font-mono font-semibold">
+          <div className="flex items-center justify-center gap-2 mt-0.5 flex-wrap">
+            <p className="text-[13.5px] text-rose-500 font-mono font-semibold">
               {currentWord.pinyin}
             </p>
             {(() => {
@@ -197,8 +197,8 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         </div>
       </div>
 
-      {/* Scrollable Middle: Options List & Feedback */}
-      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-2 pr-0.5 py-0.5">
+      {/* Middle Options List: fits comfortably without scrolling on mobile */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-1.5 pr-0.5">
         {options.map((option) => {
           const isSelected = selectedOptionId === option.id;
           const isCorrect = option.id === currentWord.id;
@@ -208,7 +208,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           if (!isChecked) {
             if (isSelected) {
               btnClass =
-                'bg-pink-100/95 border-2 border-rose-400 text-rose-950 shadow-sm ring-2 ring-pink-200/70';
+                'bg-pink-100/95 border-2 border-rose-400 text-rose-950 shadow-sm ring-1 ring-pink-200/70';
             }
           } else {
             if (isCorrect) {
@@ -226,7 +226,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
               type="button"
               onClick={() => handleSelectOption(option.id)}
               disabled={isChecked}
-              className={`w-full p-3 rounded-2xl border text-left text-sm transition-all duration-150 flex items-center justify-between active:scale-[0.98] ${btnClass}`}
+              className={`w-full px-3 py-2 rounded-xl border text-left text-[13.5px] leading-snug transition-all duration-150 flex items-center justify-between gap-2 active:scale-[0.98] ${btnClass}`}
             >
               <span className="font-semibold block">{option.meaning}</span>
 
@@ -248,7 +248,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         {/* Feedback banner after checking */}
         {isChecked && (
           <div
-            className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-semibold text-center animate-fade-in ${
+            className={`w-full px-3 py-1.5 rounded-xl border text-xs font-semibold text-center animate-fade-in ${
               isUserCorrect
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                 : 'bg-rose-50 border-rose-300 text-rose-800'
@@ -267,13 +267,13 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
       </div>
 
       {/* Pinned Bottom: Check Answer -> Next Question */}
-      <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
+      <div className="shrink-0 pt-2 mt-1 border-t border-pink-200/70">
         {!isChecked ? (
           <button
             type="button"
             onClick={handleCheckAnswer}
             disabled={selectedOptionId === null}
-            className={`w-full py-3 font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 ${
+            className={`w-full py-2.5 font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 ${
               selectedOptionId !== null
                 ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
                 : 'bg-pink-100 text-rose-300 border border-pink-200 cursor-not-allowed shadow-none'
@@ -285,7 +285,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           <button
             type="button"
             onClick={handleNext}
-            className="w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in flex items-center justify-center gap-1.5"
           >
             {currentIndex < totalQuestions - 1 ? (
               <>

@@ -158,18 +158,18 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   // Classic Quiz sub-tab
   if (activeSubTab === 'quiz') {
     return (
-      <div className="h-full min-h-0 flex flex-col gap-2.5">
-        <div className="shrink-0 space-y-2">
+      <div className="h-full min-h-0 flex flex-col gap-1.5">
+        <div className="shrink-0 space-y-1.5">
           <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
             <button
               onClick={() => setActiveSubTab('srs')}
-              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
+              className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
             >
               <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
             </button>
             <button
               onClick={() => setActiveSubTab('quiz')}
-              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+              className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
             >
               <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
             </button>
@@ -180,7 +180,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               <button
                 key={s}
                 onClick={() => setScope(s)}
-                className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
+                className={`py-1 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
                   scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
                 }`}
               >
@@ -190,7 +190,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <QuizView
             key={scope}
             vocabList={scopedWords}
