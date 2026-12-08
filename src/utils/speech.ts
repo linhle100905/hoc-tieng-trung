@@ -461,6 +461,7 @@ const formatSpeechError = (errorCode: string): string => {
   }
 };
 
+const MATCHED_SILENCE_MS = 450;
 const COMPLETE_SILENCE_MS = 1100;
 const INCOMPLETE_GRACE_MS = 5500;
 
@@ -502,8 +503,10 @@ export class ChineseSpeechRecognizer {
 
     // If speaker has finished the full sentence (or free chat without target), grade fast;
     // otherwise wait 5.5 seconds so they can breathe/continue reading the second half.
-    const waitMs = !this.targetText || this.isFullMatchSoFar(transcript)
+    const waitMs = !this.targetText
       ? COMPLETE_SILENCE_MS
+      : this.isFullMatchSoFar(transcript)
+      ? MATCHED_SILENCE_MS
       : INCOMPLETE_GRACE_MS;
 
     this.silenceTimer = window.setTimeout(() => {

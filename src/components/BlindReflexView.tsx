@@ -166,11 +166,11 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     onXpEarned(15);
     soundFx.playSuccess();
     confetti({
-      particleCount: 70,
-      spread: 75,
-      startVelocity: 35,
-      origin: { y: 0.55 },
-      zIndex: 100
+      particleCount: 80,
+      spread: 80,
+      startVelocity: 38,
+      origin: { y: 0.58 },
+      zIndex: 9999
     });
   };
 
