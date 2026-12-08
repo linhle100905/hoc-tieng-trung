@@ -1,10 +1,13 @@
 // Web Audio API Synthesized Sound FX (Zero external dependencies, 100% offline)
+import { ensurePlaybackAudioSession } from './speech';
 
 class SoundFXManager {
   private ctx: AudioContext | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
 
   private getContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
+    ensurePlaybackAudioSession();
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
@@ -14,7 +17,20 @@ class SoundFXManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this.compressor) {
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+      this.compressor.knee.setValueAtTime(10, this.ctx.currentTime);
+      this.compressor.ratio.setValueAtTime(4, this.ctx.currentTime);
+      this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+      this.compressor.release.setValueAtTime(0.1, this.ctx.currentTime);
+      this.compressor.connect(this.ctx.destination);
+    }
     return this.ctx;
+  }
+
+  private getDestination(ctx: AudioContext): AudioNode {
+    return this.compressor || ctx.destination;
   }
 
   // Pleasant Duolingo-style bright success chime (C5 -> G5)
@@ -37,12 +53,12 @@ class SoundFXManager {
       osc2.frequency.setValueAtTime(783.99, now + 0.08);
 
       gainNode.gain.setValueAtTime(0, now);
-      gainNode.gain.linearRampToValueAtTime(0.18, now + 0.02);
+      gainNode.gain.linearRampToValueAtTime(0.6, now + 0.02);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
 
       osc1.connect(gainNode);
       osc2.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(this.getDestination(ctx));
 
       osc1.start(now);
       osc1.stop(now + 0.12);
@@ -68,11 +84,11 @@ class SoundFXManager {
       osc.frequency.exponentialRampToValueAtTime(140, now + 0.25);
 
       gainNode.gain.setValueAtTime(0, now);
-      gainNode.gain.linearRampToValueAtTime(0.18, now + 0.02);
+      gainNode.gain.linearRampToValueAtTime(0.55, now + 0.02);
       gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
 
       osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(this.getDestination(ctx));
 
       osc.start(now);
       osc.stop(now + 0.28);
@@ -99,11 +115,11 @@ class SoundFXManager {
         osc.frequency.setValueAtTime(freq, start);
 
         gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(0.2, start + 0.02);
+        gain.gain.linearRampToValueAtTime(0.65, start + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getDestination(ctx));
 
         osc.start(start);
         osc.stop(start + 0.4);

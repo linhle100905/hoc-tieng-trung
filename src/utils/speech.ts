@@ -88,12 +88,108 @@ const PINYIN_TO_HANZI_MAP: Record<string, string> = {
 
 // Cached voices for browsers (iOS / Chrome / Safari)
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let needsMediaRouteReset = false;
+let activeSpeechResolve: (() => void) | null = null;
+let routeUnlockAudio: HTMLAudioElement | null = null;
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  cachedVoices = window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = () => {
-    cachedVoices = window.speechSynthesis.getVoices();
+// Tiny 44-byte silent PCM WAV to nudge iOS Safari hardware mixer back to Media Playback after Mic usage
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+export const ensurePlaybackAudioSession = (forceRouteNudge: boolean = false): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    const nav = navigator as any;
+    if (nav?.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // AudioSession API not supported on this browser; continue safely
+  }
+
+  if ((needsMediaRouteReset || forceRouteNudge) && typeof Audio !== 'undefined') {
+    needsMediaRouteReset = false;
+    try {
+      if (!routeUnlockAudio) {
+        routeUnlockAudio = new Audio(SILENT_WAV_DATA_URI);
+        routeUnlockAudio.setAttribute('playsinline', 'true');
+        routeUnlockAudio.volume = 0.01;
+      }
+      routeUnlockAudio.currentTime = 0;
+      const p = routeUnlockAudio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+    } catch {
+      // Ignore autoplay restriction errors when called outside user gesture
+    }
+  }
+};
+
+const setRecordAudioSession = (): void => {
+  if (typeof window === 'undefined') return;
+  needsMediaRouteReset = true;
+  try {
+    const nav = navigator as any;
+    if (nav?.audioSession) {
+      nav.audioSession.type = 'play-and-record';
+    }
+  } catch {
+    // Ignore on unsupported browsers
+  }
+};
+
+const selectBestChineseVoice = (voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined => {
+  if (!voices || voices.length === 0) return undefined;
+
+  const isMandarinMainland = (v: SpeechSynthesisVoice) =>
+    v.lang === 'zh-CN' || v.lang === 'cmn-Hans-CN' || v.lang === 'zh_CN' || v.lang === 'zh-Hans-CN';
+
+  const scoreVoice = (v: SpeechSynthesisVoice): number => {
+    const name = v.name.toLowerCase();
+    const lang = v.lang.toLowerCase();
+    let score = 0;
+
+    if (isMandarinMainland(v)) score += 100;
+    else if (lang.startsWith('zh') || lang.startsWith('cmn')) score += 50;
+    else if (name.includes('chinese') || name.includes('mandarin')) score += 30;
+    else return -1;
+
+    // Prefer crisp, full-volume standard / enhanced voices
+    if (name.includes('tingting') || name.includes('ting-ting')) score += 40;
+    if (name.includes('xiaoxiao') || name.includes('yunxi') || name.includes('google')) score += 35;
+    if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 25;
+    if (name.includes('meijia') || name.includes('mei-jia')) score += 15;
+    // Slightly deprioritize compact/novelty voices if clearer ones exist
+    if (name.includes('compact')) score -= 10;
+
+    return score;
   };
+
+  let best: SpeechSynthesisVoice | undefined;
+  let bestScore = -1;
+  for (const v of voices) {
+    const s = scoreVoice(v);
+    if (s > bestScore) {
+      bestScore = s;
+      best = v;
+    }
+  }
+  return best;
+};
+
+if (typeof window !== 'undefined') {
+  ensurePlaybackAudioSession(false);
+  const unlockOnFirstGesture = () => ensurePlaybackAudioSession(true);
+  window.addEventListener('pointerdown', unlockOnFirstGesture, { once: true, passive: true });
+  window.addEventListener('touchstart', unlockOnFirstGesture, { once: true, passive: true });
+
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedVoices = window.speechSynthesis.getVoices();
+    };
+  }
 }
 
 export const speakChinese = (text: string, rate: number = 0.85): Promise<void> => {
@@ -104,8 +200,21 @@ export const speakChinese = (text: string, rate: number = 0.85): Promise<void> =
       return;
     }
 
-    // Cancel any ongoing speech
+    // Ensure mobile speaker output uses full-volume Media Playback route & obeys phone volume buttons
+    ensurePlaybackAudioSession();
+
+    // Settle any previous pending promise before cancelling queued speech
+    if (activeSpeechResolve) {
+      const prevResolve = activeSpeechResolve;
+      activeSpeechResolve = null;
+      prevResolve();
+    }
+
+    // Cancel any ongoing speech and unpause if stuck on iOS/Chrome
     window.speechSynthesis.cancel();
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
 
     // 1. If text contains Chinese characters (Hanzi), extract ONLY the Chinese characters
     // This avoids iOS reading brackets, hyphens or Vietnamese text as English/gibberish
@@ -123,20 +232,30 @@ export const speakChinese = (text: string, rate: number = 0.85): Promise<void> =
     const utterance = new SpeechSynthesisUtterance(speechText);
     utterance.lang = 'zh-CN';
     utterance.rate = rate;
+    utterance.volume = 1; // Maximum synthesis output (scaled directly by device media volume)
+    utterance.pitch = 1;
 
-    // Force Chinese Voice on iOS Safari / macOS / Android / Windows
+    // Force clearest Chinese Voice on iOS Safari / macOS / Android / Windows
     const voices = cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices();
-    const zhVoice =
-      voices.find(v => v.lang === 'zh-CN' || v.lang === 'cmn-Hans-CN' || v.lang === 'zh_CN') ||
-      voices.find(v => v.lang.toLowerCase().startsWith('zh')) ||
-      voices.find(v => v.name.toLowerCase().includes('chinese') || v.name.toLowerCase().includes('mandarin'));
+    const zhVoice = selectBestChineseVoice(voices);
 
     if (zhVoice) {
       utterance.voice = zhVoice;
     }
 
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (activeSpeechResolve === finish) {
+        activeSpeechResolve = null;
+      }
+      resolve();
+    };
+
+    activeSpeechResolve = finish;
+    utterance.onend = finish;
+    utterance.onerror = finish;
 
     window.speechSynthesis.speak(utterance);
   });
@@ -254,6 +373,7 @@ export class ChineseSpeechRecognizer {
 
       this.recognition.onerror = (event: any) => {
         this.hasError = true;
+        ensurePlaybackAudioSession();
         const friendlyMsg = formatSpeechError(event.error || 'unknown');
         if (friendlyMsg) {
           this.onError(friendlyMsg);
@@ -261,6 +381,7 @@ export class ChineseSpeechRecognizer {
       };
 
       this.recognition.onend = () => {
+        ensurePlaybackAudioSession();
         // On iOS Safari / some mobile browsers, onend fires with only interim results and never emits isFinal=true
         if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
           this.hasFinalized = true;
@@ -279,12 +400,14 @@ export class ChineseSpeechRecognizer {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
         }
+        setRecordAudioSession();
         this.latestTranscript = '';
         this.hasFinalized = false;
         this.hasError = false;
         this.recognition.start();
       } catch (e) {
         console.warn('Speech recognition already started or error', e);
+        ensurePlaybackAudioSession();
         this.onError('Không thể bật Micro lúc này. Hãy thử lại hoặc bấm "Bỏ qua câu nói".');
         this.onEnd();
       }
@@ -302,5 +425,6 @@ export class ChineseSpeechRecognizer {
         // ignore
       }
     }
+    ensurePlaybackAudioSession();
   }
 }
