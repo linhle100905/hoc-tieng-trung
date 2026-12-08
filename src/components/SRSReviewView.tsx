@@ -17,10 +17,10 @@ import {
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
   evaluateChineseSpeech,
-  SPEECH_SPEEDS,
   SpeechSpeed,
   formatSpeedLabel
 } from '../utils/speech';
+import { SpeedMenuButton } from './SpeedMenuButton';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
@@ -377,8 +377,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                         {currentWord.hanzi}
                       </div>
 
-                      {/* Audio + Mic Test Row */}
-                      <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      {/* Audio + Speed Menu + Mic Test Row */}
+                      <div className="flex items-center justify-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => speakChinese(currentWord.hanzi, speed)}
@@ -386,6 +386,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                         >
                           <Volume2 className="w-4 h-4" /> {t(`Nghe (${formatSpeedLabel(speed)})`, `听发音 (${formatSpeedLabel(speed)})`)}
                         </button>
+
+                        <SpeedMenuButton speed={speed} onChange={setSpeed} size="sm" />
 
                         {speechCheckStatus !== 'pass' && (
                           <button
@@ -402,27 +404,6 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                             <Mic className="w-4 h-4" />
                           </button>
                         )}
-                      </div>
-
-                      {/* Speed Pills Row */}
-                      <div
-                        className="flex flex-wrap items-center justify-center gap-1 max-w-xs"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {SPEECH_SPEEDS.map((sp) => (
-                          <button
-                            key={sp}
-                            type="button"
-                            onClick={() => setSpeed(sp)}
-                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${
-                              speed === sp
-                                ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                                : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
-                            }`}
-                          >
-                            {formatSpeedLabel(sp)}
-                          </button>
-                        ))}
                       </div>
 
                       {/* Live Speech Result or Hint Toggle */}

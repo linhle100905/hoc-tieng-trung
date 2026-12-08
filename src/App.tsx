@@ -45,7 +45,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  CheckCircle,
+  Menu,
+  ChevronDown,
+  Check,
   HelpCircle,
   Search,
   Puzzle,
@@ -99,8 +101,10 @@ export const App: React.FC = () => {
   const [activeInteractiveLesson, setActiveInteractiveLesson] = useState<InteractiveLesson | null>(null);
   const [activeDialogueLevel, setActiveDialogueLevel] = useState<LearningLevel | null>(null);
 
-  // Vocab card index
+  // Vocab card index & floating ☰ menu
   const [wordIndex, setWordIndex] = useState<number>(0);
+  const [showVocabMenu, setShowVocabMenu] = useState(false);
+  const activeVocabItemRef = useRef<HTMLButtonElement | null>(null);
 
   const [masteredWordIds, setMasteredWordIds] = useState<number[]>(() => {
     try {
@@ -142,16 +146,16 @@ export const App: React.FC = () => {
 
   const currentWord: VocabWord = currentVocabList[wordIndex] || currentVocabList[0];
 
-  // Windowed quick word picker (prevents rendering 300+ pills at once)
-  const windowedWords = useMemo(() => {
-    const radius = 10;
-    const start = Math.max(0, wordIndex - radius);
-    const end = Math.min(currentVocabList.length, wordIndex + radius + 1);
-    return currentVocabList.slice(start, end).map((w, offset) => ({
-      word: w,
-      actualIndex: start + offset
-    }));
-  }, [currentVocabList, wordIndex]);
+  // Auto-scroll active vocab word into center when ☰ menu opens
+  useEffect(() => {
+    if (showVocabMenu) {
+      activeVocabItemRef.current?.scrollIntoView({ block: 'center' });
+    }
+  }, [showVocabMenu]);
+
+  useEffect(() => {
+    setShowVocabMenu(false);
+  }, [currentTab, selectedHskLevel, vocabSubMode]);
 
   useEffect(() => {
     localStorage.setItem('unlocked_level', unlockedLevel.toString());
@@ -710,7 +714,7 @@ export const App: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* Flashcard vs Hanzi Writing sub-toggle + Quick word picker */}
+                    {/* Flashcard vs Hanzi Writing sub-toggle + ☰ Word Picker Menu */}
                     <div className="flex items-center gap-1.5">
                       <div className="grid grid-cols-2 gap-1 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80 shrink-0">
                         <button
@@ -735,41 +739,39 @@ export const App: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="flex-1 min-w-0 flex items-center justify-between bg-pink-50/90 p-1 rounded-2xl border border-pink-200/80">
+                      <div className="flex-1 min-w-0 flex items-center gap-1 bg-pink-50/90 p-1 rounded-2xl border border-pink-200/80">
                         <button
                           onClick={handlePrevWord}
-                          className="p-1 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
+                          className="p-1.5 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
                           title={t('Từ trước', '上一个词')}
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
 
-                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1.5">
-                          {windowedWords.map(({ word: w, actualIndex }) => {
-                            const isCurrent = actualIndex === wordIndex;
-                            const isMastered = masteredWordIds.includes(w.id);
-                            return (
-                              <button
-                                key={w.id}
-                                onClick={() => setWordIndex(actualIndex)}
-                                className={`px-2 py-0.5 rounded-xl text-xs font-chinese transition-all whitespace-nowrap flex items-center gap-0.5 ${
-                                  isCurrent
-                                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
-                                    : isMastered
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
-                                    : 'bg-white text-rose-900 border border-pink-100'
-                                }`}
-                              >
-                                {w.hanzi}
-                                {isMastered && <CheckCircle className="w-2.5 h-2.5 text-emerald-500" />}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowVocabMenu((v) => !v)}
+                          className={`flex-1 min-w-0 px-2 py-1 rounded-xl border text-[11.5px] font-extrabold flex items-center justify-between gap-1 transition active:scale-95 ${
+                            showVocabMenu
+                              ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-rose-500 text-white shadow-md'
+                              : 'bg-white hover:bg-pink-100/70 border-pink-200 text-rose-950'
+                          }`}
+                          title={t('Chọn nhanh từ vựng', '快速选择词汇')}
+                        >
+                          <Menu className={`w-3.5 h-3.5 shrink-0 ${showVocabMenu ? 'text-white' : 'text-rose-500'}`} />
+                          <span className="truncate font-chinese">
+                            {wordIndex + 1}/{currentVocabList.length} • {currentWord.hanzi}
+                          </span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                              showVocabMenu ? 'rotate-180 text-white' : 'text-rose-400'
+                            }`}
+                          />
+                        </button>
 
                         <button
                           onClick={handleNextWord}
-                          className="p-1 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
+                          className="p-1.5 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
                           title={t('Từ tiếp theo', '下一个词')}
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -778,8 +780,65 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Fixed-Frame Vocab Card Area (chỉ cuộn bên trong thẻ) */}
-                  <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
+                  {/* Fixed-Frame Vocab Card Area + Floating ☰ Word Menu Overlay */}
+                  <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
+                    {showVocabMenu && (
+                      <>
+                        <div
+                          onClick={() => setShowVocabMenu(false)}
+                          className="absolute inset-0 z-20 rounded-3xl bg-pink-50/80 backdrop-blur-[2px] animate-fade-in"
+                        />
+                        <div className="absolute top-0 left-0 right-0 z-30 max-h-[82%] overflow-y-auto smooth-scroll bg-white border-2 border-pink-300 rounded-2xl p-1.5 space-y-1 shadow-2xl shadow-rose-900/20 animate-fade-in">
+                          {currentVocabList.map((w, idx) => {
+                            const isCurrent = idx === wordIndex;
+                            const isMastered = masteredWordIds.includes(w.id);
+                            return (
+                              <button
+                                key={w.id}
+                                ref={isCurrent ? activeVocabItemRef : undefined}
+                                type="button"
+                                onClick={() => {
+                                  setWordIndex(idx);
+                                  setShowVocabMenu(false);
+                                }}
+                                className={`w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
+                                  isCurrent
+                                    ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold shadow-md'
+                                    : 'bg-pink-50/75 text-rose-950 hover:bg-pink-100 border border-pink-100 font-bold'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`text-[10.5px] font-mono shrink-0 ${
+                                      isCurrent ? 'text-white/90' : 'text-rose-500'
+                                    }`}
+                                  >
+                                    {idx + 1}.
+                                  </span>
+                                  <span className="font-chinese text-sm shrink-0">{w.hanzi}</span>
+                                  <span
+                                    className={`text-[11px] truncate ${
+                                      isCurrent ? 'text-white/90 font-semibold' : 'text-amber-700 font-medium'
+                                    }`}
+                                  >
+                                    {w.pinyin} • {w.meaning}
+                                  </span>
+                                </div>
+                                <span className="shrink-0 flex items-center gap-1">
+                                  {isMastered && (
+                                    <Check
+                                      className={`w-3.5 h-3.5 ${
+                                        isCurrent ? 'text-white' : 'text-emerald-600'
+                                      }`}
+                                    />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
                     <p className="shrink-0 text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-0.5 w-fit mx-auto mb-1.5 shadow-sm whitespace-nowrap">
                       {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
                       {t(

@@ -9,10 +9,9 @@ import {
   speakChinese,
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
-  SpeechSpeed,
-  getNextSpeechSpeed,
-  formatSpeedLabel
+  SpeechSpeed
 } from '../utils/speech';
+import { SpeedMenuButton } from './SpeedMenuButton';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateScenarioLabel, translatePartnerName } from '../utils/i18n';
 import {
@@ -237,13 +236,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
             >
               {hideHints ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>
-            <button
-              onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
-              className="px-2 py-1.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-700"
-              title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
-            >
-              {formatSpeedLabel(speed)}
-            </button>
+            <SpeedMenuButton speed={speed} onChange={setSpeed} size="xs" />
             <button
               onClick={() => switchScenario(activeScenario)}
               className="p-2 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100"

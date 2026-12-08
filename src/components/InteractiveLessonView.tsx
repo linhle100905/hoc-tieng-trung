@@ -24,10 +24,10 @@ import {
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
   evaluateChineseSpeech,
-  SPEECH_SPEEDS,
   SpeechSpeed,
   formatSpeedLabel
 } from '../utils/speech';
+import { SpeedMenuButton } from './SpeedMenuButton';
 import {
   verifyPinyinAnswer,
   applyToneToLastSyllable,
@@ -850,7 +850,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       </button>
 
                       {(revealSpeakAnswer || checkStatus !== 'idle') && (
-                        <div className="w-full space-y-1.5 pt-1">
+                        <div className="w-full flex items-center justify-center gap-2 flex-wrap pt-1">
                           <button
                             type="button"
                             onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
@@ -858,22 +858,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                           >
                             <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${formatSpeedLabel(speakRate)})`, `听音 (${formatSpeedLabel(speakRate)})`)}
                           </button>
-                          <div className="grid grid-cols-9 gap-1 w-full">
-                            {SPEECH_SPEEDS.map((sp) => (
-                              <button
-                                key={sp}
-                                type="button"
-                                onClick={() => setSpeakRate(sp)}
-                                className={`py-1 rounded-lg border text-[10px] font-bold transition text-center ${
-                                  speakRate === sp
-                                    ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                                    : 'bg-pink-50 border-pink-200 text-rose-600'
-                                }`}
-                              >
-                                {formatSpeedLabel(sp)}
-                              </button>
-                            ))}
-                          </div>
+                          <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
                         </div>
                       )}
                     </div>
@@ -892,75 +877,45 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
                     <p className="text-base font-semibold text-rose-800">“{currentExercise.targetVietnamese}”</p>
 
-                    {/* Controls: Audio Speed (0.3x - 1.5x) + Toggle Pinyin */}
-                    <div className="space-y-2 pt-1.5">
-                      <div className="flex items-center justify-center gap-2 flex-wrap">
+                    {/* Controls: Audio + Speed Menu + Toggle Pinyin */}
+                    <div className="flex items-center justify-center gap-2 flex-wrap pt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                      >
+                        <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${formatSpeedLabel(speakRate)})`, `听范读 (${formatSpeedLabel(speakRate)})`)}
+                      </button>
+
+                      <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
+
+                      {currentExercise.speakMode === 'shadow' && (
                         <button
                           type="button"
-                          onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                          onClick={() => setHideSpeakPinyin((v) => !v)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
                         >
-                          <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${formatSpeedLabel(speakRate)})`, `听范读 (${formatSpeedLabel(speakRate)})`)}
+                          {hideSpeakPinyin ? (
+                            <>
+                              <Eye className="w-3.5 h-3.5" /> {t('Hiện Pinyin', '显示拼音')}
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" /> {t('Ẩn Pinyin', '隐藏拼音')}
+                            </>
+                          )}
                         </button>
-
-                        {currentExercise.speakMode === 'shadow' && (
-                          <button
-                            type="button"
-                            onClick={() => setHideSpeakPinyin((v) => !v)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
-                          >
-                            {hideSpeakPinyin ? (
-                              <>
-                                <Eye className="w-3.5 h-3.5" /> {t('Hiện Pinyin', '显示拼音')}
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="w-3.5 h-3.5" /> {t('Ẩn Pinyin', '隐藏拼音')}
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-9 gap-1 w-full">
-                        {SPEECH_SPEEDS.map((sp) => (
-                          <button
-                            key={sp}
-                            type="button"
-                            onClick={() => setSpeakRate(sp)}
-                            className={`py-1 rounded-lg border text-[10px] font-bold transition active:scale-95 text-center ${
-                              speakRate === sp
-                                ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                                : 'bg-pink-50 hover:bg-pink-100 border-pink-200 text-rose-700'
-                            }`}
-                          >
-                            {formatSpeedLabel(sp)}
-                          </button>
-                        ))}
-                      </div>
+                      )}
                     </div>
                   </>
                 )}
               </div>
             )}
 
-            {/* Speed toggle bar (0.3x - 1.5x) for QA Reflex mode too */}
+            {/* Speed Menu for QA Reflex mode */}
             {currentExercise.speakMode === 'qaReflex' && (
-              <div className="grid grid-cols-9 gap-1 w-full">
-                {SPEECH_SPEEDS.map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => setSpeakRate(sp)}
-                    className={`py-1 rounded-lg border text-[10px] font-bold transition text-center ${
-                      speakRate === sp
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                        : 'bg-white/82 border-pink-200/90 text-rose-600'
-                    }`}
-                  >
-                    {formatSpeedLabel(sp)}
-                  </button>
-                ))}
+              <div className="flex justify-center">
+                <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="sm" />
               </div>
             )}
 

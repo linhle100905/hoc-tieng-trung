@@ -5,10 +5,10 @@ import {
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
   evaluateChineseSpeech,
-  SPEECH_SPEEDS,
   SpeechSpeed,
   formatSpeedLabel
 } from '../utils/speech';
+import { SpeedMenuButton } from './SpeedMenuButton';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { PinyinChartView } from './PinyinChartView';
@@ -388,33 +388,19 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             ))}
           </div>
 
-          <button
-            onClick={() => {
-              setShuffleSeed((s) => s + 1);
-              setItemIndex(0);
-            }}
-            className="p-1.5 rounded-xl bg-white/90 border border-pink-200/80 text-rose-700 hover:text-rose-950 shrink-0"
-            title={t('Trộn câu mới', '换一批题目')}
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Speed Pills: 0.3x -> 1.5x */}
-        <div className="grid grid-cols-9 gap-1">
-          {SPEECH_SPEEDS.map((sp) => (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <SpeedMenuButton speed={speed} onChange={setSpeed} size="xs" />
             <button
-              key={sp}
-              onClick={() => setSpeed(sp)}
-              className={`py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border transition text-center ${
-                speed === sp
-                  ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                  : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
-              }`}
+              onClick={() => {
+                setShuffleSeed((s) => s + 1);
+                setItemIndex(0);
+              }}
+              className="p-1.5 rounded-xl bg-white/90 border border-pink-200/80 text-rose-700 hover:text-rose-950 shrink-0"
+              title={t('Trộn câu mới', '换一批题目')}
             >
-              {formatSpeedLabel(sp)}
+              <RefreshCw className="w-3.5 h-3.5" />
             </button>
-          ))}
+          </div>
         </div>
       </div>
 

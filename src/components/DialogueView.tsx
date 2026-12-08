@@ -19,10 +19,9 @@ import {
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
   evaluateChineseSpeech,
-  SpeechSpeed,
-  getNextSpeechSpeed,
-  formatSpeedLabel
+  SpeechSpeed
 } from '../utils/speech';
+import { SpeedMenuButton } from './SpeedMenuButton';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
@@ -225,14 +224,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
-            className="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold whitespace-nowrap"
-            title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
-          >
-            {formatSpeedLabel(speed)}
-          </button>
+          <SpeedMenuButton speed={speed} onChange={setSpeed} size="xs" />
 
           <button
             type="button"
