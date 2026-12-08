@@ -349,6 +349,11 @@ export const App: React.FC = () => {
     handleNextWord();
   };
 
+  const handleNeedReview = (id: number) => {
+    setMasteredWordIds((prev) => prev.filter((item) => item !== id));
+    handleNextWord();
+  };
+
   const handleInteractiveComplete = (xpEarned: number) => {
     awardXp(xpEarned);
     if (!activeInteractiveLesson) return;
@@ -787,7 +792,7 @@ export const App: React.FC = () => {
                         <Flashcard
                           word={currentWord}
                           onMastered={handleMastered}
-                          onNeedReview={handleNextWord}
+                          onNeedReview={handleNeedReview}
                         />
                       ) : (
                         <HanziWriterCard
