@@ -223,12 +223,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
               disabled={isChecked}
               className={`w-full p-3.5 rounded-2xl border text-left text-sm transition-all duration-150 flex items-center justify-between active:scale-[0.98] ${btnClass}`}
             >
-              <div>
-                <span className="font-semibold block">{option.meaning}</span>
-                <span className="text-xs text-rose-500">
-                  {t('Hán Việt:', '汉越音：')} {option.hanViet}
-                </span>
-              </div>
+              <span className="font-semibold block">{option.meaning}</span>
 
               {!isChecked && isSelected && (
                 <span className="w-5 h-5 rounded-full bg-rose-400 text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -260,7 +255,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           ) : (
             <span>
               {t('Chưa đúng rồi! Đáp án đúng là:', '答错了！正确答案是：')}{' '}
-              <strong>{currentWord.meaning}</strong> ({currentWord.hanViet})
+              <strong>{currentWord.meaning}</strong>
             </span>
           )}
         </div>
