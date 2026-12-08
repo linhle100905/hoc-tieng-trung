@@ -615,51 +615,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               })}
             </div>
 
-            <div className="pt-3 mt-2 border-t border-pink-200/80 shrink-0 space-y-2">
-              {(() => {
-                const completedChCount = getCompletedChapters(selectedPreview.levelNumber).length;
-                const canOpenReview =
-                  freeExplore || completedChCount >= 4 || selectedPreview.levelNumber < unlockedLevel;
-                const isRevDone = completedLevelReviews.includes(selectedPreview.levelNumber);
-
-                return (
-                  <button
-                    onClick={() => {
-                      if (!canOpenReview) return;
-                      const lvl = selectedPreview;
-                      setSelectedPreview(null);
-                      onStartLevelReview(lvl);
-                    }}
-                    disabled={!canOpenReview}
-                    className={`w-full py-2.5 rounded-2xl text-xs font-extrabold border flex items-center justify-center gap-2 transition active:scale-95 ${
-                      canOpenReview
-                        ? isRevDone
-                          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-300'
-                          : 'bg-gradient-to-r from-amber-400 to-rose-400 text-white border-transparent shadow-md shadow-rose-300/40'
-                        : 'bg-pink-50/70 text-rose-400 border-pink-200/70 cursor-not-allowed'
-                    }`}
-                  >
-                    <Target className="w-4 h-4 shrink-0" />
-                    <span>
-                      {isRevDone
-                        ? t(
-                            `✓ Ôn lại Tổng hợp Ải ${selectedPreview.levelNumber} (48 câu)`,
-                            `✓ 重温第 ${selectedPreview.levelNumber} 关总复习 (48题)`
-                          )
-                        : canOpenReview
-                        ? t(
-                            `Ôn tập Tổng hợp Ải ${selectedPreview.levelNumber} (48 câu • +100 XP)`,
-                            `第 ${selectedPreview.levelNumber} 关综合总复习 (48题 • +100 XP)`
-                          )
-                        : t(
-                            `Xong 4/4 chương để mở Ôn tập Tổng hợp (48 câu)`,
-                            `完成 4/4 章即可解锁综合总复习 (48题)`
-                          )}
-                    </span>
-                  </button>
-                );
-              })()}
-
+            <div className="pt-3 mt-2 border-t border-pink-200/80 shrink-0">
               <button
                 onClick={() => {
                   const lvl = selectedPreview;
