@@ -15,6 +15,7 @@ import {
 import { speakChinese } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
+import { CLOUD_SYNC_EVENT } from '../utils/firebase';
 import { QuizView } from './QuizView';
 import confetti from 'canvas-confetti';
 import {
@@ -72,6 +73,14 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   const currentWord = queue[0];
 
   useEffect(() => {
+    const onCloudSync = () => {
+      setStore(loadSrsStore());
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, onCloudSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, onCloudSync);
+  }, []);
+
+  useEffect(() => {
     if (inSession && currentWord) {
       speakChinese(currentWord.hanzi, 0.9);
     }
@@ -114,6 +123,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     const nextStore: SrsStore = { ...store, [currentWord.id]: updatedCard };
     setStore(nextStore);
     saveSrsStore(nextStore);
+    window.dispatchEvent(new CustomEvent('tiengtrung-local-change'));
 
     const newToday = incrementReviewedTodayCount();
     setReviewedToday(newToday);

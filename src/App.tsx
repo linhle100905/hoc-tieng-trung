@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { HSK1_VOCAB, VocabWord } from './data/hsk1';
 import { HSK2_VOCAB } from './data/hsk2';
 import { HSK3_VOCAB } from './data/hsk3';
@@ -14,7 +14,17 @@ import { VocabDictionaryModal } from './components/VocabDictionaryModal';
 import { GrammarBuilderView } from './components/GrammarBuilderView';
 import { SRSReviewView } from './components/SRSReviewView';
 import { BlindReflexView } from './components/BlindReflexView';
+import { AuthModal } from './components/AuthModal';
 import { getStreakDays, touchDailyStreak } from './utils/srs';
+import {
+  auth,
+  User,
+  onAuthStateChanged,
+  subscribeToCloudProgress,
+  saveProgressToCloud,
+  writeLocalProgressSnapshot,
+  extractUsername
+} from './utils/firebase';
 import {
   Map,
   BookOpen,
@@ -28,7 +38,9 @@ import {
   Search,
   Puzzle,
   Headphones,
-  Brain
+  Brain,
+  User as UserIcon,
+  Cloud
 } from 'lucide-react';
 
 type TabType = 'roadmap' | 'grammar' | 'reflex' | 'vocab' | 'srs';
@@ -84,6 +96,15 @@ export const App: React.FC = () => {
   const [showPwaTip, setShowPwaTip] = useState(false);
   const [showDictionary, setShowDictionary] = useState(false);
 
+  // Firebase Auth & Real-Time Cloud Sync state
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState<string>('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncError, setSyncError] = useState('');
+  const isApplyingCloudRef = useRef(false);
+  const syncTimerRef = useRef<number | null>(null);
+
   // Active HSK vocab list
   const currentVocabList: VocabWord[] =
     selectedHskLevel === 'HSK 2'
@@ -120,6 +141,99 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('user_xp', totalXp.toString());
   }, [totalXp]);
+
+  // Listen to Firebase Auth state & subscribe to real-time Firestore progress
+  useEffect(() => {
+    let unsubCloud: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setUserDisplayName(user ? user.displayName || extractUsername(user) : '');
+
+      if (unsubCloud) {
+        unsubCloud();
+        unsubCloud = null;
+      }
+
+      if (user) {
+        setSyncStatus('syncing');
+        setSyncError('');
+        unsubCloud = subscribeToCloudProgress(
+          user,
+          (cloud) => {
+            isApplyingCloudRef.current = true;
+            writeLocalProgressSnapshot(cloud);
+            setUnlockedLevel(cloud.unlockedLevel || 1);
+            setCompletedChaptersByLevel(cloud.completedChaptersByLevel || {});
+            setMasteredWordIds(cloud.masteredWordIds || []);
+            setTotalXp(cloud.totalXp || 0);
+            setStreakDays(cloud.streakDays || 1);
+            if (cloud.displayName) setUserDisplayName(cloud.displayName);
+            setSyncStatus('synced');
+            setSyncError('');
+            setTimeout(() => {
+              isApplyingCloudRef.current = false;
+            }, 200);
+          },
+          (err) => {
+            setSyncStatus('error');
+            setSyncError(
+              err.message.includes('permission')
+                ? 'Chưa cấp quyền Firestore Rules trong Firebase Console.'
+                : 'Không kết nối được kho lưu Cloud.'
+            );
+          }
+        );
+      } else {
+        setSyncStatus('idle');
+        if (!sessionStorage.getItem('dismissed_auth_modal')) {
+          setShowAuthModal(true);
+        }
+      }
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubCloud) unsubCloud();
+    };
+  }, []);
+
+  // Auto-push local changes to Firestore (debounced) when logged in
+  const scheduleCloudPush = () => {
+    if (!currentUser || isApplyingCloudRef.current) return;
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(async () => {
+      try {
+        setSyncStatus('syncing');
+        await saveProgressToCloud(currentUser);
+        setSyncStatus('synced');
+        setSyncError('');
+      } catch (err: any) {
+        setSyncStatus('error');
+        setSyncError(
+          err?.message?.includes('permission')
+            ? 'Chưa bật quyền Firestore Rules trong Firebase Console.'
+            : 'Chưa đồng bộ được, sẽ tự thử lại khi có mạng.'
+        );
+      }
+    }, 550);
+  };
+
+  useEffect(() => {
+    scheduleCloudPush();
+  }, [unlockedLevel, completedChaptersByLevel, masteredWordIds, totalXp, streakDays, currentUser]);
+
+  useEffect(() => {
+    const onLocalSubChange = () => scheduleCloudPush();
+    window.addEventListener('tiengtrung-local-change', onLocalSubChange);
+    return () => window.removeEventListener('tiengtrung-local-change', onLocalSubChange);
+  }, [currentUser]);
+
+  const totalCompletedChaptersCount = useMemo(
+    () =>
+      Object.values(completedChaptersByLevel).reduce((sum, arr) => sum + (arr?.length || 0), 0),
+    [completedChaptersByLevel]
+  );
 
   const awardXp = (points: number) => {
     setTotalXp((prev) => prev + points);
@@ -210,7 +324,7 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Stats badges: Real Streak, XP, Help */}
+              {/* Stats badges: Streak, XP, Account & Help */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <div
                   className="flex items-center gap-1 bg-rose-50 border border-pink-200 px-2 py-1 rounded-xl text-rose-600 text-xs font-bold"
@@ -224,6 +338,28 @@ export const App: React.FC = () => {
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{totalXp}</span>
                 </div>
+
+                <button
+                  onClick={() => setShowAuthModal(true)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                    currentUser
+                      ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white border-pink-300 shadow-sm'
+                      : 'bg-white text-rose-600 border-pink-300 hover:bg-pink-50'
+                  }`}
+                  title={currentUser ? `Tài khoản: ${userDisplayName}` : 'Đăng nhập / Tạo tài khoản'}
+                >
+                  {currentUser ? (
+                    <>
+                      <Cloud className="w-3.5 h-3.5 shrink-0" />
+                      <span className="max-w-[56px] truncate">{userDisplayName || 'Tôi'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>Đăng nhập</span>
+                    </>
+                  )}
+                </button>
 
                 <button
                   onClick={() => setShowPwaTip(!showPwaTip)}
@@ -547,6 +683,33 @@ export const App: React.FC = () => {
           masteredIds={masteredWordIds}
           currentHskLevel={selectedHskLevel}
           onSelectWord={(newIdx) => setWordIndex(newIdx)}
+        />
+
+        {/* Account Login / Register / Cloud Sync Modal */}
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={() => {
+            sessionStorage.setItem('dismissed_auth_modal', '1');
+            setShowAuthModal(false);
+          }}
+          user={currentUser}
+          syncStatus={syncStatus}
+          syncError={syncError}
+          stats={{
+            unlockedLevel,
+            completedChaptersCount: totalCompletedChaptersCount,
+            totalXp,
+            streakDays,
+            masteredCount: masteredWordIds.length
+          }}
+          onForceSync={async () => {
+            if (!currentUser) return;
+            setSyncStatus('syncing');
+            await saveProgressToCloud(currentUser);
+            setSyncStatus('synced');
+            setSyncError('');
+          }}
+          onProfileUpdated={(newName) => setUserDisplayName(newName)}
         />
       </div>
     </div>

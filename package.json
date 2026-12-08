@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
+    "firebase": "^13.4.0",
     "hanzi-writer": "^3.7.3",
     "lucide-react": "^1.77.0",
     "react": "^19.3.1",

@@ -3,6 +3,7 @@ import { GRAMMAR_LESSONS, GrammarLesson, GrammarBlock } from '../data/grammarLes
 import { speakChinese } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
+import { CLOUD_SYNC_EVENT } from '../utils/firebase';
 import confetti from 'canvas-confetti';
 import {
   Volume2,
@@ -54,7 +55,21 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
 
   useEffect(() => {
     localStorage.setItem('completed_grammar_ids', JSON.stringify(completedIds));
+    window.dispatchEvent(new CustomEvent('tiengtrung-local-change'));
   }, [completedIds]);
+
+  useEffect(() => {
+    const onCloudSync = () => {
+      try {
+        const saved = localStorage.getItem('completed_grammar_ids');
+        if (saved) setCompletedIds(JSON.parse(saved));
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, onCloudSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, onCloudSync);
+  }, []);
 
   const filteredLessons = useMemo(() => {
     if (levelFilter === 'ALL') return GRAMMAR_LESSONS;
