@@ -212,7 +212,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       },
       () => {
         setIsListening(false);
-      }
+      },
+      currentItem.targetHanzi
     );
 
     recognizerRef.current = rec;
@@ -508,6 +509,11 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 <div className="px-3 py-2 rounded-xl bg-pink-50/85 border border-pink-200/80 text-center">
                   <span className="text-[11.5px] text-rose-600 block">{t('Máy nghe được bạn nói:', '识别到你说：')}</span>
                   <span className="text-base font-bold font-chinese text-rose-950">{spokenText}</span>
+                  {isListening && (
+                    <span className="text-[10.5px] text-amber-600 font-semibold block mt-0.5">
+                      {t('Hãy đọc tiếp cho hết câu (tự kiểm tra sau ~5.5s)', '请继续读完完整句子（约5.5秒后自动评分）')}
+                    </span>
+                  )}
                 </div>
               )}
 

@@ -119,7 +119,8 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       },
       () => {
         setIsListeningMic(false);
-      }
+      },
+      currentTurn?.hanzi
     );
 
     recognizerRef.current = recognizer;

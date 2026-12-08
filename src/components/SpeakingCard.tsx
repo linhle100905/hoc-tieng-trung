@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Mic, MicOff, Volume2, Sparkles, AlertCircle } from 'lucide-react';
-import { speakChinese, ChineseSpeechRecognizer, isSpeechRecognitionSupported } from '../utils/speech';
+import {
+  speakChinese,
+  ChineseSpeechRecognizer,
+  isSpeechRecognitionSupported,
+  evaluateChineseSpeech
+} from '../utils/speech';
 import confetti from 'canvas-confetti';
 import { VocabWord } from '../data/hsk1';
 
@@ -51,17 +56,15 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
       },
       () => {
         setIsListening(false);
-      }
+      },
+      word.hanzi
     );
 
     recognizer.start();
   };
 
   const evaluateSpeech = (recognized: string) => {
-    const cleanRecognized = recognized.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
-    const cleanTarget = word.hanzi.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？]/g, '').trim();
-
-    if (cleanRecognized.includes(cleanTarget) || cleanTarget.includes(cleanRecognized)) {
+    if (evaluateChineseSpeech(recognized, word.hanzi)) {
       setStatus('success');
       confetti({
         particleCount: 60,

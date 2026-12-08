@@ -208,7 +208,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
       },
       () => {
         setIsListeningMic(false);
-      }
+      },
+      currentExercise.targetHanzi
     );
 
     recognizerRef.current = recognizer;
@@ -985,6 +986,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               <div className="p-2.5 rounded-xl bg-white/82 border border-pink-200/80 text-xs w-full">
                 {t('Máy nghe:', '识别结果：')}{' '}
                 <strong className="text-rose-950 font-chinese font-bold">"{spokenResult}"</strong>
+                {isListeningMic && (
+                  <span className="block text-[10.5px] text-amber-600 font-semibold mt-0.5">
+                    {t('Hãy đọc nốt cho hết câu (chờ ~5.5s trước khi kiểm tra)', '请继续读完完整句子（约5.5秒后自动检查）')}
+                  </span>
+                )}
               </div>
             )}
 
