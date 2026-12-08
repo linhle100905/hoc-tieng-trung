@@ -67,7 +67,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenResult, setSpokenResult] = useState('');
-  const [speakRate, setSpeakRate] = useState<0.8 | 1.0>(1.0);
+  const [speakRate, setSpeakRate] = useState<0.4 | 0.5 | 0.6 | 0.7>(0.7);
   const [hideSpeakPinyin, setHideSpeakPinyin] = useState(false);
   const [revealSpeakAnswer, setRevealSpeakAnswer] = useState(false);
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
@@ -120,7 +120,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setRevealSpeakAnswer(false);
 
     if (currentExercise.audioText && currentExercise.speakMode !== 'hanziRead') {
-      speakChinese(currentExercise.audioText, currentExercise.type === 'speak' ? speakRate : 0.85);
+      speakChinese(currentExercise.audioText, currentExercise.type === 'speak' ? speakRate : 0.7);
     }
 
     if (currentExercise.type === 'scramble' && currentExercise.scrambleWords) {
@@ -847,13 +847,31 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       </button>
 
                       {(revealSpeakAnswer || checkStatus !== 'idle') && (
-                        <button
-                          type="button"
-                          onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
-                        >
-                          <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe kiểm tra (${speakRate}x)`, `听音核对 (${speakRate}x)`)}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                          >
+                            <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${speakRate}x)`, `听音 (${speakRate}x)`)}
+                          </button>
+                          <div className="flex items-center gap-1">
+                            {([0.4, 0.5, 0.6, 0.7] as const).map((sp) => (
+                              <button
+                                key={sp}
+                                type="button"
+                                onClick={() => setSpeakRate(sp)}
+                                className={`px-2 py-1 rounded-full border text-[11px] font-bold transition ${
+                                  speakRate === sp
+                                    ? 'bg-amber-500/20 border-amber-400 text-amber-800'
+                                    : 'bg-pink-50 border-pink-200 text-rose-600'
+                                }`}
+                              >
+                                {sp}x
+                              </button>
+                            ))}
+                          </div>
+                        </>
                       )}
                     </div>
                   </>
@@ -871,30 +889,38 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
                     <p className="text-base font-semibold text-rose-800">“{currentExercise.targetVietnamese}”</p>
 
-                    {/* Controls: Audio Speed (0.8x / 1.0x) + Toggle Pinyin */}
-                    <div className="flex items-center justify-center gap-2 flex-wrap pt-1.5">
+                    {/* Controls: Audio Speed (0.4x - 0.7x) + Toggle Pinyin */}
+                    <div className="flex items-center justify-center gap-1.5 flex-wrap pt-1.5">
                       <button
                         type="button"
                         onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
                       >
-                        <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe mẫu (${speakRate}x)`, `听范读 (${speakRate}x)`)}
+                        <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${speakRate}x)`, `听范读 (${speakRate}x)`)}
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
-                        className="px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
-                        title="Đổi tốc độ nghe chậm / chuẩn"
-                      >
-                        {speakRate === 1.0 ? '🐢 Đọc chậm 0.8x' : '⚡ Tốc độ chuẩn 1.0x'}
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {([0.4, 0.5, 0.6, 0.7] as const).map((sp) => (
+                          <button
+                            key={sp}
+                            type="button"
+                            onClick={() => setSpeakRate(sp)}
+                            className={`px-2 py-1.5 rounded-full border text-[11px] font-bold transition active:scale-95 ${
+                              speakRate === sp
+                                ? 'bg-amber-500/20 border-amber-400 text-amber-800'
+                                : 'bg-pink-50 hover:bg-pink-100 border-pink-200 text-rose-700'
+                            }`}
+                          >
+                            {sp}x
+                          </button>
+                        ))}
+                      </div>
 
                       {currentExercise.speakMode === 'shadow' && (
                         <button
                           type="button"
                           onClick={() => setHideSpeakPinyin((v) => !v)}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
                         >
                           {hideSpeakPinyin ? (
                             <>
@@ -913,22 +939,31 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </div>
             )}
 
-            {/* Speed toggle bar for QA Reflex mode too */}
+            {/* Speed toggle bar (0.4x - 0.7x) for QA Reflex mode too */}
             {currentExercise.speakMode === 'qaReflex' && (
-              <div className="flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
-                  className="px-2.5 py-1 rounded-full bg-white/82 border border-pink-200/90 text-xs font-bold text-amber-700"
-                >
-                  Tốc độ nghe: {speakRate === 1.0 ? 'Chuẩn 1.0x (chạm đổi 0.8x)' : 'Chậm 0.8x (chạm đổi 1.0x)'}
-                </button>
+              <div className="flex items-center justify-center gap-1.5">
+                {([0.4, 0.5, 0.6, 0.7] as const).map((sp) => (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => setSpeakRate(sp)}
+                    className={`px-2.5 py-1 rounded-full border text-xs font-bold transition ${
+                      speakRate === sp
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-800'
+                        : 'bg-white/82 border-pink-200/90 text-rose-600'
+                    }`}
+                  >
+                    {sp}x
+                  </button>
+                ))}
               </div>
             )}
 
             <div className="pt-2 flex flex-col items-center">
               <button
                 onClick={handleStartMic}
+                aria-label={t('Micro thu âm', '麦克风录音')}
+                title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl shadow-pink-400/40 border-4 border-white/90 active:scale-95 ${
                   isListeningMic
                     ? 'bg-rose-500 text-white animate-pulse ring-4 ring-rose-400/50'
@@ -937,11 +972,6 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               >
                 <Mic className="w-8 h-8" />
               </button>
-              <span className="text-xs font-bold text-rose-800 mt-2.5 bg-white/88 backdrop-blur-md border border-pink-200 px-3.5 py-1 rounded-full shadow-sm">
-                {isListeningMic
-                  ? t('Đang lắng nghe... (Chạm lại để dừng & chấm)', '正在聆听...（再按停止并评分）')
-                  : t('Bấm micro và đọc to', '按麦克风大声朗读')}
-              </span>
             </div>
 
             {spokenResult && (
@@ -964,10 +994,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   recognizerRef.current?.stop();
                   goToNextStep();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/85 hover:bg-white/85 text-rose-800 hover:text-rose-950 text-xs font-medium border border-pink-200/90 transition active:scale-95"
+                className="inline-flex items-center justify-center px-5 py-2 rounded-xl bg-white/88 hover:bg-pink-50 text-rose-800 text-xs font-bold border border-pink-200/90 transition active:scale-95"
               >
-                <SkipForward className="w-3.5 h-3.5" />
-                {t('Không tiện nói lúc này (Bỏ qua để qua bài)', '现在不便开口（跳过此题）')}
+                {t('Tiếp theo', '下一题')}
               </button>
             )}
           </div>
@@ -1207,7 +1236,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               onClick={goToNextStep}
               className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95 shrink-0"
             >
-              {t('Tiếp tục →', '继续 →')}
+              {t('Tiếp theo', '下一题')}
             </button>
           </div>
         )}

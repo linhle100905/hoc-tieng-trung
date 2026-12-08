@@ -47,6 +47,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   const [hidePinyin, setHidePinyin] = useState<boolean>(() => {
     return localStorage.getItem('hide_pinyin_mode') === '1';
   });
+  const [speed, setSpeed] = useState<0.4 | 0.5 | 0.6 | 0.7>(0.7);
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
   const toggleHidePinyin = () => {
@@ -71,7 +72,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   }, [activeTurnIndex]);
 
   const handlePlaySentence = async (text: string) => {
-    await speakChinese(text, 0.9);
+    await speakChinese(text, speed);
   };
 
   // Play full dialogue from top to bottom
@@ -79,7 +80,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     setIsPlayingFull(true);
     for (let i = 0; i < turns.length; i++) {
       setActiveTurnIndex(i);
-      await speakChinese(turns[i].hanzi, 0.9);
+      await speakChinese(turns[i].hanzi, speed);
       await new Promise((r) => setTimeout(r, 600));
     }
     setIsPlayingFull(false);
@@ -219,7 +220,18 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           </h3>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              setSpeed((s) => (s === 0.4 ? 0.5 : s === 0.5 ? 0.6 : s === 0.6 ? 0.7 : 0.4))
+            }
+            className="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold whitespace-nowrap"
+            title={t('Đổi tốc độ đọc (0.4x – 0.7x)', '切换语速 (0.4x – 0.7x)')}
+          >
+            {speed}x
+          </button>
+
           <button
             type="button"
             onClick={toggleHidePinyin}
@@ -330,19 +342,18 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               "{currentTurn.hanzi}" {!hidePinyin && `(${currentTurn.pinyin})`}
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 onClick={handleStartSpeakingTurn}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs whitespace-nowrap shadow-lg transition active:scale-95 ${
+                aria-label={t('Micro thu âm', '麦克风录音')}
+                title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
+                className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition active:scale-95 ${
                   isListeningMic
                     ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >
-                <Mic className="w-4 h-4 shrink-0" />
-                {isListeningMic
-                  ? t('Đang nghe... (Chạm dừng)', '聆听中...（点击停止）')
-                  : t('Bấm Micro và đọc', '按麦克风朗读')}
+                <Mic className="w-5 h-5" />
               </button>
 
               <button
@@ -350,9 +361,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   recognizerRef.current?.stop();
                   handleSkipOrNext();
                 }}
-                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 text-xs font-bold text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
               >
-                {t('Bỏ qua →', '跳过 →')}
+                {t('Tiếp theo', '下一句')}
               </button>
             </div>
 
@@ -384,9 +395,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
             <button
               onClick={handleSkipOrNext}
-              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-semibold flex items-center gap-1"
+              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-bold"
             >
-              {t('Tiếp tục →', '继续 →')}
+              {t('Tiếp theo', '下一句')}
             </button>
           </div>
         )}

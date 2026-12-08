@@ -55,7 +55,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [hideHints, setHideHints] = useState(false);
-  const [speed, setSpeed] = useState<0.85 | 1.0>(1.0);
+  const [speed, setSpeed] = useState<0.4 | 0.5 | 0.6 | 0.7>(0.7);
   const [isListening, setIsListening] = useState(false);
   const [micError, setMicError] = useState('');
 
@@ -136,7 +136,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
 
     setMessages((prev) => [...prev, aiMsg]);
     setIsSending(false);
-    speakChinese(reply.replyHanzi, speed === 0.85 ? 0.85 : 1.0);
+    speakChinese(reply.replyHanzi, speed);
   };
 
   const handleToggleMic = () => {
@@ -217,11 +217,13 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
               {hideHints ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>
             <button
-              onClick={() => setSpeed((s) => (s === 0.85 ? 1.0 : 0.85))}
+              onClick={() =>
+                setSpeed((s) => (s === 0.4 ? 0.5 : s === 0.5 ? 0.6 : s === 0.6 ? 0.7 : 0.4))
+              }
               className="px-2 py-1.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-700"
-              title="Đổi tốc độ đọc"
+              title={t('Đổi tốc độ đọc (0.4x – 0.7x)', '切换语速 (0.4x – 0.7x)')}
             >
-              {speed === 0.85 ? '0.85x' : '1.0x'}
+              {speed}x
             </button>
             <button
               onClick={() => switchScenario(activeScenario)}
@@ -288,7 +290,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
                   </p>
                   {isAi && (
                     <button
-                      onClick={() => speakChinese(msg.hanzi, speed === 0.85 ? 0.85 : 1.0)}
+                      onClick={() => speakChinese(msg.hanzi, speed)}
                       className="p-1.5 rounded-full bg-pink-50 text-rose-500 hover:bg-pink-100 shrink-0"
                       title="Nghe lại"
                     >

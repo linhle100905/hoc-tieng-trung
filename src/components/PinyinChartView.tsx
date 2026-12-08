@@ -243,7 +243,7 @@ export const PinyinChartView: React.FC = () => {
                   onClick={handleNextQuestion}
                   className="w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-xs shadow-lg transition active:scale-95"
                 >
-                  {t('Câu tiếp theo ➜', '下一题 ➜')}
+                  {t('Tiếp theo', '下一题')}
                 </button>
               </div>
             )}

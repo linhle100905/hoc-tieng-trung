@@ -140,12 +140,6 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
             <Mic className="w-9 h-9" />
           )}
         </button>
-
-        <p className="text-xs text-slate-300 mt-3 font-medium">
-          {isListening
-            ? 'Đang lắng nghe bạn nói tiếng Trung...'
-            : 'Bấm micro và đọc to chữ trên'}
-        </p>
       </div>
 
       {/* Recognition Results */}
