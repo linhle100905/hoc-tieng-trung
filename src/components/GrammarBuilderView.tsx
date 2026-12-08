@@ -17,7 +17,10 @@ import {
   Keyboard,
   Puzzle,
   Lightbulb,
-  BookOpen
+  BookOpen,
+  Menu,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 
 interface GrammarBuilderViewProps {
@@ -37,6 +40,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   const { t } = useLanguage();
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'HSK 1' | 'HSK 2' | 'HSK 3'>('ALL');
   const [activeLesson, setActiveLesson] = useState<GrammarLesson | null>(null);
+  const [showLessonMenu, setShowLessonMenu] = useState(false);
   const [completedIds, setCompletedIds] = useState<number[]>(() => {
     try {
       const saved = localStorage.getItem('completed_grammar_ids');
@@ -93,6 +97,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
 
   const startLesson = (lesson: GrammarLesson) => {
     setActiveLesson(lesson);
+    setShowLessonMenu(false);
     setExIndex(0);
     setSelectedBlocks([]);
     setTypedHanzi('');
@@ -167,15 +172,65 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
         {/* Pinned Top bar */}
         <div className="shrink-0 flex items-center justify-between gap-2 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-2.5 py-2 shadow-sm">
           <button
-            onClick={() => setActiveLesson(null)}
+            onClick={() => {
+              setActiveLesson(null);
+              setShowLessonMenu(false);
+            }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" /> {t('Danh sách', '返回列表')}
           </button>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/35 whitespace-nowrap">
-            {t(`Bài ${activeLesson.id}/20`, `第 ${activeLesson.id}/20 课`)} • {activeLesson.level}
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowLessonMenu((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/35 whitespace-nowrap active:scale-95 transition"
+            title={t('Chọn nhanh bài ngữ pháp', '快速切换语法课')}
+          >
+            <Menu className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {t(`Bài ${activeLesson.id}/20`, `第 ${activeLesson.id}/20 课`)} • {activeLesson.level}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                showLessonMenu ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
         </div>
+
+        {/* Dropdown List of 20 Grammar Lessons (xổ xuống ngay phía dưới khi bấm ☰) */}
+        {showLessonMenu && (
+          <div className="shrink-0 max-h-[220px] overflow-y-auto smooth-scroll bg-white/95 backdrop-blur-md border border-pink-200 rounded-2xl p-1.5 space-y-1 shadow-lg animate-fade-in">
+            {GRAMMAR_LESSONS.map((g) => {
+              const isSelected = g.id === activeLesson.id;
+              const isDone = completedIds.includes(g.id);
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => startLesson(g)}
+                  className={`w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
+                      : 'bg-pink-50/70 text-rose-950 hover:bg-pink-100/80 font-semibold'
+                  }`}
+                >
+                  <span className="truncate">
+                    {t(`Bài ${g.id}`, `第${g.id}课`)}: {g.title}
+                  </span>
+                  <span
+                    className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                      isSelected ? 'text-white/95' : isDone ? 'text-emerald-600' : 'text-rose-500'
+                    }`}
+                  >
+                    {g.level}
+                    {isDone && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Single Fixed-Frame White Card (khung trắng đứng yên, chỉ trượt nội dung bên trong) */}
         <div className="flex-1 min-h-0 flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl shadow-xl overflow-hidden">

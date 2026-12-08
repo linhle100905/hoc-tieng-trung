@@ -26,7 +26,10 @@ import {
   X,
   CheckCircle2,
   Lightbulb,
-  AlertCircle
+  AlertCircle,
+  Menu,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 
 interface AiChatViewProps {
@@ -59,6 +62,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
   const [isSending, setIsSending] = useState(false);
   const [hideHints, setHideHints] = useState(false);
   const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
+  const [showScenarioMenu, setShowScenarioMenu] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [micError, setMicError] = useState('');
 
@@ -97,6 +101,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
     ]);
     setInputText('');
     setMicError('');
+    setShowScenarioMenu(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -202,14 +207,27 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
       {/* Pinned Top Scenario & Controls Card */}
       <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-md shadow-pink-200/35 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xl shrink-0">{activeScenario.partnerAvatar}</span>
-            <div className="min-w-0">
-              <h3 className="text-sm font-extrabold text-rose-950 truncate">
-                {t('AI Chat', 'AI对话')} • {translatePartnerName(activeScenario.id, activeScenario.partnerName, lang)}
-              </h3>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowScenarioMenu((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-extrabold transition active:scale-95 min-w-0 ${
+              showScenarioMenu
+                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                : 'bg-pink-50/90 hover:bg-pink-100 border-pink-200 text-rose-950'
+            }`}
+            title={t('Chọn chủ đề trò chuyện', '选择对话场景')}
+          >
+            <Menu className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+            <span className="text-base shrink-0">{activeScenario.partnerAvatar}</span>
+            <span className="truncate">
+              {translateScenarioLabel(activeScenario.id, activeScenario.label, lang)}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 shrink-0 text-rose-400 transition-transform ${
+                showScenarioMenu ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
 
           <div className="flex items-center gap-1 shrink-0">
             <button
@@ -222,7 +240,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
             <button
               onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
               className="px-2 py-1.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-700"
-              title={t('Đổi tốc độ đọc (0.3x – 1.0x)', '切换语速 (0.3x – 1.0x)')}
+              title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
             >
               {formatSpeedLabel(speed)}
             </button>
@@ -247,25 +265,34 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
           </div>
         </div>
 
-        {/* 6 Roleplay Scenario Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          {CHAT_SCENARIOS.map((sc) => {
-            const active = sc.id === activeScenario.id;
-            return (
-              <button
-                key={sc.id}
-                onClick={() => switchScenario(sc)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition active:scale-95 ${
-                  active
-                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white border-pink-300 shadow-sm'
-                    : 'bg-pink-50/90 text-rose-700 border-pink-200 hover:bg-pink-100'
-                }`}
-              >
-                {sc.icon} {translateScenarioLabel(sc.id, sc.label, lang)}
-              </button>
-            );
-          })}
-        </div>
+        {/* Dropdown Scenario List (xổ xuống ngay phía dưới khi bấm ☰) */}
+        {showScenarioMenu && (
+          <div className="max-h-[200px] overflow-y-auto smooth-scroll bg-pink-50/95 border border-pink-200 rounded-2xl p-1.5 space-y-1 shadow-inner animate-fade-in">
+            {CHAT_SCENARIOS.map((sc) => {
+              const active = sc.id === activeScenario.id;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => switchScenario(sc)}
+                  className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition ${
+                    active
+                      ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                      : 'bg-white/90 text-rose-900 hover:bg-pink-100/70'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <span>{sc.icon}</span>
+                    <span className="truncate">
+                      {translateScenarioLabel(sc.id, sc.label, lang)} ({translatePartnerName(sc.id, sc.partnerName, lang)})
+                    </span>
+                  </span>
+                  {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Scrollable Chat Messages Container (cao thoáng như WeChat thật, không có gợi ý đáp án) */}

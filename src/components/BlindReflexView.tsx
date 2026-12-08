@@ -28,7 +28,10 @@ import {
   ArrowRight,
   Music,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Menu,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 
 interface BlindReflexViewProps {
@@ -57,6 +60,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [subTab, setSubTab] = useState<ReflexSubTab>('reflex');
   const [drillMode, setDrillMode] = useState<DrillMode>('shadowing');
   const [monthScope, setMonthScope] = useState<MonthScope>('all');
+  const [selectedLevel, setSelectedLevel] = useState<'all' | number>('all');
+  const [showLevelMenu, setShowLevelMenu] = useState(false);
   const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
 
   const [itemIndex, setItemIndex] = useState(0);
@@ -73,13 +78,20 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
 
-  const drillItems = useMemo<DrillItem[]>(() => {
-    const banks = ALL_TOPIC_BANKS.filter((b) => {
+  const scopedBanks = useMemo(() => {
+    return ALL_TOPIC_BANKS.filter((b) => {
       if (monthScope === 1) return b.levelNumber >= 1 && b.levelNumber <= 8;
       if (monthScope === 2) return b.levelNumber >= 9 && b.levelNumber <= 16;
       if (monthScope === 3) return b.levelNumber >= 17 && b.levelNumber <= 24;
       return true;
     });
+  }, [monthScope]);
+
+  const drillItems = useMemo<DrillItem[]>(() => {
+    const banks =
+      selectedLevel === 'all'
+        ? scopedBanks
+        : scopedBanks.filter((b) => b.levelNumber === selectedLevel);
 
     const list: DrillItem[] = [];
     if (drillMode === 'qa') {
@@ -122,7 +134,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       .map((item, idx) => ({ item, rank: ((idx * 41 + shuffleSeed * 19) % 997) }))
       .sort((a, b) => a.rank - b.rank)
       .map((x) => x.item);
-  }, [drillMode, monthScope, shuffleSeed]);
+  }, [drillMode, scopedBanks, selectedLevel, shuffleSeed]);
 
   const currentItem = drillItems[itemIndex % Math.max(1, drillItems.length)];
 
@@ -332,6 +344,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 onClick={() => {
                   setDrillMode(m.id);
                   setItemIndex(0);
+                  setShowLevelMenu(false);
                 }}
                 className={`py-1.5 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center justify-center gap-1 transition ${
                   drillMode === m.id
@@ -360,6 +373,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 key={String(sc.id)}
                 onClick={() => {
                   setMonthScope(sc.id);
+                  setSelectedLevel('all');
+                  setShowLevelMenu(false);
                   setItemIndex(0);
                 }}
                 className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap border transition ${
@@ -407,15 +422,91 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
       {currentItem && (
         <div className="h-full min-h-0 flex flex-col bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl overflow-hidden animate-fade-in">
-          {/* Pinned Top Card Header */}
+          {/* Pinned Top Card Header with ☰ Level Selector */}
           <div className="shrink-0 flex items-center justify-between gap-2 text-xs pb-2">
-            <span className="font-bold text-rose-800 truncate min-w-0">
-              {t(`Ải ${currentItem.levelNumber}`, `第${currentItem.levelNumber}关`)}: {currentItem.topicTitle}
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowLevelMenu((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold transition active:scale-95 min-w-0 max-w-[65%] ${
+                showLevelMenu || selectedLevel !== 'all'
+                  ? 'bg-rose-50 border-rose-300 text-rose-700'
+                  : 'bg-pink-50/90 hover:bg-pink-100 border-pink-200 text-rose-800'
+              }`}
+              title={t('Chọn Ải luyện tập', '选择练习关卡')}
+            >
+              <Menu className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+              <span className="truncate">
+                {t(`Ải ${currentItem.levelNumber}`, `第${currentItem.levelNumber}关`)}: {currentItem.topicTitle}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 shrink-0 text-rose-400 transition-transform ${
+                  showLevelMenu ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
             <span className="text-[11px] font-extrabold text-amber-600 whitespace-nowrap shrink-0">
               🔥 {t(`Combo ${combo} • ${completedCount} câu`, `连对 ${combo} • ${completedCount} 句`)}
             </span>
           </div>
+
+          {/* Dropdown List of Levels (hiện ngay phía dưới khi bấm Menu 3 gạch) */}
+          {showLevelMenu && (
+            <div className="shrink-0 max-h-[210px] overflow-y-auto smooth-scroll bg-pink-50/95 border border-pink-200 rounded-2xl p-1.5 mb-2 space-y-1 shadow-inner animate-fade-in">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLevel('all');
+                  setItemIndex(0);
+                  setShowLevelMenu(false);
+                }}
+                className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between transition ${
+                  selectedLevel === 'all'
+                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                    : 'bg-white/90 text-rose-900 hover:bg-pink-100/70'
+                }`}
+              >
+                <span>
+                  {monthScope === 'all'
+                    ? t('Tất cả 24 Ải (trộn ngẫu nhiên)', '全部 24 关（随机混练）')
+                    : t(`Tất cả Ải Tháng ${monthScope} (trộn ngẫu nhiên)`, `第 ${monthScope} 月全部关卡（随机）`)}
+                </span>
+                {selectedLevel === 'all' && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+
+              {scopedBanks.map((bank) => {
+                const isSelected = selectedLevel === bank.levelNumber;
+                const count = drillMode === 'qa' ? bank.qas.length : bank.sentences.length;
+                return (
+                  <button
+                    key={bank.levelNumber}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLevel(bank.levelNumber);
+                      setItemIndex(0);
+                      setShowLevelMenu(false);
+                    }}
+                    className={`w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
+                        : 'bg-white/90 text-rose-900 hover:bg-pink-100/70 font-semibold'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {t(`Ải ${bank.levelNumber}`, `第${bank.levelNumber}关`)}: {bank.topicTitle}
+                    </span>
+                    <span
+                      className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                        isSelected ? 'text-white/95' : 'text-rose-500'
+                      }`}
+                    >
+                      {count} {t('câu', '题')}
+                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Scrollable Middle Area (Loa, nút xem chữ, nội dung mở ra, kết quả) */}
           <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col pr-0.5">
