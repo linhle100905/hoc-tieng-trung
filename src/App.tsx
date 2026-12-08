@@ -187,11 +187,11 @@ export const App: React.FC = () => {
   const isFullScreenLesson = activeInteractiveLesson !== null || activeDialogueLevel !== null;
 
   return (
-    <div className="h-[100dvh] h-screen w-full app-outer-bg flex justify-center overflow-hidden">
-      <div className="h-full w-full app-photo-bg text-slate-100 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
-        {/* TOP HEADER (Soft Blush Pink Glass) */}
+    <div className="fixed inset-0 w-full h-full app-outer-bg flex justify-center overflow-hidden">
+      <div className="h-full w-full bg-pink-50 text-slate-100 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
+        {/* TOP HEADER (Soft Blush Pink Glass — tách riêng khỏi ảnh nền) */}
         {!isFullScreenLesson && (
-          <header className="shrink-0 px-4 safe-area-header pb-3 bg-white/82 backdrop-blur-md z-30 border-b border-pink-200/80 shadow-sm">
+          <header className="shrink-0 px-4 safe-area-header pb-2.5 bg-pink-50/95 backdrop-blur-md z-30 border-b border-pink-200/90 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               {/* Logo & Brand */}
               <div className="flex items-center gap-2 min-w-0">
@@ -200,8 +200,8 @@ export const App: React.FC = () => {
                 </div>
                 <div className="truncate">
                   <div className="flex items-center gap-1.5">
-                    <h1 className="text-sm font-extrabold tracking-tight text-rose-950 truncate">
-                      Tiếng Trung 90 Ngày
+                    <h1 className="text-sm font-extrabold tracking-tight text-rose-950 whitespace-nowrap">
+                      Tiếng Trung
                     </h1>
                     <span className="text-[10px] bg-pink-100 text-rose-600 px-1.5 py-0.5 rounded-full font-mono font-bold border border-pink-200 shrink-0">
                       Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
@@ -360,12 +360,25 @@ export const App: React.FC = () => {
           </header>
         )}
 
-        {/* MAIN SCROLLABLE CONTENT */}
-        <main
-          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${
-            isFullScreenLesson ? 'safe-area-header safe-area-bottom bg-slate-950/92 backdrop-blur-md' : ''
-          }`}
-        >
+        {/* MAIN CONTENT REGION: ảnh nền chỉ nằm trọn trong vùng giữa (không tính Header & Menu dưới) và được đẩy lên cao */}
+        <div className="relative flex-1 min-h-0 overflow-hidden">
+          {!isFullScreenLesson && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden bg-pink-50">
+              <img
+                src="/bg-hinh.jpg"
+                alt=""
+                className="w-full h-[120%] object-cover object-center -translate-y-[14%]"
+              />
+              {/* Lớp phủ hồng phấn nhạt dịu mắt, giữ rõ ảnh nền */}
+              <div className="absolute inset-0 bg-gradient-to-b from-pink-100/55 via-pink-50/42 to-rose-100/62" />
+            </div>
+          )}
+
+          <main
+            className={`relative z-10 h-full overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${
+              isFullScreenLesson ? 'safe-area-header safe-area-bottom bg-slate-950/94 backdrop-blur-md' : ''
+            }`}
+          >
           {activeInteractiveLesson ? (
             (() => {
               const lvlNum = activeInteractiveLesson.levelNumber;
@@ -453,69 +466,70 @@ export const App: React.FC = () => {
             </div>
           )}
         </main>
+        </div>
 
-        {/* BOTTOM NAVIGATION BAR (Soft Blush Pink Glass) */}
+        {/* BOTTOM NAVIGATION BAR (Cố định gọn phía trên thanh Home iPhone, không bị cắt chữ) */}
         {!isFullScreenLesson && (
-          <nav className="shrink-0 bg-white/88 backdrop-blur-md border-t border-pink-200/80 px-2 pt-2 pb-[max(28px,env(safe-area-inset-bottom,28px))] z-30 shadow-lg shadow-pink-200/40">
+          <nav className="shrink-0 bg-pink-50/96 backdrop-blur-md border-t border-pink-200/90 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] z-30 shadow-lg shadow-pink-200/40">
             <div className="grid grid-cols-5 gap-1 items-center">
               <button
                 onClick={() => setCurrentTab('roadmap')}
-                className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'roadmap'
-                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    ? 'text-rose-600 font-bold bg-pink-200/70'
                     : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
-                <Map className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px] leading-tight font-semibold">Lộ trình</span>
+                <Map className="w-5 h-5 mb-0.5 shrink-0" />
+                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Lộ trình</span>
               </button>
 
               <button
                 onClick={() => setCurrentTab('grammar')}
-                className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'grammar'
-                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    ? 'text-rose-600 font-bold bg-pink-200/70'
                     : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
-                <Puzzle className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px] leading-tight font-semibold">Ngữ pháp</span>
+                <Puzzle className="w-5 h-5 mb-0.5 shrink-0" />
+                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Ngữ pháp</span>
               </button>
 
               <button
                 onClick={() => setCurrentTab('reflex')}
-                className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'reflex'
-                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    ? 'text-rose-600 font-bold bg-pink-200/70'
                     : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
-                <Headphones className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px] leading-tight font-semibold">Phản xạ</span>
+                <Headphones className="w-5 h-5 mb-0.5 shrink-0" />
+                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Phản xạ</span>
               </button>
 
               <button
                 onClick={() => setCurrentTab('vocab')}
-                className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'vocab'
-                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    ? 'text-rose-600 font-bold bg-pink-200/70'
                     : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
-                <BookOpen className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px] leading-tight font-semibold">Từ vựng</span>
+                <BookOpen className="w-5 h-5 mb-0.5 shrink-0" />
+                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Từ vựng</span>
               </button>
 
               <button
                 onClick={() => setCurrentTab('srs')}
-                className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'srs'
-                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    ? 'text-rose-600 font-bold bg-pink-200/70'
                     : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
-                <Brain className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px] leading-tight font-semibold">Ôn SRS</span>
+                <Brain className="w-5 h-5 mb-0.5 shrink-0" />
+                <span className="text-[10px] leading-tight font-semibold whitespace-nowrap">Ôn SRS</span>
               </button>
             </div>
           </nav>

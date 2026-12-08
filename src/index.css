@@ -2,8 +2,10 @@
 
 @layer base {
   html, body, #root {
+    position: fixed;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    height: 100dvh;
     overflow: hidden;
     margin: 0;
     padding: 0;
@@ -14,23 +16,9 @@
   }
 }
 
-/* Soft pastel sakura-pink background blended delicately over hinh.jpg */
-.app-photo-bg {
-  background-image:
-    linear-gradient(180deg, rgba(255, 241, 246, 0.86) 0%, rgba(252, 231, 243, 0.78) 48%, rgba(255, 240, 245, 0.88) 100%),
-    url('/bg-hinh.jpg');
-  background-size: cover;
-  background-position: center 35%;
-  background-repeat: no-repeat;
-}
-
+/* Soft pastel sakura-pink outer backdrop */
 .app-outer-bg {
-  background-image:
-    linear-gradient(160deg, rgba(253, 242, 248, 0.92) 0%, rgba(252, 231, 243, 0.88) 50%, rgba(255, 228, 236, 0.94) 100%),
-    url('/bg-hinh.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background: linear-gradient(160deg, #fdf2f8 0%, #fce7f3 50%, #ffe4ec 100%);
 }
 
 @keyframes fadeIn {
@@ -58,11 +46,11 @@
 
 /* iOS Safe Area Insets for Notch / Dynamic Island & Home Bar */
 .safe-area-header {
-  padding-top: max(44px, env(safe-area-inset-top, 44px));
+  padding-top: max(12px, env(safe-area-inset-top, 12px));
 }
 
 .safe-area-bottom {
-  padding-bottom: max(34px, env(safe-area-inset-bottom, 34px));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
 }
 
 /* Smooth touch scrolling */
