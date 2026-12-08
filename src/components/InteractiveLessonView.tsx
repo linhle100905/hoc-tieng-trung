@@ -32,6 +32,7 @@ import {
 } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateDifficultyLabel } from '../utils/i18n';
+import { getWordPos, getPosLabel, getPosTip } from '../utils/posTagger';
 import confetti from 'canvas-confetti';
 
 interface InteractiveLessonViewProps {
@@ -292,6 +293,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   if (!currentExercise) return null;
 
+  const exercisePos = getWordPos(currentExercise.targetHanzi);
+
   const canCheck =
     currentExercise.type === 'intro' ||
     (currentExercise.type === 'choice' && selectedChoiceId !== null) ||
@@ -443,13 +446,33 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </button>
             </div>
 
-            <div className="inline-block bg-amber-500/10 border border-amber-500/30 px-3.5 py-1 rounded-full text-xs text-amber-700 font-semibold mb-3">
-              {t('Hán Việt:', '汉越音：')} {currentExercise.hanViet}
+            <div className="flex items-center justify-center gap-1.5 flex-wrap mb-3">
+              {exercisePos && (
+                <span
+                  className={`inline-block border px-3 py-1 rounded-full text-xs font-extrabold whitespace-nowrap ${exercisePos.badgeClass}`}
+                >
+                  {getPosLabel(exercisePos, lang)}
+                </span>
+              )}
+              {currentExercise.hanViet && (
+                <span className="inline-block bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full text-xs text-amber-700 font-semibold">
+                  {t('Hán Việt:', '汉越音：')} {currentExercise.hanViet}
+                </span>
+              )}
             </div>
 
-            <p className="text-base font-semibold text-emerald-600 mb-4">
+            <p className="text-base font-semibold text-emerald-600 mb-3">
               {t('Nghĩa:', '释义：')} {currentExercise.targetVietnamese}
             </p>
+
+            {exercisePos && (
+              <div className="bg-pink-50/90 p-2.5 rounded-2xl border border-pink-200/90 text-left text-xs text-rose-800 mb-2.5 leading-snug">
+                <span className="font-bold text-rose-700">
+                  📌 {getPosLabel(exercisePos, lang)}:
+                </span>{' '}
+                {getPosTip(exercisePos, lang)}
+              </div>
+            )}
 
             {currentExercise.tips && (
               <div className="bg-white/85 p-3 rounded-2xl border border-pink-200/90 text-left text-xs text-rose-800 flex items-start gap-2">
@@ -476,7 +499,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
             {currentExercise.targetHanzi && (
               <div className="text-center mb-3">
-                <div className="inline-block bg-white/88 backdrop-blur-md border border-pink-200 rounded-2xl px-6 py-3 shadow-md shadow-pink-200/40">
+                <div className="inline-flex flex-col items-center bg-white/88 backdrop-blur-md border border-pink-200 rounded-2xl px-6 py-3 shadow-md shadow-pink-200/40">
                   <span
                     className={`font-chinese font-bold text-rose-950 ${
                       currentExercise.targetHanzi.length > 6
@@ -488,6 +511,13 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   >
                     {currentExercise.targetHanzi}
                   </span>
+                  {exercisePos && (
+                    <span
+                      className={`mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
+                    >
+                      {getPosLabel(exercisePos, lang)}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -703,6 +733,15 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             ) : (
               /* Standard Word / Sentence / Shadowing Speaking Card (Glass White Card) */
               <div className="w-full bg-white/86 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 space-y-2.5">
+                {exercisePos && (
+                  <div>
+                    <span
+                      className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
+                    >
+                      {getPosLabel(exercisePos, lang)}
+                    </span>
+                  </div>
+                )}
                 <h1
                   className={`font-chinese font-bold text-rose-950 px-2 ${
                     (currentExercise.targetHanzi?.length || 0) > 8
@@ -832,6 +871,15 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <div className="flex flex-col items-center text-center space-y-3.5 w-full max-w-sm mx-auto">
             {/* Hanzi Display Card on Top */}
             <div className="w-full bg-white/82 border border-pink-200/90 rounded-3xl p-5 shadow-xl">
+              {exercisePos && (
+                <div className="mb-1.5">
+                  <span
+                    className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
+                  >
+                    {getPosLabel(exercisePos, lang)}
+                  </span>
+                </div>
+              )}
               <h1
                 className={`font-chinese font-bold text-rose-950 tracking-wider mb-2 ${
                   (currentExercise.targetHanzi?.length || 0) > 8
@@ -952,9 +1000,18 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <div className="flex flex-col items-center text-center space-y-4 w-full max-w-sm mx-auto">
             {/* Vietnamese Meaning Prompt Card (Hides Hanzi until checked) */}
             <div className="w-full bg-white/82 border border-pink-200/90 rounded-3xl p-5 shadow-xl space-y-3">
-              <span className="inline-block text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-500/10 border border-amber-500/20 px-3 py-0.5 rounded-full">
-                Nghĩa tiếng Việt
-              </span>
+              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                <span className="inline-block text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-500/10 border border-amber-500/20 px-3 py-0.5 rounded-full">
+                  {t('Nghĩa tiếng Việt', '越南语释义')}
+                </span>
+                {exercisePos && (
+                  <span
+                    className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
+                  >
+                    {getPosLabel(exercisePos, lang)}
+                  </span>
+                )}
+              </div>
               <h2 className="text-xl font-bold text-rose-950 leading-snug px-1">
                 "{currentExercise.targetVietnamese}"
               </h2>

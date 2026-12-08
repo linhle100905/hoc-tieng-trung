@@ -17,6 +17,7 @@ import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
 import { useLanguage } from '../utils/i18n';
+import { getWordPos, getPosLabel } from '../utils/posTagger';
 import { QuizView } from './QuizView';
 import confetti from 'canvas-confetti';
 import {
@@ -49,7 +50,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   hsk3,
   onXpEarned
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [activeSubTab, setActiveSubTab] = useState<ReviewTab>('srs');
   const [scope, setScope] = useState<SrsScope>('ALL');
   const [cardMode, setCardMode] = useState<SrsCardMode>('flashcard');
@@ -348,6 +349,14 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               )}
 
               <div className="text-center bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3 space-y-1">
+                {(() => {
+                  const pos = getWordPos(currentWord.hanzi, currentWord.category);
+                  return pos ? (
+                    <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
+                      {getPosLabel(pos, lang)}
+                    </span>
+                  ) : null;
+                })()}
                 <p className="text-2xl font-bold font-chinese text-amber-700">
                   {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
                 </p>

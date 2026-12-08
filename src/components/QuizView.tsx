@@ -4,6 +4,7 @@ import { Volume2, CheckCircle2, XCircle, RotateCcw, Trophy, Sparkles, ArrowRight
 import { speakChinese } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
+import { getWordPos, getPosLabel } from '../utils/posTagger';
 import confetti from 'canvas-confetti';
 
 interface QuizViewProps {
@@ -38,7 +39,7 @@ function buildQuizSession(vocabList: VocabWord[], count = 10): QuizQuestion[] {
 }
 
 export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => buildQuizSession(vocabList, 10));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
@@ -181,6 +182,14 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         <p className="text-base text-rose-500 font-mono font-semibold mt-1">
           {currentWord.pinyin}
         </p>
+        {(() => {
+          const pos = getWordPos(currentWord.hanzi, currentWord.category);
+          return pos ? (
+            <span className={`inline-block mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
+              {getPosLabel(pos, lang)}
+            </span>
+          ) : null;
+        })()}
       </div>
 
       {/* Options List */}

@@ -4,6 +4,7 @@ import { Play, RotateCcw, PenTool, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
+import { getWordPos, getPosLabel } from '../utils/posTagger';
 
 interface HanziWriterProps {
   character: string;
@@ -18,7 +19,8 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   hanViet,
   meaning
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const pos = getWordPos(character);
   const containerRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<any>(null);
   const [mode, setMode] = useState<'view' | 'quiz'>('view');
@@ -118,8 +120,13 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
     <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
       {/* Header Info */}
       <div className="text-center mb-3">
-        <div className="flex items-center justify-center gap-2 flex-wrap">
+        <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
+          {pos && (
+            <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${pos.badgeClass}`}>
+              {getPosLabel(pos, lang)}
+            </span>
+          )}
           <span className="text-[11px] bg-pink-100 text-rose-700 font-semibold px-2.5 py-0.5 rounded-full border border-pink-200 whitespace-nowrap">
             {t('Hán Việt:', '汉越音：')} {hanViet}
           </span>

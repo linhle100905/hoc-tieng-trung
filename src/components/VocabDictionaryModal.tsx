@@ -3,6 +3,7 @@ import { VocabWord } from '../data/hsk1';
 import { Search, X, Volume2, CheckCircle, BookOpen } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { useLanguage } from '../utils/i18n';
+import { getWordPos, getPosLabel } from '../utils/posTagger';
 
 interface VocabDictionaryModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
   currentHskLevel,
   onSelectWord
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'unmastered' | 'mastered'>('all');
 
@@ -134,6 +135,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
             filteredWords.map((word) => {
               const originalIndex = vocabList.findIndex((w) => w.id === word.id);
               const isMastered = masteredIds.includes(word.id);
+              const pos = getWordPos(word.hanzi, word.category);
 
               return (
                 <div
@@ -144,20 +146,25 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                   }}
                   className="bg-pink-50/85 hover:bg-white/85 border border-pink-200/80 rounded-2xl p-3 flex items-center justify-between cursor-pointer transition active:scale-[0.99]"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl font-chinese font-bold text-rose-950 min-w-[48px]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-2xl font-chinese font-bold text-rose-950 min-w-[48px] shrink-0">
                       {word.hanzi}
                     </span>
-                    <div>
-                      <div className="flex items-center gap-1.5">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-mono font-bold text-amber-700">
                           {word.pinyin}
                         </span>
-                        <span className="text-[11.5px] bg-white/85 text-rose-600 px-1.5 py-0.2 rounded-md">
+                        {pos && (
+                          <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${pos.badgeClass}`}>
+                            {getPosLabel(pos, lang)}
+                          </span>
+                        )}
+                        <span className="text-[11px] bg-white/85 text-rose-600 px-1.5 py-0.5 rounded-md whitespace-nowrap">
                           HV: {word.hanViet}
                         </span>
                         {isMastered && (
-                          <span className="flex items-center gap-0.5 text-[11.5px] text-emerald-600 bg-emerald-50/90 px-1.5 py-0.2 rounded-md border border-emerald-800/40">
+                          <span className="flex items-center gap-0.5 text-[11px] text-emerald-600 bg-emerald-50/90 px-1.5 py-0.5 rounded-md border border-emerald-800/40 whitespace-nowrap">
                             <CheckCircle className="w-2.5 h-2.5" /> {t('Đã thuộc', '已掌握')}
                           </span>
                         )}

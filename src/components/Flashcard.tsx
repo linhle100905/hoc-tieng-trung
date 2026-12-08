@@ -3,6 +3,7 @@ import { Volume2, Rotate3D, Check, X, Sparkles, BookOpen, Lightbulb } from 'luci
 import { VocabWord } from '../data/hsk1';
 import { speakChinese } from '../utils/speech';
 import { useLanguage } from '../utils/i18n';
+import { getWordPos, getPosLabel, getPosTip } from '../utils/posTagger';
 
 interface FlashcardProps {
   word: VocabWord;
@@ -11,7 +12,8 @@ interface FlashcardProps {
 }
 
 export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedReview }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const pos = getWordPos(word.hanzi, word.category);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
 
@@ -38,15 +40,25 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
       >
         {/* Top Badges */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-normal bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-1 rounded-full truncate max-w-[78%] whitespace-nowrap">
-            {word.level} • {word.category}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <span className="text-[11px] font-bold uppercase tracking-normal bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-0.5 rounded-full truncate whitespace-nowrap">
+              {word.level} • {word.category}
+            </span>
+            {pos && (
+              <span
+                className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${pos.badgeClass}`}
+                title={getPosTip(pos, lang)}
+              >
+                {getPosLabel(pos, lang)}
+              </span>
+            )}
+          </div>
 
           <button
             onClick={(e) => handleAudio(e, word.hanzi)}
             disabled={isPlayingAudio}
             className="p-2.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-500 border border-pink-200 transition active:scale-95 shrink-0"
-            title="Nghe phát âm"
+            title={t('Nghe phát âm', '听发音')}
           >
             <Volume2 className={`w-5 h-5 ${isPlayingAudio ? 'animate-bounce text-rose-600' : ''}`} />
           </button>
@@ -78,12 +90,24 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
           </div>
         ) : (
           /* BACK SIDE */
-          <div className="flex flex-col justify-center my-2 text-left space-y-3.5">
+          <div className="flex flex-col justify-center my-2 text-left space-y-3">
             <div>
-              <span className="text-xs text-rose-400 uppercase font-semibold">
-                {t('Nghĩa tiếng Việt', '越南语释义')}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-rose-400 uppercase font-semibold">
+                  {t('Nghĩa tiếng Việt', '越南语释义')}
+                </span>
+                {pos && (
+                  <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${pos.badgeClass}`}>
+                    {getPosLabel(pos, lang)}
+                  </span>
+                )}
+              </div>
               <h3 className="text-2xl font-bold text-rose-600 mt-0.5">{word.meaning}</h3>
+              {pos && (
+                <p className="text-[11px] text-rose-700/85 mt-1 leading-snug">
+                  📌 {getPosTip(pos, lang)}
+                </p>
+              )}
             </div>
 
             {word.radical && (
