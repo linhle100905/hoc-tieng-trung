@@ -206,9 +206,6 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           <h3 className="text-[13px] font-bold text-rose-950 flex items-center gap-1 justify-center truncate">
             <span>{level.icon}</span> {t(`Ải ${level.levelNumber}`, `第${level.levelNumber}关`)}: {level.title}
           </h3>
-          <p className="text-[11px] text-rose-600 whitespace-nowrap">
-            {t('Đóng vai giao tiếp thực tế', '角色扮演实战对话')}
-          </p>
         </div>
 
         <button

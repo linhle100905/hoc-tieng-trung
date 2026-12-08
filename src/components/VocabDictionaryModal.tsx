@@ -56,9 +56,6 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
               <h3 className="text-base font-bold text-rose-950">
                 {t('Từ điển', '词典')} {currentHskLevel}
               </h3>
-              <p className="text-xs text-rose-600">
-                {t('Tra cứu nhanh toàn bộ kho từ vựng', '快速检索全部词汇')}
-              </p>
             </div>
           </div>
           <button

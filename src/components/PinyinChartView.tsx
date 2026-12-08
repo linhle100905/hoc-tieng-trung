@@ -80,9 +80,6 @@ export const PinyinChartView: React.FC = () => {
         <h2 className="text-base font-bold text-rose-950 flex items-center justify-center gap-1.5">
           <Music className="w-4 h-4 text-rose-600" /> {t('Bảng Ngữ Âm Pinyin', '汉语拼音表')}
         </h2>
-        <p className="text-[11px] text-rose-600 mt-0.5">
-          {t('Chạm vào bất kỳ âm nào để nghe người bản xứ đọc mẫu', '点击任意拼音听标准发音')}
-        </p>
       </div>
 
       {/* Pinned Mode Tabs: 4 Tabs */}
@@ -141,9 +138,8 @@ export const PinyinChartView: React.FC = () => {
           <div className="space-y-4">
             {PINYIN_INITIALS.map((group, gIdx) => (
               <div key={gIdx} className="bg-white/82 border border-pink-200/80 rounded-2xl p-3.5">
-                <div className="mb-2.5">
+                <div className="mb-2">
                   <h4 className="text-xs font-bold text-amber-700">{group.title}</h4>
-                  <p className="text-xs text-rose-600">{group.description}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -190,9 +186,8 @@ export const PinyinChartView: React.FC = () => {
           <div className="space-y-4">
             {PINYIN_FINALS.map((group, gIdx) => (
               <div key={gIdx} className="bg-white/82 border border-pink-200/80 rounded-2xl p-3.5">
-                <div className="mb-2.5">
+                <div className="mb-2">
                   <h4 className="text-xs font-bold text-emerald-700">{group.title}</h4>
-                  <p className="text-xs text-rose-600">{group.description}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -329,9 +324,6 @@ export const PinyinChartView: React.FC = () => {
               <h3 className="text-base font-bold text-rose-950">
                 {t('Bạn đang nghe thanh điệu số mấy?', '你听到的是第几声？')}
               </h3>
-              <p className="text-xs text-rose-600 mt-1">
-                {t('Nhấn vào nút loa để nghe rồi chọn đúng thanh điệu', '点击喇叭听发音，再选择正确的声调')}
-              </p>
             </div>
 
             {/* Big Audio Play Button */}

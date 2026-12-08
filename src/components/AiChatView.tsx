@@ -205,11 +205,6 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
               <h3 className="text-sm font-extrabold text-rose-950 truncate">
                 {t('AI Chat', 'AI对话')} • {translatePartnerName(activeScenario.id, activeScenario.partnerName, lang)}
               </h3>
-              <p className="text-xs text-rose-600 truncate">
-                {hasGeminiKey
-                  ? t('✨ Đang kết nối Gemini AI mở rộng', '✨ 已连接 Gemini AI 进阶对话')
-                  : t('🌸 Chế độ luyện hội thoại miễn phí', '🌸 免费自由口语练习模式')}
-              </p>
             </div>
           </div>
 

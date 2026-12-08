@@ -271,9 +271,8 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
               <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-rose-950' : 'text-rose-400'}`}>
                 {level.title}
               </h4>
-              <p className="text-[11.5px] text-rose-700/75 truncate mt-0.5">{level.subtitle}</p>
               {isUnlocked && (
-                <span className="inline-block mt-0.5 text-[11.5px] font-bold text-rose-500">
+                <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-500">
                   {completedChapters.length}/4 {t('chương', '章节')}
                 </span>
               )}
@@ -415,9 +414,6 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 <h3 className="text-sm font-bold text-rose-950 mt-1">
                   {lang === 'zh' ? phase.subtitleZh : phase.subtitleVi}
                 </h3>
-                <p className="text-xs text-rose-700/80 mt-0.5">
-                  {lang === 'zh' ? phase.goalZh : phase.goalVi}
-                </p>
               </div>
 
               {/* Curved Winding Zigzag Path */}
@@ -451,14 +447,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 {selectedPreview.icon}
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-bold text-rose-500 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">
                   {t(
                     `Ải ${selectedPreview.levelNumber}/24 • 4 Chương bài tập`,
                     `第 ${selectedPreview.levelNumber}/24 关 • 4 个练习章节`
                   )}
                 </span>
-                <h3 className="text-base font-extrabold text-rose-950 truncate">{selectedPreview.title}</h3>
-                <p className="text-xs text-rose-700/75 truncate">{selectedPreview.subtitle}</p>
+                <h3 className="text-base font-extrabold text-rose-950 leading-snug">{selectedPreview.title}</h3>
               </div>
             </div>
 
@@ -501,18 +496,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`text-[11.5px] font-bold px-2 py-0.5 rounded-full border ${ch.badgeColor}`}
+                          className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${ch.badgeColor}`}
                         >
                           {translateDifficultyLabel(ch.difficultyLabel, lang)}
                         </span>
-                        <span className="text-[11.5px] text-rose-600/75 font-medium">
+                        <span className="text-[11px] text-rose-600/80 font-medium whitespace-nowrap">
                           {ch.lesson.exercises.length} {t('câu', '题')} • +{ch.xpReward} XP
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-rose-950 mt-1 truncate">
+                      <p className="text-xs font-bold text-rose-950 mt-1 leading-snug">
                         {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}: {ch.title}
                       </p>
-                      <p className="text-[11.5px] text-rose-700/75 line-clamp-1">{ch.description}</p>
                     </div>
 
                     <div className="shrink-0">
