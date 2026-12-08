@@ -212,19 +212,19 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
             onClick={() => setShowScenarioMenu((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-extrabold transition active:scale-95 min-w-0 ${
               showScenarioMenu
-                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-rose-500 text-white shadow-md'
                 : 'bg-pink-50/90 hover:bg-pink-100 border-pink-200 text-rose-950'
             }`}
             title={t('Chọn chủ đề trò chuyện', '选择对话场景')}
           >
-            <Menu className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+            <Menu className={`w-3.5 h-3.5 shrink-0 ${showScenarioMenu ? 'text-white' : 'text-rose-500'}`} />
             <span className="text-base shrink-0">{activeScenario.partnerAvatar}</span>
             <span className="truncate">
               {translateScenarioLabel(activeScenario.id, activeScenario.label, lang)}
             </span>
             <ChevronDown
-              className={`w-3.5 h-3.5 shrink-0 text-rose-400 transition-transform ${
-                showScenarioMenu ? 'rotate-180' : ''
+              className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                showScenarioMenu ? 'rotate-180 text-white' : 'text-rose-400'
               }`}
             />
           </button>
@@ -264,36 +264,43 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
             </button>
           </div>
         </div>
-
-        {/* Dropdown Scenario List (xổ xuống ngay phía dưới khi bấm ☰) */}
-        {showScenarioMenu && (
-          <div className="max-h-[200px] overflow-y-auto smooth-scroll bg-pink-50/95 border border-pink-200 rounded-2xl p-1.5 space-y-1 shadow-inner animate-fade-in">
-            {CHAT_SCENARIOS.map((sc) => {
-              const active = sc.id === activeScenario.id;
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  onClick={() => switchScenario(sc)}
-                  className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition ${
-                    active
-                      ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
-                      : 'bg-white/90 text-rose-900 hover:bg-pink-100/70'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <span>{sc.icon}</span>
-                    <span className="truncate">
-                      {translateScenarioLabel(sc.id, sc.label, lang)} ({translatePartnerName(sc.id, sc.partnerName, lang)})
-                    </span>
-                  </span>
-                  {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
+
+      {/* Relative Body Container (Menu 3 gạch nổi đè đậm nét + làm nhạt trang phía dưới) */}
+      <div className="relative flex-1 min-h-0 flex flex-col gap-2">
+        {showScenarioMenu && (
+          <>
+            <div
+              onClick={() => setShowScenarioMenu(false)}
+              className="absolute inset-0 z-20 rounded-3xl bg-pink-50/80 backdrop-blur-[2px] animate-fade-in"
+            />
+            <div className="absolute top-0 left-0 right-0 z-30 max-h-[78%] overflow-y-auto smooth-scroll bg-white border-2 border-pink-300 rounded-2xl p-1.5 space-y-1 shadow-2xl shadow-rose-900/20 animate-fade-in">
+              {CHAT_SCENARIOS.map((sc) => {
+                const active = sc.id === activeScenario.id;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => switchScenario(sc)}
+                    className={`w-full px-3 py-2 rounded-xl text-left text-xs font-extrabold flex items-center justify-between gap-2 transition ${
+                      active
+                        ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md'
+                        : 'bg-pink-50/75 text-rose-950 hover:bg-pink-100 border border-pink-100'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <span>{sc.icon}</span>
+                      <span className="truncate">
+                        {translateScenarioLabel(sc.id, sc.label, lang)} ({translatePartnerName(sc.id, sc.partnerName, lang)})
+                      </span>
+                    </span>
+                    {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
       {/* Scrollable Chat Messages Container (cao thoáng như WeChat thật, không có gợi ý đáp án) */}
       <div className="flex-1 min-h-0 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 overflow-y-auto smooth-scroll">
@@ -403,6 +410,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         >
           <Send className="w-5 h-5" />
         </button>
+      </div>
       </div>
 
       {/* Optional Gemini API Key Modal */}

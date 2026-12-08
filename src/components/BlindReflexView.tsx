@@ -421,26 +421,28 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       {/* Fixed-Frame Main Blind Reflex Card (chỉ cuộn phần nội dung giữa bên trong khung) */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
       {currentItem && (
-        <div className="h-full min-h-0 flex flex-col bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl overflow-hidden animate-fade-in">
+        <div className="h-full min-h-0 flex flex-col bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl shadow-xl overflow-hidden animate-fade-in">
           {/* Pinned Top Card Header with ☰ Level Selector */}
-          <div className="shrink-0 flex items-center justify-between gap-2 text-xs pb-2">
+          <div className="shrink-0 flex items-center justify-between gap-2 text-xs px-3.5 pt-3.5 pb-2">
             <button
               type="button"
               onClick={() => setShowLevelMenu((v) => !v)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold transition active:scale-95 min-w-0 max-w-[65%] ${
-                showLevelMenu || selectedLevel !== 'all'
+                showLevelMenu
+                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-rose-500 text-white shadow-md'
+                  : selectedLevel !== 'all'
                   ? 'bg-rose-50 border-rose-300 text-rose-700'
                   : 'bg-pink-50/90 hover:bg-pink-100 border-pink-200 text-rose-800'
               }`}
               title={t('Chọn Ải luyện tập', '选择练习关卡')}
             >
-              <Menu className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+              <Menu className={`w-3.5 h-3.5 shrink-0 ${showLevelMenu ? 'text-white' : 'text-rose-500'}`} />
               <span className="truncate">
                 {t(`Ải ${currentItem.levelNumber}`, `第${currentItem.levelNumber}关`)}: {currentItem.topicTitle}
               </span>
               <ChevronDown
-                className={`w-3.5 h-3.5 shrink-0 text-rose-400 transition-transform ${
-                  showLevelMenu ? 'rotate-180' : ''
+                className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                  showLevelMenu ? 'rotate-180 text-white' : 'text-rose-400'
                 }`}
               />
             </button>
@@ -449,64 +451,71 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             </span>
           </div>
 
-          {/* Dropdown List of Levels (hiện ngay phía dưới khi bấm Menu 3 gạch) */}
-          {showLevelMenu && (
-            <div className="shrink-0 max-h-[210px] overflow-y-auto smooth-scroll bg-pink-50/95 border border-pink-200 rounded-2xl p-1.5 mb-2 space-y-1 shadow-inner animate-fade-in">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedLevel('all');
-                  setItemIndex(0);
-                  setShowLevelMenu(false);
-                }}
-                className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between transition ${
-                  selectedLevel === 'all'
-                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
-                    : 'bg-white/90 text-rose-900 hover:bg-pink-100/70'
-                }`}
-              >
-                <span>
-                  {monthScope === 'all'
-                    ? t('Tất cả 24 Ải (trộn ngẫu nhiên)', '全部 24 关（随机混练）')
-                    : t(`Tất cả Ải Tháng ${monthScope} (trộn ngẫu nhiên)`, `第 ${monthScope} 月全部关卡（随机）`)}
-                </span>
-                {selectedLevel === 'all' && <Check className="w-3.5 h-3.5 shrink-0" />}
-              </button>
-
-              {scopedBanks.map((bank) => {
-                const isSelected = selectedLevel === bank.levelNumber;
-                const count = drillMode === 'qa' ? bank.qas.length : bank.sentences.length;
-                return (
+          {/* Relative Body Container (Menu 3 gạch nổi đè đậm nét + làm nhạt nội dung phía dưới) */}
+          <div className="relative flex-1 min-h-0 flex flex-col px-3.5 pb-3.5">
+            {showLevelMenu && (
+              <>
+                <div
+                  onClick={() => setShowLevelMenu(false)}
+                  className="absolute inset-0 z-20 bg-pink-50/80 backdrop-blur-[2px] animate-fade-in"
+                />
+                <div className="absolute top-0 left-3.5 right-3.5 z-30 max-h-[82%] overflow-y-auto smooth-scroll bg-white border-2 border-pink-300 rounded-2xl p-1.5 space-y-1 shadow-2xl shadow-rose-900/20 animate-fade-in">
                   <button
-                    key={bank.levelNumber}
                     type="button"
                     onClick={() => {
-                      setSelectedLevel(bank.levelNumber);
+                      setSelectedLevel('all');
                       setItemIndex(0);
                       setShowLevelMenu(false);
                     }}
-                    className={`w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
-                      isSelected
-                        ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
-                        : 'bg-white/90 text-rose-900 hover:bg-pink-100/70 font-semibold'
+                    className={`w-full px-3 py-2 rounded-xl text-left text-xs font-extrabold flex items-center justify-between transition ${
+                      selectedLevel === 'all'
+                        ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md'
+                        : 'bg-pink-50/75 text-rose-950 hover:bg-pink-100 border border-pink-100'
                     }`}
                   >
-                    <span className="truncate">
-                      {t(`Ải ${bank.levelNumber}`, `第${bank.levelNumber}关`)}: {bank.topicTitle}
+                    <span>
+                      {monthScope === 'all'
+                        ? t('Tất cả 24 Ải (trộn ngẫu nhiên)', '全部 24 关（随机混练）')
+                        : t(`Tất cả Ải Tháng ${monthScope} (trộn ngẫu nhiên)`, `第 ${monthScope} 月全部关卡（随机）`)}
                     </span>
-                    <span
-                      className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                        isSelected ? 'text-white/95' : 'text-rose-500'
-                      }`}
-                    >
-                      {count} {t('câu', '题')}
-                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    </span>
+                    {selectedLevel === 'all' && <Check className="w-3.5 h-3.5 shrink-0" />}
                   </button>
-                );
-              })}
-            </div>
-          )}
+
+                  {scopedBanks.map((bank) => {
+                    const isSelected = selectedLevel === bank.levelNumber;
+                    const count = drillMode === 'qa' ? bank.qas.length : bank.sentences.length;
+                    return (
+                      <button
+                        key={bank.levelNumber}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLevel(bank.levelNumber);
+                          setItemIndex(0);
+                          setShowLevelMenu(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold shadow-md'
+                            : 'bg-pink-50/75 text-rose-950 hover:bg-pink-100 border border-pink-100 font-bold'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {t(`Ải ${bank.levelNumber}`, `第${bank.levelNumber}关`)}: {bank.topicTitle}
+                        </span>
+                        <span
+                          className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                            isSelected ? 'text-white/95' : 'text-rose-600 font-semibold'
+                          }`}
+                        >
+                          {count} {t('câu', '题')}
+                          {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
 
           {/* Scrollable Middle Area (Loa, nút xem chữ, nội dung mở ra, kết quả) */}
           <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col pr-0.5">
@@ -731,6 +740,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </button>
               </>
             )}
+          </div>
           </div>
         </div>
       )}

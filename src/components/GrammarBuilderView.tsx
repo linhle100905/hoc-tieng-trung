@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { GRAMMAR_LESSONS, GrammarLesson, GrammarBlock } from '../data/grammarLessons';
 import { speakChinese } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
@@ -50,7 +50,8 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
     }
   });
 
-  // Exercise state
+  // Exercise & page state ('theory' = 1 trang lý thuyết, 'practice' = mỗi bài tập 1 trang)
+  const [pageMode, setPageMode] = useState<'theory' | 'practice'>('theory');
   const [exIndex, setExIndex] = useState(0);
   const [practiceMode, setPracticeMode] = useState<PracticeMode>('blocks');
   const [selectedBlocks, setSelectedBlocks] = useState<(GrammarBlock & { uid: number })[]>([]);
@@ -58,6 +59,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   const [showPinyinOnBlocks, setShowPinyinOnBlocks] = useState(true);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [lessonDone, setLessonDone] = useState(false);
+  const innerScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     localStorage.setItem('completed_grammar_ids', JSON.stringify(completedIds));
@@ -98,13 +100,19 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   const startLesson = (lesson: GrammarLesson) => {
     setActiveLesson(lesson);
     setShowLessonMenu(false);
+    setPageMode('theory');
     setExIndex(0);
     setSelectedBlocks([]);
     setTypedHanzi('');
     setStatus('idle');
     setLessonDone(false);
     setPracticeMode('blocks');
+    innerScrollRef.current?.scrollTo({ top: 0 });
   };
+
+  useEffect(() => {
+    innerScrollRef.current?.scrollTo({ top: 0 });
+  }, [pageMode, exIndex, lessonDone]);
 
   const resetCurrentExercise = () => {
     setSelectedBlocks([]);
@@ -183,7 +191,11 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
           <button
             type="button"
             onClick={() => setShowLessonMenu((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/35 whitespace-nowrap active:scale-95 transition"
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-xl border whitespace-nowrap active:scale-95 transition ${
+              showLessonMenu
+                ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-rose-500 shadow-md'
+                : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border-amber-500/35'
+            }`}
             title={t('Chọn nhanh bài ngữ pháp', '快速切换语法课')}
           >
             <Menu className="w-3.5 h-3.5 shrink-0" />
@@ -198,44 +210,51 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
           </button>
         </div>
 
-        {/* Dropdown List of 20 Grammar Lessons (xổ xuống ngay phía dưới khi bấm ☰) */}
-        {showLessonMenu && (
-          <div className="shrink-0 max-h-[220px] overflow-y-auto smooth-scroll bg-white/95 backdrop-blur-md border border-pink-200 rounded-2xl p-1.5 space-y-1 shadow-lg animate-fade-in">
-            {GRAMMAR_LESSONS.map((g) => {
-              const isSelected = g.id === activeLesson.id;
-              const isDone = completedIds.includes(g.id);
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => startLesson(g)}
-                  className={`w-full px-2.5 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
-                      : 'bg-pink-50/70 text-rose-950 hover:bg-pink-100/80 font-semibold'
-                  }`}
-                >
-                  <span className="truncate">
-                    {t(`Bài ${g.id}`, `第${g.id}课`)}: {g.title}
-                  </span>
-                  <span
-                    className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                      isSelected ? 'text-white/95' : isDone ? 'text-emerald-600' : 'text-rose-500'
-                    }`}
-                  >
-                    {g.level}
-                    {isDone && <Check className="w-3.5 h-3.5 shrink-0" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* Relative Wrapper so ☰ Menu floats cleanly on top & dims page underneath */}
+        <div className="relative flex-1 min-h-0 flex flex-col">
+          {showLessonMenu && (
+            <>
+              <div
+                onClick={() => setShowLessonMenu(false)}
+                className="absolute inset-0 z-20 rounded-3xl bg-pink-50/80 backdrop-blur-[2px] animate-fade-in"
+              />
+              <div className="absolute top-0 left-0 right-0 z-30 max-h-[78%] overflow-y-auto smooth-scroll bg-white border-2 border-pink-300 rounded-2xl p-1.5 space-y-1 shadow-2xl shadow-rose-900/20 animate-fade-in">
+                {GRAMMAR_LESSONS.map((g) => {
+                  const isSelected = g.id === activeLesson.id;
+                  const isDone = completedIds.includes(g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => startLesson(g)}
+                      className={`w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition ${
+                        isSelected
+                          ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold shadow-md'
+                          : 'bg-pink-50/75 text-rose-950 hover:bg-pink-100 border border-pink-100 font-bold'
+                      }`}
+                    >
+                      <span className="truncate">
+                        {t(`Bài ${g.id}`, `第${g.id}课`)}: {g.title}
+                      </span>
+                      <span
+                        className={`text-[10.5px] whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          isSelected ? 'text-white/95' : isDone ? 'text-emerald-600' : 'text-rose-600 font-semibold'
+                        }`}
+                      >
+                        {g.level}
+                        {isDone && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
         {/* Single Fixed-Frame White Card (khung trắng đứng yên, chỉ trượt nội dung bên trong) */}
-        <div className="flex-1 min-h-0 flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl shadow-xl overflow-hidden">
+        <div className="h-full flex-1 min-h-0 flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl shadow-xl overflow-hidden">
           {lessonDone ? (
-            <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll p-6 flex flex-col items-center justify-center text-center space-y-3">
+            <div ref={innerScrollRef} className="flex-1 min-h-0 overflow-y-auto smooth-scroll p-6 flex flex-col items-center justify-center text-center space-y-3">
               <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
                 <CheckCircle2 className="w-9 h-9 text-emerald-600" />
               </div>
@@ -243,7 +262,10 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                 {t('Đã thông thạo cấu trúc này!', '已掌握此语法结构！')}
               </h4>
               <p className="text-xs text-rose-800">
-                {t('Bạn đã hoàn thành toàn bộ bài ghép câu & luyện gõ Pinyin của bài', '您已完成本课全部组句与拼音打字练习：')}{' '}
+                {t(
+                  `Bạn đã hoàn thành toàn bộ ${activeLesson.exercises.length} bài tập của bài`,
+                  `您已完成本课全部 ${activeLesson.exercises.length} 道练习：`
+                )}{' '}
                 <strong>{activeLesson.title}</strong>.
               </p>
               <div className="flex gap-2 pt-2 w-full max-w-xs">
@@ -266,13 +288,88 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                 )}
               </div>
             </div>
+          ) : pageMode === 'theory' ? (
+            <>
+              {/* Pinned Theory Sub-header (Trang Lý thuyết riêng biệt) */}
+              <div className="shrink-0 px-4 pt-3 pb-2.5 border-b border-pink-200/70 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-800 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-xl whitespace-nowrap">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  {t('Trang Lý thuyết', '语法讲解页')}
+                </span>
+                <span className="text-[11px] font-bold text-rose-600 whitespace-nowrap shrink-0">
+                  {t(`Sau đó: ${activeLesson.exercises.length} bài tập`, `随后 ${activeLesson.exercises.length} 道练习`)}
+                </span>
+              </div>
+
+              {/* Scrollable Inner Theory Content */}
+              <div ref={innerScrollRef} className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3">
+                <h3 className="text-base font-extrabold text-rose-950 leading-snug">{activeLesson.title}</h3>
+                <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3.5 py-2.5">
+                  <p className="text-sm font-bold text-rose-950 font-chinese">{activeLesson.formula}</p>
+                </div>
+                <p className="text-xs text-rose-900 leading-relaxed">{activeLesson.explanation}</p>
+
+                <div className="bg-rose-50/90 border border-rose-500/35 rounded-2xl p-3 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <p className="text-xs text-rose-800 leading-relaxed">
+                    <strong>{t('Bẫy người Việt hay sai:', '常见易错点：')}</strong> {activeLesson.vietnameseTrap}
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-0.5">
+                  <p className="text-[11px] font-bold uppercase text-rose-500">
+                    {t('Ví dụ minh họa (chạm để nghe)', '例句示范（点击发音）')}
+                  </p>
+                  {activeLesson.examples.map((ex, i) => (
+                    <button
+                      key={i}
+                      onClick={() => speakChinese(ex.hanzi, 0.9)}
+                      className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 hover:border-pink-300/80 flex items-center justify-between gap-2 transition active:scale-[0.99]"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-rose-950 font-chinese">{ex.hanzi}</p>
+                        <p className="text-xs text-amber-700">{ex.pinyin}</p>
+                        <p className="text-xs text-rose-600">{ex.meaning}</p>
+                      </div>
+                      <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pinned Bottom Action Bar -> Chuyển sang Bài tập 1/10 */}
+              <div className="shrink-0 px-4 pt-2.5 pb-3.5 border-t border-pink-200/70">
+                <button
+                  onClick={() => {
+                    setPageMode('practice');
+                    setExIndex(0);
+                    resetCurrentExercise();
+                  }}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-1.5"
+                >
+                  <span>{t(`Bắt đầu ${activeLesson.exercises.length} bài tập ôn`, `开始 ${activeLesson.exercises.length} 道练习`)}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </>
           ) : currentEx ? (
             <>
-              {/* Pinned Card Sub-header */}
+              {/* Pinned Practice Sub-header (Mỗi bài tập 1 trang riêng: 1/10 -> 10/10) */}
               <div className="shrink-0 px-4 pt-3 pb-2.5 border-b border-pink-200/70 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-emerald-700 whitespace-nowrap shrink-0">
-                  {t(`Câu ${exIndex + 1}/${activeLesson.exercises.length}`, `第 ${exIndex + 1}/${activeLesson.exercises.length} 题`)}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setPageMode('theory')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-bold text-amber-800 whitespace-nowrap active:scale-95 transition"
+                    title={t('Quay lại trang Lý thuyết', '返回语法讲解页')}
+                  >
+                    <BookOpen className="w-3 h-3 shrink-0" />
+                    {t('Lý thuyết', '讲解')}
+                  </button>
+                  <span className="text-xs font-extrabold text-emerald-700 whitespace-nowrap shrink-0">
+                    {t(`Bài tập ${exIndex + 1}/${activeLesson.exercises.length}`, `练习 ${exIndex + 1}/${activeLesson.exercises.length}`)}
+                  </span>
+                </div>
                 {/* Mode Switch: Ghép thẻ vs Gõ Pinyin */}
                 <div className="flex items-center gap-1 p-0.5 rounded-xl bg-pink-50/85 border border-pink-200/80 shrink-0">
                   <button
@@ -300,40 +397,8 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                 </div>
               </div>
 
-              {/* Scrollable Inner Content (chỉ nội dung bên trong kéo lên xuống được) */}
-              <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3">
-                {/* Grammar Formula & Examples Section */}
-                <div className="space-y-2 pb-3 border-b border-pink-200/70">
-                  <h3 className="text-base font-extrabold text-rose-950">{activeLesson.title}</h3>
-                  <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3 py-2">
-                    <p className="text-sm font-bold text-rose-950 font-chinese">{activeLesson.formula}</p>
-                  </div>
-                  <p className="text-xs text-rose-900 leading-relaxed">{activeLesson.explanation}</p>
-
-                  <div className="bg-rose-50/90 border border-rose-500/35 rounded-2xl p-2.5 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-rose-800 leading-relaxed">
-                      <strong>{t('Bẫy người Việt hay sai:', '常见易错点：')}</strong> {activeLesson.vietnameseTrap}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 pt-0.5">
-                    {activeLesson.examples.map((ex, i) => (
-                      <button
-                        key={i}
-                        onClick={() => speakChinese(ex.hanzi, 0.9)}
-                        className="w-full text-left p-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 hover:border-pink-300/80 flex items-center justify-between gap-2 transition active:scale-[0.99]"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-rose-950 font-chinese">{ex.hanzi}</p>
-                          <p className="text-xs text-amber-700">{ex.pinyin}</p>
-                          <p className="text-xs text-rose-600">{ex.meaning}</p>
-                        </div>
-                        <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              {/* Scrollable Inner Practice Content (chỉ 1 câu bài tập duy nhất trên trang) */}
+              <div ref={innerScrollRef} className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3">
 
                 {/* Vietnamese Prompt (đã xóa dòng DỊCH & GHÉP THÀNH CÂU TIẾNG TRUNG CHUẨN thừa) */}
                 <div className="bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3">
@@ -463,6 +528,18 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
 
               {/* Pinned Bottom Action Bar */}
               <div className="shrink-0 px-4 pt-2.5 pb-3.5 border-t border-pink-200/70 flex items-center gap-2">
+                {exIndex > 0 && (
+                  <button
+                    onClick={() => {
+                      setExIndex((i) => Math.max(0, i - 1));
+                      resetCurrentExercise();
+                    }}
+                    className="p-3 rounded-2xl bg-pink-50 border border-pink-200/80 text-rose-800 hover:text-rose-950 active:scale-95"
+                    title={t('Bài tập trước', '上一题')}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   onClick={resetCurrentExercise}
                   className="p-3 rounded-2xl bg-pink-50 border border-pink-200/80 text-rose-800 hover:text-rose-950 active:scale-95"
@@ -476,7 +553,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
                     className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition"
                   >
                     {exIndex < activeLesson.exercises.length - 1
-                      ? t('Tiếp theo', '下一题')
+                      ? t(`Bài tập tiếp theo (${exIndex + 2}/${activeLesson.exercises.length})`, `下一题 (${exIndex + 2}/${activeLesson.exercises.length})`)
                       : t('Hoàn thành bài ngữ pháp 🎉', '完成本课语法 🎉')}
                   </button>
                 ) : (
@@ -495,6 +572,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               </div>
             </>
           ) : null}
+        </div>
         </div>
       </div>
     );
