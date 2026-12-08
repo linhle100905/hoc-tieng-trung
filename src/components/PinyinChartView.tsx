@@ -235,8 +235,42 @@ export const PinyinChartView: React.FC = () => {
         {/* 3. TONES (4 THANH ĐIỆU) */}
         {activeTab === 'tones' && (
           <div className="space-y-3">
-            <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-2xl text-xs text-amber-800 leading-relaxed">
-              💡 <strong>Bí quyết thanh điệu:</strong> Tiếng Trung có 4 thanh điệu chính. Cùng một âm `ma`, nếu đổi thanh điệu sẽ biến thành 4 nghĩa hoàn toàn khác nhau: <strong>Mẹ (mā), Vừng (má), Con ngựa (mǎ), Mắng mỏ (mà)</strong>!
+            {/* Redesigned crystal-clear Frosted White Tone Secret Card */}
+            <div className="bg-white/92 backdrop-blur-md border-2 border-pink-200 p-4 rounded-3xl shadow-md shadow-pink-200/45 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-rose-700 bg-pink-100 border border-pink-200 px-3 py-1 rounded-full">
+                  💡 Bí quyết thanh điệu
+                </span>
+                <span className="text-xs font-semibold text-rose-500">Chạm từng thẻ để nghe</span>
+              </div>
+
+              <p className="text-xs font-medium text-rose-900 leading-relaxed">
+                Tiếng Trung có <strong>4 thanh điệu chính</strong>. Cùng một âm <strong className="font-mono text-rose-600">ma</strong>, chỉ cần đổi dấu thanh sẽ thành <strong>4 nghĩa hoàn toàn khác nhau</strong>:
+              </p>
+
+              <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                {[
+                  { hanzi: '妈', pinyin: 'mā', meaning: 'Mẹ', tone: 'Thanh 1' },
+                  { hanzi: '麻', pinyin: 'má', meaning: 'Vừng', tone: 'Thanh 2' },
+                  { hanzi: '马', pinyin: 'mǎ', meaning: 'Ngựa', tone: 'Thanh 3' },
+                  { hanzi: '骂', pinyin: 'mà', meaning: 'Mắng', tone: 'Thanh 4' }
+                ].map((item) => (
+                  <button
+                    key={item.pinyin}
+                    type="button"
+                    onClick={() => handlePlaySound(item.hanzi)}
+                    className="p-2 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-center transition active:scale-95 flex flex-col items-center"
+                  >
+                    <span className="text-lg font-chinese font-bold text-rose-950 leading-none">
+                      {item.hanzi}
+                    </span>
+                    <span className="text-sm font-mono font-extrabold text-rose-500 mt-1">
+                      {item.pinyin}
+                    </span>
+                    <span className="text-xs font-semibold text-rose-800 mt-0.5">{item.meaning}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {PINYIN_TONES.map((tone) => (
