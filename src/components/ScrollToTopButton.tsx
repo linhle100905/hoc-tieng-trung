@@ -20,7 +20,7 @@ export const ScrollToTopButton: React.FC = () => {
   const [pos, setPos] = useState<ButtonPos>({ bottom: 80, right: 16 });
 
   const syncWithElement = useCallback((el: HTMLElement | null) => {
-    if (!el || !el.isConnected || el.offsetParent === null) {
+    if (!el || !el.isConnected || el.offsetParent === null || el.dataset.noScrollTop === 'true') {
       activeElRef.current = null;
       setVisible(false);
       return;
@@ -50,6 +50,11 @@ export const ScrollToTopButton: React.FC = () => {
       const target = e.target;
       if (!(target instanceof HTMLElement)) return;
       if (!target.classList.contains('smooth-scroll')) return;
+      if (target.dataset.noScrollTop === 'true') {
+        activeElRef.current = null;
+        setVisible(false);
+        return;
+      }
 
       activeElRef.current = target;
       syncWithElement(target);

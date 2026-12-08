@@ -302,7 +302,11 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               </div>
 
               {/* Scrollable Inner Theory Content */}
-              <div ref={innerScrollRef} className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3">
+              <div
+                ref={innerScrollRef}
+                data-no-scroll-top="true"
+                className="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-3 space-y-3"
+              >
                 <h3 className="text-base font-extrabold text-rose-950 leading-snug">{activeLesson.title}</h3>
                 <div className="bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/35 rounded-2xl px-3.5 py-2.5">
                   <p className="text-sm font-bold text-rose-950 font-chinese">{activeLesson.formula}</p>
