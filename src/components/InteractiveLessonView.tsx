@@ -469,12 +469,14 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
       {/* EXERCISE CONTENT AREA: CĂN GIỮA THOÁNG ĐÃNG */}
       <div className="flex-1 min-h-0 overflow-y-auto py-3.5 flex flex-col justify-center">
-        {/* Prompt title inside Frosted White Glass Pill */}
-        <div className="w-full max-w-sm mx-auto mb-3 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-4 py-2.5 shadow-sm shadow-pink-200/35">
-          <h3 className="text-sm font-bold text-rose-950 text-center leading-snug">
-            {currentExercise.prompt}
-          </h3>
-        </div>
+        {/* Prompt title inside Frosted White Glass Pill (ẩn ở bài tập nói để gọn, không lặp chữ) */}
+        {currentExercise.type !== 'speak' && (
+          <div className="w-full max-w-sm mx-auto mb-3 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-4 py-2.5 shadow-sm shadow-pink-200/35">
+            <h3 className="text-sm font-bold text-rose-950 text-center leading-snug">
+              {currentExercise.prompt}
+            </h3>
+          </div>
+        )}
 
         {/* 1. INTRO TYPE (Học từ mới) */}
         {currentExercise.type === 'intro' && (
@@ -967,6 +969,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
             <div className="pt-2 flex flex-col items-center">
               <button
                 onClick={handleStartMic}
+                aria-label={t('Micro thu âm', '麦克风录音')}
+                title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl shadow-pink-400/40 border-4 border-white/90 active:scale-95 ${
                   isListeningMic
                     ? 'bg-rose-500 text-white animate-pulse ring-4 ring-rose-400/50'
@@ -975,11 +979,6 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               >
                 <Mic className="w-8 h-8" />
               </button>
-              <span className="text-xs font-bold text-rose-800 mt-2.5 bg-white/88 backdrop-blur-md border border-pink-200 px-3.5 py-1 rounded-full shadow-sm">
-                {isListeningMic
-                  ? t('Đang lắng nghe... (Chạm lại để dừng & chấm)', '正在聆听...（再按停止并评分）')
-                  : t('Bấm micro và đọc to', '按麦克风大声朗读')}
-              </span>
             </div>
 
             {spokenResult && (
@@ -1002,10 +1001,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   recognizerRef.current?.stop();
                   goToNextStep();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/85 hover:bg-white/85 text-rose-800 hover:text-rose-950 text-xs font-medium border border-pink-200/90 transition active:scale-95"
+                className="inline-flex items-center justify-center px-5 py-2 rounded-xl bg-white/88 hover:bg-pink-50 text-rose-800 text-xs font-bold border border-pink-200/90 transition active:scale-95"
               >
-                <SkipForward className="w-3.5 h-3.5" />
-                {t('Không tiện nói lúc này (Bỏ qua để qua bài)', '现在不便开口（跳过此题）')}
+                {t('Tiếp theo', '下一题')}
               </button>
             )}
           </div>
@@ -1245,7 +1243,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               onClick={goToNextStep}
               className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-xl text-xs shadow-lg shadow-emerald-500/30 transition active:scale-95 shrink-0"
             >
-              {t('Tiếp tục →', '继续 →')}
+              {t('Tiếp theo', '下一题')}
             </button>
           </div>
         )}

@@ -520,16 +520,15 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             {drillMode !== 'dictation' ? (
               <button
                 onClick={handleStartMic}
-                className={`w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 ${
+                aria-label={t('Micro thu âm', '麦克风录音')}
+                title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
+                className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
                   isListening
                     ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
                     : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
                 }`}
               >
-                <Mic className="w-5 h-5" />
-                {isListening
-                  ? t('Đang nghe giọng bạn... (Bấm để dừng)', '正在聆听...（点击停止）')
-                  : t('Bấm Micro & Nói phản xạ ngay', '按麦克风立即开口回答')}
+                <Mic className="w-6 h-6" />
               </button>
             ) : (
               <div className="flex gap-2">
@@ -558,9 +557,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
             <button
               onClick={handleNext}
-              className="w-full py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+              className="w-full py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center transition active:scale-95"
             >
-              {t('Câu phản xạ tiếp theo', '下一题')} <ArrowRight className="w-4 h-4" />
+              {t('Tiếp theo', '下一题')}
             </button>
           </div>
         </div>

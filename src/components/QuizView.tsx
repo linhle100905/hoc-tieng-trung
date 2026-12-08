@@ -318,9 +318,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             className="w-full py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in flex items-center justify-center gap-1.5"
           >
             {currentIndex < totalQuestions - 1 ? (
-              <>
-                {t('Câu tiếp theo', '下一题')} <ArrowRight className="w-4 h-4" />
-              </>
+              <>{t('Tiếp theo', '下一题')}</>
             ) : (
               <>{t('Xem kết quả 🏆', '查看结果 🏆')}</>
             )}
