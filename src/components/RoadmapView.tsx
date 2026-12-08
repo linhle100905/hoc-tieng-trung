@@ -416,29 +416,29 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         })}
       </div>
 
-      {/* Level Selection Modal with 4 Chapters */}
+      {/* Level Selection Modal with 4 Chapters (Hồng nhạt & Trắng trong) */}
       {selectedPreview && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900/95 border border-slate-700/80 rounded-3xl p-5 w-full max-w-sm max-h-[85dvh] flex flex-col shadow-2xl animate-fade-in relative my-auto">
+        <div className="fixed inset-0 bg-rose-950/35 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white/92 backdrop-blur-lg border border-pink-200 rounded-3xl p-5 w-full max-w-sm max-h-[85dvh] flex flex-col shadow-2xl shadow-pink-300/40 animate-fade-in relative my-auto">
             <button
               onClick={() => setSelectedPreview(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white z-10"
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 hover:text-rose-700 z-10"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-3 mb-3 pr-8 shrink-0">
               <div
-                className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${selectedPreview.color} flex items-center justify-center text-2xl shadow-lg shrink-0`}
+                className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${selectedPreview.color} flex items-center justify-center text-2xl shadow-md shrink-0`}
               >
                 {selectedPreview.icon}
               </div>
               <div className="min-w-0">
-                <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">
                   Ải {selectedPreview.levelNumber}/24 • 4 Chương bài tập
                 </span>
-                <h3 className="text-base font-bold text-white truncate">{selectedPreview.title}</h3>
-                <p className="text-[11px] text-slate-400 truncate">{selectedPreview.subtitle}</p>
+                <h3 className="text-base font-extrabold text-rose-950 truncate">{selectedPreview.title}</h3>
+                <p className="text-[11px] text-rose-700/75 truncate">{selectedPreview.subtitle}</p>
               </div>
             </div>
 
@@ -460,19 +460,19 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     }}
                     className={`w-full text-left p-3 rounded-2xl border transition active:scale-[0.98] flex items-center gap-3 ${
                       isNext
-                        ? 'bg-emerald-950/60 border-emerald-500/60 hover:bg-emerald-950/80 shadow-lg shadow-emerald-950/40'
+                        ? 'bg-pink-50/95 border-pink-400 hover:bg-pink-100/80 shadow-md shadow-pink-200/50'
                         : isChDone
-                        ? 'bg-slate-800/60 border-emerald-700/40 hover:bg-slate-800'
-                        : 'bg-slate-800/70 border-slate-700/70 hover:bg-slate-800'
+                        ? 'bg-emerald-50/75 border-emerald-200 hover:bg-emerald-50'
+                        : 'bg-white/85 border-pink-200/80 hover:bg-pink-50/60'
                     }`}
                   >
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
                         isChDone
-                          ? 'bg-emerald-500 text-slate-950'
+                          ? 'bg-emerald-500 text-white'
                           : isNext
-                          ? 'bg-gradient-to-tr from-amber-500 to-red-500 text-white'
-                          : 'bg-slate-900 text-slate-300 border border-slate-700'
+                          ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-sm'
+                          : 'bg-pink-100 text-rose-700 border border-pink-200'
                       }`}
                     >
                       {isChDone ? <CheckCircle2 className="w-5 h-5" /> : ch.chapterNumber}
@@ -485,23 +485,23 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                         >
                           {ch.difficultyLabel}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-rose-600/75 font-medium">
                           {ch.lesson.exercises.length} câu • +{ch.xpReward} XP
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-white mt-1 truncate">
+                      <p className="text-xs font-bold text-rose-950 mt-1 truncate">
                         Chương {ch.chapterNumber}: {ch.title}
                       </p>
-                      <p className="text-[10px] text-slate-400 line-clamp-1">{ch.description}</p>
+                      <p className="text-[10px] text-rose-700/75 line-clamp-1">{ch.description}</p>
                     </div>
 
                     <div className="shrink-0">
                       {isNext ? (
-                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 text-[10px] font-extrabold">
-                          <Play className="w-3 h-3 fill-slate-950" /> Học
+                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[10px] font-extrabold shadow-sm">
+                          <Play className="w-3 h-3 fill-white" /> Học
                         </span>
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-slate-400" />
+                        <ChevronRight className="w-4 h-4 text-rose-400" />
                       )}
                     </div>
                   </button>
@@ -509,16 +509,16 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               })}
             </div>
 
-            <div className="pt-3 mt-2 border-t border-slate-800 shrink-0">
+            <div className="pt-3 mt-2 border-t border-pink-200/80 shrink-0">
               <button
                 onClick={() => {
                   const lvl = selectedPreview;
                   setSelectedPreview(null);
                   onStartDialogue(lvl);
                 }}
-                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-2xl text-xs border border-slate-700 flex items-center justify-center gap-2 transition active:scale-95"
+                className="w-full py-2.5 bg-pink-50 hover:bg-pink-100 text-rose-700 font-bold rounded-2xl text-xs border border-pink-200 flex items-center justify-center gap-2 transition active:scale-95"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
+                <MessageSquare className="w-3.5 h-3.5 text-rose-500" />
                 Luyện nói kịch bản hội thoại thực tế
               </button>
             </div>

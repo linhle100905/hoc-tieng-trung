@@ -79,19 +79,19 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
 
   if (quizFinished) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 bg-slate-800/90 rounded-3xl border border-slate-700 text-center shadow-2xl">
-        <div className="w-20 h-20 bg-amber-500/20 border-2 border-amber-500/40 rounded-full flex items-center justify-center mb-4">
-          <Trophy className="w-10 h-10 text-amber-400 animate-bounce" />
+      <div className="flex flex-col items-center justify-center p-8 bg-white/88 backdrop-blur-md rounded-3xl border border-pink-200 text-center shadow-xl shadow-pink-200/40">
+        <div className="w-20 h-20 bg-pink-100 border-2 border-pink-300 rounded-full flex items-center justify-center mb-4">
+          <Trophy className="w-10 h-10 text-rose-500 animate-bounce" />
         </div>
-        <h2 className="text-2xl font-bold text-white">Xuất Sắc!</h2>
-        <p className="text-sm text-slate-300 mt-1">Bạn đã hoàn thành phiên luyện tập hôm nay.</p>
-        <div className="my-5 p-4 bg-slate-900/80 rounded-2xl border border-slate-800 w-full max-w-xs">
-          <span className="text-xs text-slate-400">Điểm số đạt được:</span>
-          <p className="text-4xl font-extrabold text-amber-400 mt-1">+{score} XP</p>
+        <h2 className="text-2xl font-bold text-rose-950">Xuất Sắc!</h2>
+        <p className="text-sm text-rose-700 mt-1">Bạn đã hoàn thành phiên luyện tập hôm nay.</p>
+        <div className="my-5 p-4 bg-pink-50 rounded-2xl border border-pink-200 w-full max-w-xs">
+          <span className="text-xs text-rose-500">Điểm số đạt được:</span>
+          <p className="text-4xl font-extrabold text-rose-500 mt-1">+{score} XP</p>
         </div>
         <button
           onClick={handleRestart}
-          className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-2xl text-sm shadow-lg shadow-red-600/30 transition active:scale-95"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-sm shadow-md transition active:scale-95"
         >
           <RotateCcw className="w-4 h-4" />
           Luyện tập lại
@@ -101,31 +101,31 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
   }
 
   return (
-    <div className="flex flex-col items-center bg-slate-800/80 backdrop-blur border border-slate-700/60 rounded-3xl p-5 shadow-2xl w-full max-w-sm mx-auto">
+    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
       {/* Progress header */}
-      <div className="w-full flex items-center justify-between text-xs text-slate-400 mb-4">
+      <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-4">
         <span>Câu hỏi {currentIndex + 1}/10</span>
-        <span className="text-amber-400 font-semibold flex items-center gap-1">
+        <span className="text-rose-600 font-bold flex items-center gap-1">
           <Sparkles className="w-3.5 h-3.5" /> +{score} XP
         </span>
       </div>
 
       {/* Target Question */}
-      <div className="w-full bg-slate-900/90 rounded-2xl p-5 border border-slate-700 text-center mb-5">
-        <p className="text-xs text-slate-400 mb-1">Chữ Hán này có nghĩa là gì?</p>
+      <div className="w-full bg-pink-50/90 rounded-2xl p-5 border border-pink-200 text-center mb-5">
+        <p className="text-xs text-rose-500 mb-1">Chữ Hán này có nghĩa là gì?</p>
         <div className="flex items-center justify-center gap-3">
-          <h1 className="text-5xl font-chinese font-bold text-white tracking-wider">
+          <h1 className="text-5xl font-chinese font-bold text-rose-950 tracking-wider">
             {currentWord.hanzi}
           </h1>
           <button
             onClick={() => speakChinese(currentWord.hanzi)}
-            className="p-2 rounded-full bg-red-500/20 text-red-400 hover:text-white"
+            className="p-2 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200"
             title="Nghe âm"
           >
             <Volume2 className="w-5 h-5" />
           </button>
         </div>
-        <p className="text-base text-red-400 font-mono font-medium mt-1">
+        <p className="text-base text-rose-500 font-mono font-semibold mt-1">
           {currentWord.pinyin}
         </p>
       </div>
@@ -136,13 +136,13 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           const isSelected = selectedOptionId === option.id;
           const isCorrect = option.id === currentWord.id;
 
-          let btnClass = 'bg-slate-700/60 border-slate-600/60 text-slate-200 hover:bg-slate-700';
+          let btnClass = 'bg-white/90 border-pink-200 text-rose-950 hover:bg-pink-50';
 
           if (isAnswered) {
             if (isCorrect) {
-              btnClass = 'bg-emerald-600/30 border-emerald-500 text-emerald-300 font-bold';
+              btnClass = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-bold';
             } else if (isSelected && !isCorrect) {
-              btnClass = 'bg-rose-600/30 border-rose-500 text-rose-300';
+              btnClass = 'bg-rose-100 border-rose-400 text-rose-800';
             }
           }
 
@@ -155,14 +155,14 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             >
               <div>
                 <span className="font-semibold block">{option.meaning}</span>
-                <span className="text-[11px] text-slate-400">Hán Việt: {option.hanViet}</span>
+                <span className="text-[11px] text-rose-500">Hán Việt: {option.hanViet}</span>
               </div>
 
               {isAnswered && isCorrect && (
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
               )}
               {isAnswered && isSelected && !isCorrect && (
-                <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
               )}
             </button>
           );
@@ -173,7 +173,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
       {isAnswered && (
         <button
           onClick={handleNext}
-          className="mt-5 w-full py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-2xl text-sm shadow-lg shadow-red-600/30 transition active:scale-95 animate-fade-in"
+          className="mt-5 w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in"
         >
           Câu tiếp theo →
         </button>

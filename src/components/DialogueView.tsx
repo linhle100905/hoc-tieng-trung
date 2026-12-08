@@ -159,23 +159,23 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
   if (isFinished) {
     return (
-      <div className="flex flex-col items-center justify-center p-6 bg-slate-900 rounded-3xl border border-slate-700 text-center shadow-2xl my-auto animate-fade-in">
+      <div className="flex flex-col items-center justify-center p-6 bg-white/82 rounded-3xl border border-pink-200/90 text-center shadow-2xl my-auto animate-fade-in">
         <div className="w-20 h-20 bg-amber-500/20 border-2 border-amber-500/40 rounded-full flex items-center justify-center mb-4">
-          <Trophy className="w-10 h-10 text-amber-400 animate-bounce" />
+          <Trophy className="w-10 h-10 text-amber-600 animate-bounce" />
         </div>
-        <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Ải {level.levelNumber} Hoàn Thành!</span>
-        <h2 className="text-2xl font-bold text-white mt-1">{level.title}</h2>
-        <p className="text-xs text-slate-300 mt-1">Bạn đã hoàn thành toàn bộ đoạn hội thoại giao tiếp này!</p>
+        <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">Ải {level.levelNumber} Hoàn Thành!</span>
+        <h2 className="text-2xl font-bold text-rose-950 mt-1">{level.title}</h2>
+        <p className="text-xs text-rose-800 mt-1">Bạn đã hoàn thành toàn bộ đoạn hội thoại giao tiếp này!</p>
 
-        <div className="my-5 p-4 bg-slate-800/80 rounded-2xl border border-slate-700 w-full max-w-xs">
-          <span className="text-xs text-slate-400">Phần thưởng mở khóa:</span>
-          <p className="text-3xl font-extrabold text-amber-400 mt-1">+{level.xpReward} XP</p>
-          <p className="text-[11px] text-emerald-400 font-semibold mt-1">🔓 Đã mở khóa ải tiếp theo trên lộ trình!</p>
+        <div className="my-5 p-4 bg-white/85 rounded-2xl border border-pink-200/90 w-full max-w-xs">
+          <span className="text-xs text-rose-600">Phần thưởng mở khóa:</span>
+          <p className="text-3xl font-extrabold text-amber-600 mt-1">+{level.xpReward} XP</p>
+          <p className="text-[11px] text-emerald-600 font-semibold mt-1">🔓 Đã mở khóa ải tiếp theo trên lộ trình!</p>
         </div>
 
         <button
           onClick={onBack}
-          className="w-full max-w-xs py-3.5 bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-bold rounded-2xl text-sm shadow-xl shadow-red-500/25 transition active:scale-95"
+          className="w-full max-w-xs py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-red-500 hover:to-amber-400 text-white font-bold rounded-2xl text-sm shadow-xl shadow-red-500/25 transition active:scale-95"
         >
           Trở về Lộ trình bài học
         </button>
@@ -186,28 +186,28 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   return (
     <div className="flex flex-col h-full">
       {/* Top Bar for Dialogue */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div className="flex items-center justify-between pb-3 border-b border-pink-200/80">
         <button
           onClick={onBack}
-          className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition active:scale-95"
+          className="p-1.5 rounded-xl bg-white/85 hover:bg-pink-100/90 text-rose-800 transition active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
 
         <div className="text-center">
-          <h3 className="text-xs font-bold text-white flex items-center gap-1.5 justify-center">
+          <h3 className="text-xs font-bold text-rose-950 flex items-center gap-1.5 justify-center">
             <span>{level.icon}</span> Ải {level.levelNumber}: {level.title}
           </h3>
-          <p className="text-[10px] text-slate-400">Đóng vai giao tiếp thực tế</p>
+          <p className="text-[10px] text-rose-600">Đóng vai giao tiếp thực tế</p>
         </div>
 
         <button
           onClick={handlePlayAll}
           disabled={isPlayingFull}
-          className="flex items-center gap-1 px-2.5 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 rounded-xl text-xs font-medium transition"
+          className="flex items-center gap-1 px-2.5 py-1 bg-red-500/20 hover:bg-red-500/30 text-rose-700 border border-red-500/40 rounded-xl text-xs font-medium transition"
           title="Nghe toàn bộ bài"
         >
-          <Play className="w-3 h-3 fill-red-400 text-red-400" />
+          <Play className="w-3 h-3 fill-red-400 text-rose-600" />
           <span className="text-[10px]">Nghe hết</span>
         </button>
       </div>
@@ -233,7 +233,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               {/* Avatar */}
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0 shadow-md ${
-                  isA ? 'bg-slate-800 border border-slate-700' : 'bg-red-600/30 border border-red-500'
+                  isA ? 'bg-white/85 border border-pink-200/90' : 'bg-rose-400/30 border border-red-500'
                 }`}
               >
                 {turn.avatar}
@@ -243,19 +243,19 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               <div
                 className={`max-w-[78%] p-3.5 rounded-2xl relative shadow-lg ${
                   isA
-                    ? 'bg-slate-800/90 text-slate-100 rounded-tl-sm border border-slate-700/80'
+                    ? 'bg-white/85 text-rose-950 rounded-tl-sm border border-pink-200/90'
                     : 'bg-gradient-to-br from-red-600/90 to-red-700 text-white rounded-tr-sm border border-red-400/30'
                 } ${isActive ? 'ring-2 ring-amber-400 shadow-amber-400/20' : ''}`}
               >
                 {/* Speaker name */}
-                <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                <div className="flex items-center justify-between text-[10px] text-rose-600 mb-1">
                   <span className={isA ? 'text-slate-400' : 'text-red-200'}>{turn.speakerName}</span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       handlePlaySentence(turn.hanzi);
                     }}
-                    className="p-1 hover:text-white"
+                    className="p-1 hover:text-rose-950"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                   </button>
@@ -267,14 +267,14 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 </p>
 
                 {/* Pinyin */}
-                <p className="text-xs font-mono text-amber-300 mt-0.5">
+                <p className="text-xs font-mono text-amber-700 mt-0.5">
                   {turn.pinyin}
                 </p>
 
                 {/* Sino-Vietnamese & Meaning */}
                 <div className="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] leading-snug">
-                  <p className="text-slate-300 opacity-90">Hán Việt: {turn.hanViet}</p>
-                  <p className="font-semibold text-white mt-0.5">{turn.vietnamese}</p>
+                  <p className="text-rose-800 opacity-90">Hán Việt: {turn.hanViet}</p>
+                  <p className="font-semibold text-rose-950 mt-0.5">{turn.vietnamese}</p>
                 </div>
               </div>
             </div>
@@ -283,14 +283,14 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       </div>
 
       {/* Action Controller at the bottom */}
-      <div className="bg-slate-900/90 backdrop-blur border-t border-slate-800 p-3 rounded-2xl">
+      <div className="bg-white/82 backdrop-blur border-t border-pink-200/80 p-3 rounded-2xl">
         {isUserTurn ? (
           /* User's Turn to Speak into Mic */
           <div className="flex flex-col items-center text-center">
-            <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1">
+            <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider mb-1 flex items-center gap-1">
               <UserCheck className="w-3.5 h-3.5" /> Đến lượt bạn nói câu này!
             </span>
-            <p className="text-xs text-slate-300 mb-2 truncate max-w-xs font-chinese">
+            <p className="text-xs text-rose-800 mb-2 truncate max-w-xs font-chinese">
               "{currentTurn.hanzi}" ({currentTurn.pinyin})
             </p>
 
@@ -300,7 +300,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-lg transition active:scale-95 ${
                   isListeningMic
                     ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
-                    : 'bg-gradient-to-r from-red-600 to-amber-500 text-white hover:scale-105'
+                    : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >
                 <Mic className="w-4 h-4" />
@@ -312,21 +312,21 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   recognizerRef.current?.stop();
                   handleSkipOrNext();
                 }}
-                className="px-3 py-2 text-xs text-slate-300 hover:text-white rounded-xl bg-slate-800 border border-slate-700"
+                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90"
               >
                 Bỏ qua →
               </button>
             </div>
 
             {spokenTranscript && (
-              <p className="text-[11px] text-slate-400 mt-2">
-                Máy nghe được: <strong className="text-white font-chinese">"{spokenTranscript}"</strong>
+              <p className="text-[11px] text-rose-600 mt-2">
+                Máy nghe được: <strong className="text-rose-950 font-chinese">"{spokenTranscript}"</strong>
               </p>
             )}
 
             {micFeedback && (
-              <div className="mt-2 p-2.5 rounded-xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-[11px] flex items-start gap-1.5 text-left w-full">
-                <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="mt-2 p-2.5 rounded-xl bg-amber-50/90 border border-amber-500/40 text-amber-800 text-[11px] flex items-start gap-1.5 text-left w-full">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                 <span>{micFeedback}</span>
               </div>
             )}
@@ -337,16 +337,16 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handlePlaySentence(currentTurn.hanzi)}
-                className="p-2 rounded-xl bg-slate-800 text-slate-200 hover:text-white"
+                className="p-2 rounded-xl bg-white/85 text-rose-900 hover:text-rose-950"
               >
                 <Volume2 className="w-4 h-4" />
               </button>
-              <span className="text-xs text-slate-300">Nghe bạn học đối thoại</span>
+              <span className="text-xs text-rose-800">Nghe bạn học đối thoại</span>
             </div>
 
             <button
               onClick={handleSkipOrNext}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1"
+              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-semibold flex items-center gap-1"
             >
               Tiếp tục →
             </button>

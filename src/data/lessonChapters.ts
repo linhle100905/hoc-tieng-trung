@@ -36,28 +36,28 @@ const CHAPTER_TEMPLATES: Record<
   1: {
     title: 'Khởi động, Từ mới & Tập nói',
     difficultyLabel: 'Cấp 1 • Cơ bản',
-    badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-300',
     description: '48 câu theo chu trình 4 bước (12 câu nói Micro): Học từ → Tập nói → Chọn nghĩa → Gõ Pinyin ra chữ Hán.',
     xpReward: 65
   },
   2: {
     title: 'Ghép câu, Gõ Pinyin & Nói câu',
     difficultyLabel: 'Cấp 2 • Trung bình',
-    badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    badgeColor: 'bg-sky-50 text-sky-700 border-sky-300',
     description: '48 câu gồm 14 câu tập nói Micro: 6 từ mở rộng 4 bước + 8 mẫu câu ghép, gõ chữ Hán & đọc to.',
     xpReward: 75
   },
   3: {
     title: 'Nghe hiểu, Hội thoại & Đọc đuổi',
     difficultyLabel: 'Cấp 3 • Khá',
-    badgeColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    badgeColor: 'bg-amber-50 text-amber-700 border-amber-300',
     description: '44 câu nghe bản xứ, điền khuyết, gõ chữ Hán & 10 câu tập nói Shadowing (tùy chọn ẩn Pinyin).',
     xpReward: 85
   },
   4: {
     title: 'Thực chiến & Phản xạ đối đáp',
     difficultyLabel: 'Cấp 4 • Tổng hợp',
-    badgeColor: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    badgeColor: 'bg-rose-50 text-rose-700 border-rose-300',
     description: '40 câu tổng hợp gồm 12 câu nói phản xạ: nghe đối phương hỏi → che chữ tự bật miệng trả lời Micro.',
     xpReward: 100
   }

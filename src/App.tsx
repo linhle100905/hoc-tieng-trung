@@ -188,7 +188,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="fixed inset-0 w-full h-full app-outer-bg flex justify-center overflow-hidden">
-      <div className="h-full w-full bg-pink-50 text-slate-100 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
+      <div className="h-full w-full bg-pink-50 text-rose-950 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
         {/* TOP HEADER (Soft Blush Pink Glass — tách riêng khỏi ảnh nền) */}
         {!isFullScreenLesson && (
           <header className="shrink-0 px-4 safe-area-header pb-2.5 bg-pink-50/95 backdrop-blur-md z-30 border-b border-pink-200/90 shadow-sm">
@@ -362,21 +362,25 @@ export const App: React.FC = () => {
 
         {/* MAIN CONTENT REGION: ảnh nền chỉ nằm trọn trong vùng giữa (không tính Header & Menu dưới) và được đẩy lên cao */}
         <div className="relative flex-1 min-h-0 overflow-hidden">
-          {!isFullScreenLesson && (
-            <div className="absolute inset-0 pointer-events-none overflow-hidden bg-pink-50">
-              <img
-                src="/bg-hinh.jpg"
-                alt=""
-                className="w-full h-[120%] object-cover object-center -translate-y-[14%]"
-              />
-              {/* Lớp phủ hồng phấn nhạt dịu mắt, giữ rõ ảnh nền */}
-              <div className="absolute inset-0 bg-gradient-to-b from-pink-100/55 via-pink-50/42 to-rose-100/62" />
-            </div>
-          )}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden bg-pink-50">
+            <img
+              src="/bg-hinh.jpg"
+              alt=""
+              className="w-full h-[120%] object-cover object-center -translate-y-[14%]"
+            />
+            {/* Lớp phủ hồng phấn nhạt dịu mắt, giữ rõ ảnh nền */}
+            <div
+              className={`absolute inset-0 ${
+                isFullScreenLesson
+                  ? 'bg-gradient-to-b from-pink-50/82 via-white/75 to-pink-100/85 backdrop-blur-[2px]'
+                  : 'bg-gradient-to-b from-pink-100/55 via-pink-50/42 to-rose-100/62'
+              }`}
+            />
+          </div>
 
           <main
             className={`relative z-10 h-full overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${
-              isFullScreenLesson ? 'safe-area-header safe-area-bottom bg-slate-950/94 backdrop-blur-md' : ''
+              isFullScreenLesson ? 'safe-area-header safe-area-bottom' : ''
             }`}
           >
           {activeInteractiveLesson ? (

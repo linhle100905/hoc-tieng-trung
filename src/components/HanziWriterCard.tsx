@@ -52,10 +52,10 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
         showOutline: true,
         strokeAnimationSpeed: 1.2,
         delayBetweenStrokes: 180,
-        strokeColor: '#ef4444', // Red-500
-        radicalColor: '#f59e0b', // Amber-500
-        outlineColor: '#334155', // Slate-700
-        drawingColor: '#22c55e', // Green-500
+        strokeColor: '#e11d48',
+        radicalColor: '#f472b6',
+        outlineColor: '#fbcfe8',
+        drawingColor: '#10b981',
         showHintAfterMisses: 2,
         highlightOnComplete: true,
       });
@@ -113,22 +113,22 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center bg-slate-800/80 backdrop-blur border border-slate-700/60 rounded-3xl p-5 shadow-2xl w-full max-w-sm mx-auto">
+    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
       {/* Header Info */}
       <div className="text-center mb-3">
         <div className="flex items-center justify-center gap-2">
-          <span className="text-2xl font-bold text-red-400">{pinyin}</span>
-          <span className="text-xs bg-red-500/20 text-red-300 font-semibold px-2 py-0.5 rounded-full border border-red-500/30">
+          <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
+          <span className="text-xs bg-pink-100 text-rose-700 font-semibold px-2 py-0.5 rounded-full border border-pink-200">
             Hán Việt: {hanViet}
           </span>
         </div>
-        <p className="text-sm text-slate-300 mt-0.5">{meaning}</p>
+        <p className="text-sm text-rose-800 mt-0.5">{meaning}</p>
       </div>
 
-      {/* Multi-character selector (nếu từ có nhiều hơn 1 chữ Hán như 中国, 谢谢, 再见...) */}
+      {/* Multi-character selector */}
       {charList.length > 1 && (
-        <div className="flex items-center justify-center gap-2 mb-3 bg-slate-900/90 px-3 py-1.5 rounded-2xl border border-slate-700">
-          <span className="text-[11px] text-slate-400 font-medium">Chọn chữ tập viết:</span>
+        <div className="flex items-center justify-center gap-2 mb-3 bg-pink-50/90 px-3 py-1.5 rounded-2xl border border-pink-200">
+          <span className="text-[11px] text-rose-600 font-medium">Chọn chữ tập viết:</span>
           <div className="flex gap-1.5">
             {charList.map((ch, idx) => (
               <button
@@ -136,8 +136,8 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
                 onClick={() => setSelectedCharIndex(idx)}
                 className={`w-8 h-8 rounded-xl text-base font-chinese font-bold transition active:scale-95 flex items-center justify-center ${
                   selectedCharIndex === idx
-                    ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow-md shadow-red-500/30 scale-105'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
+                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm scale-105'
+                    : 'bg-white text-rose-700 border border-pink-200 hover:bg-pink-100'
                 }`}
               >
                 {ch}
@@ -148,14 +148,14 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       )}
 
       {/* Grid Drawing Canvas Area */}
-      <div className="relative p-2 bg-slate-900/90 rounded-2xl border-2 border-slate-700 shadow-inner flex items-center justify-center">
+      <div className="relative p-2 bg-pink-50/90 rounded-2xl border-2 border-pink-200 shadow-inner flex items-center justify-center">
         {/* Mi character grid lines background */}
-        <div className="absolute inset-0 pointer-events-none opacity-20">
+        <div className="absolute inset-0 pointer-events-none opacity-45">
           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <line x1="0" y1="0" x2="100%" y2="100%" stroke="#94a3b8" strokeDasharray="4" />
-            <line x1="100%" y1="0" x2="0" y2="100%" stroke="#94a3b8" strokeDasharray="4" />
-            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#94a3b8" strokeDasharray="4" />
-            <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#94a3b8" strokeDasharray="4" />
+            <line x1="0" y1="0" x2="100%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+            <line x1="100%" y1="0" x2="0" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+            <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#f472b6" strokeDasharray="4" />
           </svg>
         </div>
 
@@ -164,17 +164,17 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
 
         {/* Completion Toast Overlay */}
         {quizComplete && (
-          <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center z-20 animate-fade-in p-4 text-center">
-            <CheckCircle2 className="w-12 h-12 text-green-400 mb-2 animate-bounce" />
-            <h3 className="text-lg font-bold text-white font-chinese">Chữ "{activeChar}" hoàn thành!</h3>
-            <p className="text-xs text-slate-300 mt-1">
+          <div className="absolute inset-0 bg-white/92 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center z-20 animate-fade-in p-4 text-center">
+            <CheckCircle2 className="w-12 h-12 text-emerald-500 mb-2 animate-bounce" />
+            <h3 className="text-lg font-bold text-rose-950 font-chinese">Chữ "{activeChar}" hoàn thành!</h3>
+            <p className="text-xs text-rose-700 mt-1">
               {mistakes === 0
                 ? 'Tuyệt đỉnh! Viết chuẩn không sai nét nào.'
                 : `Rất tốt! Bạn sai ${mistakes} nét.`}
             </p>
             <button
               onClick={handleStartQuiz}
-              className="mt-3 px-4 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-xl text-xs font-bold transition active:scale-95"
+              className="mt-3 px-4 py-1.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-xl text-xs font-bold transition active:scale-95"
             >
               Viết lại
             </button>
@@ -186,10 +186,10 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       <div className="flex items-center gap-2.5 mt-4 w-full">
         <button
           onClick={handleAnimate}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
             mode === 'view'
-              ? 'bg-red-600 text-white shadow-red-600/30'
-              : 'bg-slate-700/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
+              : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
           }`}
         >
           <Play className="w-4 h-4 fill-current" />
@@ -198,10 +198,10 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
 
         <button
           onClick={handleStartQuiz}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-md active:scale-95 ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
             mode === 'quiz'
-              ? 'bg-amber-600 text-white shadow-amber-600/30'
-              : 'bg-slate-700/80 text-slate-300 hover:bg-slate-700'
+              ? 'bg-gradient-to-r from-rose-400 to-pink-500 text-white'
+              : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
           }`}
         >
           <PenTool className="w-4 h-4" />
@@ -210,7 +210,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
 
         <button
           onClick={handleReset}
-          className="p-2.5 rounded-2xl bg-slate-700/80 hover:bg-slate-700 text-slate-300 transition active:scale-95"
+          className="p-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-600 transition active:scale-95"
           title="Vẽ lại"
         >
           <RotateCcw className="w-4 h-4" />
@@ -218,7 +218,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
       </div>
 
       {/* Instructions */}
-      <p className="text-[11px] text-slate-400 mt-3 text-center">
+      <p className="text-[11px] text-rose-500 mt-3 text-center">
         {mode === 'quiz'
           ? '👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận'
           : '👀 Quan sát thứ tự các nét bút thuận và hướng vẽ'}
