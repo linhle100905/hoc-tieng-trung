@@ -42,8 +42,6 @@ import {
   BookOpen,
   PenTool,
   Flame,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
   Menu,
   ChevronDown,
@@ -332,14 +330,6 @@ export const App: React.FC = () => {
       setWordIndex((prev) => prev + 1);
     } else {
       setWordIndex(0);
-    }
-  };
-
-  const handlePrevWord = () => {
-    if (wordIndex > 0) {
-      setWordIndex((prev) => prev - 1);
-    } else {
-      setWordIndex(currentVocabList.length - 1);
     }
   };
 
@@ -739,44 +729,26 @@ export const App: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="flex-1 min-w-0 flex items-center gap-1 bg-pink-50/90 p-1 rounded-2xl border border-pink-200/80">
-                        <button
-                          onClick={handlePrevWord}
-                          className="p-1.5 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
-                          title={t('Từ trước', '上一个词')}
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setShowVocabMenu((v) => !v)}
-                          className={`flex-1 min-w-0 px-2 py-1 rounded-xl border text-[11.5px] font-extrabold flex items-center justify-between gap-1 transition active:scale-95 ${
-                            showVocabMenu
-                              ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-rose-500 text-white shadow-md'
-                              : 'bg-white hover:bg-pink-100/70 border-pink-200 text-rose-950'
+                      <button
+                        type="button"
+                        onClick={() => setShowVocabMenu((v) => !v)}
+                        className={`flex-1 min-w-0 px-3 py-1.5 rounded-2xl border text-xs font-extrabold flex items-center justify-between gap-1.5 transition active:scale-95 ${
+                          showVocabMenu
+                            ? 'bg-gradient-to-r from-pink-500 to-rose-500 border-rose-500 text-white shadow-md'
+                            : 'bg-pink-50/90 hover:bg-pink-100 border-pink-200/80 text-rose-950'
+                        }`}
+                        title={t('Chọn nhanh từ vựng', '快速选择词汇')}
+                      >
+                        <Menu className={`w-3.5 h-3.5 shrink-0 ${showVocabMenu ? 'text-white' : 'text-rose-500'}`} />
+                        <span className="truncate font-chinese">
+                          {wordIndex + 1}/{currentVocabList.length} • {currentWord.hanzi}
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                            showVocabMenu ? 'rotate-180 text-white' : 'text-rose-400'
                           }`}
-                          title={t('Chọn nhanh từ vựng', '快速选择词汇')}
-                        >
-                          <Menu className={`w-3.5 h-3.5 shrink-0 ${showVocabMenu ? 'text-white' : 'text-rose-500'}`} />
-                          <span className="truncate font-chinese">
-                            {wordIndex + 1}/{currentVocabList.length} • {currentWord.hanzi}
-                          </span>
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                              showVocabMenu ? 'rotate-180 text-white' : 'text-rose-400'
-                            }`}
-                          />
-                        </button>
-
-                        <button
-                          onClick={handleNextWord}
-                          className="p-1.5 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
-                          title={t('Từ tiếp theo', '下一个词')}
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                        />
+                      </button>
                     </div>
                   </div>
 
