@@ -429,7 +429,7 @@ export class ChineseSpeechRecognizer {
   }
 }
 
-export const SPEECH_SPEEDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5] as const;
+export const SPEECH_SPEEDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] as const;
 export type SpeechSpeed = (typeof SPEECH_SPEEDS)[number];
 
 export function getNextSpeechSpeed(current: SpeechSpeed): SpeechSpeed {

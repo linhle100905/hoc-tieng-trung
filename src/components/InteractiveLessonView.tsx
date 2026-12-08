@@ -858,7 +858,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                           >
                             <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe (${formatSpeedLabel(speakRate)})`, `听音 (${formatSpeedLabel(speakRate)})`)}
                           </button>
-                          <div className="grid grid-cols-9 gap-1 w-full">
+                          <div className="grid grid-cols-8 gap-1 w-full">
                             {SPEECH_SPEEDS.map((sp) => (
                               <button
                                 key={sp}
@@ -892,7 +892,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
                     <p className="text-base font-semibold text-rose-800">“{currentExercise.targetVietnamese}”</p>
 
-                    {/* Controls: Audio Speed (0.3x - 1.5x) + Toggle Pinyin */}
+                    {/* Controls: Audio Speed (0.3x - 1.0x) + Toggle Pinyin */}
                     <div className="space-y-2 pt-1.5">
                       <div className="flex items-center justify-center gap-2 flex-wrap">
                         <button
@@ -922,7 +922,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-9 gap-1 w-full">
+                      <div className="grid grid-cols-8 gap-1 w-full">
                         {SPEECH_SPEEDS.map((sp) => (
                           <button
                             key={sp}
@@ -944,9 +944,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </div>
             )}
 
-            {/* Speed toggle bar (0.3x - 1.5x) for QA Reflex mode too */}
+            {/* Speed toggle bar (0.3x - 1.0x) for QA Reflex mode too */}
             {currentExercise.speakMode === 'qaReflex' && (
-              <div className="grid grid-cols-9 gap-1 w-full">
+              <div className="grid grid-cols-8 gap-1 w-full">
                 {SPEECH_SPEEDS.map((sp) => (
                   <button
                     key={sp}

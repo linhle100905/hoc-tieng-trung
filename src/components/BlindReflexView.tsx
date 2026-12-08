@@ -372,8 +372,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           </button>
         </div>
 
-        {/* Speed Pills: 0.3x -> 1.5x */}
-        <div className="grid grid-cols-9 gap-1">
+        {/* Speed Pills: 0.3x -> 1.0x */}
+        <div className="grid grid-cols-8 gap-1">
           {SPEECH_SPEEDS.map((sp) => (
             <button
               key={sp}

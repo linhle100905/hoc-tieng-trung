@@ -228,7 +228,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
             type="button"
             onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
             className="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold whitespace-nowrap"
-            title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
+            title={t('Đổi tốc độ đọc (0.3x – 1.0x)', '切换语速 (0.3x – 1.0x)')}
           >
             {formatSpeedLabel(speed)}
           </button>
