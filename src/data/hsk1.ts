@@ -1,3 +1,5 @@
+import { HSK1_EXTRA_VOCAB } from './hsk1Extra';
+
 export interface VocabWord {
   id: number;
   hanzi: string;
@@ -13,7 +15,7 @@ export interface VocabWord {
   tips?: string; // Mẹo nhớ
 }
 
-export const HSK1_VOCAB: VocabWord[] = [
+export const HSK1_CORE_VOCAB: VocabWord[] = [
   {
     id: 1,
     hanzi: "你",
@@ -283,4 +285,14 @@ export const HSK1_VOCAB: VocabWord[] = [
     exampleMeaning: "Một quả táo.",
     tips: "Một nét gạch ngang đơn giản."
   }
+];
+
+const _hsk1Seen = new Set(HSK1_CORE_VOCAB.map((w) => w.hanzi));
+export const HSK1_VOCAB: VocabWord[] = [
+  ...HSK1_CORE_VOCAB,
+  ...HSK1_EXTRA_VOCAB.filter((w) => {
+    if (_hsk1Seen.has(w.hanzi)) return false;
+    _hsk1Seen.add(w.hanzi);
+    return true;
+  })
 ];

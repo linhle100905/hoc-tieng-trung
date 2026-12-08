@@ -1,6 +1,7 @@
 import { VocabWord } from './hsk1';
+import { HSK3_EXTRA_VOCAB } from './hsk3Extra';
 
-export const HSK3_VOCAB: VocabWord[] = [
+const HSK3_CORE_VOCAB: VocabWord[] = [
   {
     id: 201,
     hanzi: "安静",
@@ -131,4 +132,14 @@ export const HSK3_VOCAB: VocabWord[] = [
     exampleMeaning: "Sức khỏe quan trọng hơn tiền bạc.",
     tips: "Trọng (nặng, quý) + Yếu (cần thiết) = Trọng yếu / Quan trọng."
   }
+];
+
+const _hsk3Seen = new Set(HSK3_CORE_VOCAB.map((w) => w.hanzi));
+export const HSK3_VOCAB: VocabWord[] = [
+  ...HSK3_CORE_VOCAB,
+  ...HSK3_EXTRA_VOCAB.filter((w) => {
+    if (_hsk3Seen.has(w.hanzi)) return false;
+    _hsk3Seen.add(w.hanzi);
+    return true;
+  })
 ];

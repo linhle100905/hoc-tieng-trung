@@ -1,6 +1,7 @@
 import { VocabWord } from './hsk1';
+import { HSK2_EXTRA_VOCAB } from './hsk2Extra';
 
-export const HSK2_VOCAB: VocabWord[] = [
+const HSK2_CORE_VOCAB: VocabWord[] = [
   {
     id: 101,
     hanzi: "帮助",
@@ -199,4 +200,14 @@ export const HSK2_VOCAB: VocabWord[] = [
     exampleMeaning: "Tôi muốn đi Bắc Kinh du lịch.",
     tips: "Lữ (đi xa) + Du (du ngoạn) = Du lịch."
   }
+];
+
+const _hsk2Seen = new Set(HSK2_CORE_VOCAB.map((w) => w.hanzi));
+export const HSK2_VOCAB: VocabWord[] = [
+  ...HSK2_CORE_VOCAB,
+  ...HSK2_EXTRA_VOCAB.filter((w) => {
+    if (_hsk2Seen.has(w.hanzi)) return false;
+    _hsk2Seen.add(w.hanzi);
+    return true;
+  })
 ];

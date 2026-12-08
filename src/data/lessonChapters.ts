@@ -2,6 +2,8 @@ import { Exercise, InteractiveLesson } from './lessonExercises';
 import { TopicBank, TopicSentence, TopicWord } from './topicBankTypes';
 import { TOPIC_BANK_1_TO_5 } from './topicBank1to5';
 import { TOPIC_BANK_6_TO_10 } from './topicBank6to10';
+import { TOPIC_BANK_11_TO_17 } from './topicBank11to17';
+import { TOPIC_BANK_18_TO_24 } from './topicBank18to24';
 
 export interface LessonChapter {
   levelNumber: number;
@@ -14,7 +16,12 @@ export interface LessonChapter {
   lesson: InteractiveLesson;
 }
 
-const ALL_TOPIC_BANKS: TopicBank[] = [...TOPIC_BANK_1_TO_5, ...TOPIC_BANK_6_TO_10];
+export const ALL_TOPIC_BANKS: TopicBank[] = [
+  ...TOPIC_BANK_1_TO_5,
+  ...TOPIC_BANK_6_TO_10,
+  ...TOPIC_BANK_11_TO_17,
+  ...TOPIC_BANK_18_TO_24
+];
 
 const CHAPTER_TEMPLATES: Record<
   1 | 2 | 3 | 4,

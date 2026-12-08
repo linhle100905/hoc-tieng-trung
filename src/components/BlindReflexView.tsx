@@ -1,0 +1,546 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { ALL_TOPIC_BANKS } from '../data/lessonChapters';
+import {
+  speakChinese,
+  ChineseSpeechRecognizer,
+  isSpeechRecognitionSupported,
+  evaluateChineseSpeech
+} from '../utils/speech';
+import { normalizeHanziForCompare } from '../utils/pinyinMatch';
+import { soundFx } from '../utils/soundFx';
+import { PinyinChartView } from './PinyinChartView';
+import confetti from 'canvas-confetti';
+import {
+  Headphones,
+  Mic,
+  Volume2,
+  Eye,
+  EyeOff,
+  Keyboard,
+  MessageCircle,
+  Zap,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  Timer,
+  Music,
+  RefreshCw,
+  AlertCircle
+} from 'lucide-react';
+
+interface BlindReflexViewProps {
+  onXpEarned: (xp: number) => void;
+}
+
+type ReflexSubTab = 'reflex' | 'pinyin';
+type DrillMode = 'shadowing' | 'qa' | 'dictation';
+type MonthScope = 'all' | 1 | 2 | 3;
+
+interface DrillItem {
+  id: string;
+  levelNumber: number;
+  topicTitle: string;
+  promptAudio: string; // Audio played first (sentence or question)
+  promptHanzi: string;
+  promptPinyin: string;
+  promptMeaning: string;
+  targetHanzi: string; // Expected spoken / typed response
+  targetPinyin: string;
+  targetMeaning: string;
+}
+
+export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) => {
+  const [subTab, setSubTab] = useState<ReflexSubTab>('reflex');
+  const [drillMode, setDrillMode] = useState<DrillMode>('shadowing');
+  const [monthScope, setMonthScope] = useState<MonthScope>('all');
+  const [speed, setSpeed] = useState<0.85 | 1.0 | 1.15>(1.0);
+
+  const [itemIndex, setItemIndex] = useState(0);
+  const [shuffleSeed, setShuffleSeed] = useState(1);
+  const [revealed, setRevealed] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [spokenText, setSpokenText] = useState('');
+  const [typedText, setTypedText] = useState('');
+  const [result, setResult] = useState<'idle' | 'pass' | 'fail'>('idle');
+  const [micError, setMicError] = useState('');
+  const [countdown, setCountdown] = useState<number>(10);
+  const [combo, setCombo] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+
+  const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
+
+  const drillItems = useMemo<DrillItem[]>(() => {
+    const banks = ALL_TOPIC_BANKS.filter((b) => {
+      if (monthScope === 1) return b.levelNumber >= 1 && b.levelNumber <= 8;
+      if (monthScope === 2) return b.levelNumber >= 9 && b.levelNumber <= 16;
+      if (monthScope === 3) return b.levelNumber >= 17 && b.levelNumber <= 24;
+      return true;
+    });
+
+    const list: DrillItem[] = [];
+    if (drillMode === 'qa') {
+      for (const b of banks) {
+        b.qas.forEach((qa, idx) => {
+          list.push({
+            id: `qa-${b.levelNumber}-${idx}`,
+            levelNumber: b.levelNumber,
+            topicTitle: b.topicTitle,
+            promptAudio: qa.questionHanzi,
+            promptHanzi: qa.questionHanzi,
+            promptPinyin: qa.questionPinyin,
+            promptMeaning: qa.questionMeaning,
+            targetHanzi: qa.answerHanzi,
+            targetPinyin: qa.answerPinyin,
+            targetMeaning: qa.answerMeaning
+          });
+        });
+      }
+    } else {
+      for (const b of banks) {
+        b.sentences.forEach((s, idx) => {
+          list.push({
+            id: `s-${b.levelNumber}-${idx}`,
+            levelNumber: b.levelNumber,
+            topicTitle: b.topicTitle,
+            promptAudio: s.hanzi,
+            promptHanzi: s.hanzi,
+            promptPinyin: s.pinyin,
+            promptMeaning: s.meaning,
+            targetHanzi: s.hanzi,
+            targetPinyin: s.pinyin,
+            targetMeaning: s.meaning
+          });
+        });
+      }
+    }
+
+    return list
+      .map((item, idx) => ({ item, rank: ((idx * 41 + shuffleSeed * 19) % 997) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map((x) => x.item);
+  }, [drillMode, monthScope, shuffleSeed]);
+
+  const currentItem = drillItems[itemIndex % Math.max(1, drillItems.length)];
+
+  // Reset per card & auto-play audio
+  useEffect(() => {
+    if (subTab !== 'reflex' || !currentItem) return;
+    recognizerRef.current?.stop();
+    recognizerRef.current = null;
+    setIsListening(false);
+    setRevealed(false);
+    setSpokenText('');
+    setTypedText('');
+    setResult('idle');
+    setMicError('');
+    setCountdown(10);
+
+    speakChinese(currentItem.promptAudio, speed);
+
+    return () => {
+      recognizerRef.current?.stop();
+    };
+  }, [subTab, currentItem, speed]);
+
+  // 10-second reflex countdown in Blind Q&A mode
+  useEffect(() => {
+    if (subTab !== 'reflex' || drillMode !== 'qa' || result !== 'idle' || revealed) return;
+    if (countdown <= 0) return;
+
+    const t = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [subTab, drillMode, result, revealed, countdown]);
+
+  const handlePlayPrompt = () => {
+    if (!currentItem) return;
+    speakChinese(currentItem.promptAudio, speed);
+  };
+
+  const handlePass = () => {
+    setResult('pass');
+    setRevealed(true);
+    setCombo((c) => c + 1);
+    setCompletedCount((n) => n + 1);
+    onXpEarned(15);
+    soundFx.playSuccess();
+    confetti({ particleCount: 35, spread: 55, origin: { y: 0.65 } });
+  };
+
+  const handleFail = () => {
+    setResult('fail');
+    setCombo(0);
+    soundFx.playWrong();
+  };
+
+  const handleStartMic = () => {
+    if (!currentItem) return;
+    if (isListening) {
+      recognizerRef.current?.stop();
+      return;
+    }
+
+    if (!isSpeechRecognitionSupported()) {
+      setMicError('Trình duyệt hiện tại không hỗ trợ Micro. Bạn có thể chuyển sang "Nghe → Gõ Pinyin" hoặc mở bằng Chrome/Safari.');
+      return;
+    }
+
+    setMicError('');
+    setSpokenText('');
+    setIsListening(true);
+
+    const rec = new ChineseSpeechRecognizer(
+      (transcript, isFinal) => {
+        setSpokenText(transcript);
+        if (isFinal) {
+          setIsListening(false);
+          if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
+            handlePass();
+          } else {
+            handleFail();
+          }
+        }
+      },
+      (err) => {
+        setIsListening(false);
+        setMicError(err);
+      },
+      () => {
+        setIsListening(false);
+      }
+    );
+
+    recognizerRef.current = rec;
+    rec.start();
+  };
+
+  const handleCheckDictation = () => {
+    if (!currentItem || !typedText.trim()) return;
+    const ok =
+      normalizeHanziForCompare(typedText) === normalizeHanziForCompare(currentItem.targetHanzi);
+    if (ok) {
+      handlePass();
+    } else {
+      handleFail();
+    }
+  };
+
+  const handleNext = () => {
+    setItemIndex((i) => i + 1);
+  };
+
+  if (subTab === 'pinyin') {
+    return (
+      <div className="flex flex-col space-y-3 pb-10">
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl">
+          <button
+            onClick={() => setSubTab('reflex')}
+            className="py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white flex items-center justify-center gap-1.5"
+          >
+            <Zap className="w-4 h-4" /> Phản xạ mù chữ
+          </button>
+          <button
+            onClick={() => setSubTab('pinyin')}
+            className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-amber-500 text-white shadow flex items-center justify-center gap-1.5"
+          >
+            <Music className="w-4 h-4" /> Bảng Pinyin & Thanh
+          </button>
+        </div>
+        <PinyinChartView />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col space-y-3 pb-10">
+      {/* Sub-tabs: Blind Reflex vs Pinyin Chart */}
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl">
+        <button
+          onClick={() => setSubTab('reflex')}
+          className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow flex items-center justify-center gap-1.5"
+        >
+          <Zap className="w-4 h-4" /> Phản xạ mù chữ
+        </button>
+        <button
+          onClick={() => setSubTab('pinyin')}
+          className="py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white flex items-center justify-center gap-1.5"
+        >
+          <Music className="w-4 h-4" /> Bảng Pinyin & Thanh
+        </button>
+      </div>
+
+      {/* Control Panel */}
+      <div className="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-3.5 shadow-xl space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-300 bg-rose-500/20 border border-rose-500/35 px-2.5 py-0.5 rounded-full">
+            <Headphones className="w-3 h-3" /> Luyện Tai & Phản Xạ Không Nhìn Chữ
+          </span>
+          <span className="text-[11px] font-extrabold text-amber-400">
+            🔥 Combo {combo} • {completedCount} câu
+          </span>
+        </div>
+
+        {/* 3 Drill Mode Tabs */}
+        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-950/75 rounded-2xl border border-slate-800">
+          {(
+            [
+              { id: 'shadowing', label: 'Nghe & Nhại', icon: Mic },
+              { id: 'qa', label: 'Hỏi–Đáp 10s', icon: MessageCircle },
+              { id: 'dictation', label: 'Nghe→Gõ', icon: Keyboard }
+            ] as { id: DrillMode; label: string; icon: React.ComponentType<{ className?: string }> }[]
+          ).map((m) => {
+            const Icon = m.icon;
+            return (
+              <button
+                key={m.id}
+                onClick={() => {
+                  setDrillMode(m.id);
+                  setItemIndex(0);
+                }}
+                className={`py-1.5 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                  drillMode === m.id
+                    ? 'bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" /> {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Month Filter + Speed Row */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: 'all', label: '24 Ải' },
+                { id: 1, label: 'T1' },
+                { id: 2, label: 'T2' },
+                { id: 3, label: 'T3' }
+              ] as { id: MonthScope; label: string }[]
+            ).map((sc) => (
+              <button
+                key={String(sc.id)}
+                onClick={() => {
+                  setMonthScope(sc.id);
+                  setItemIndex(0);
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition ${
+                  monthScope === sc.id
+                    ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400'
+                }`}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Speed Pills */}
+          <div className="flex items-center gap-1">
+            {([0.85, 1.0, 1.15] as const).map((sp) => (
+              <button
+                key={sp}
+                onClick={() => setSpeed(sp)}
+                className={`px-2 py-1 rounded-xl text-[10px] font-bold border transition ${
+                  speed === sp
+                    ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400'
+                }`}
+              >
+                {sp}x
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                setShuffleSeed((s) => s + 1);
+                setItemIndex(0);
+              }}
+              className="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+              title="Trộn câu mới"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Blind Reflex Card */}
+      {currentItem && (
+        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-bold text-slate-300">
+              Ải {currentItem.levelNumber}: {currentItem.topicTitle}
+            </span>
+            {drillMode === 'qa' && !revealed && (
+              <span
+                className={`inline-flex items-center gap-1 font-extrabold px-2.5 py-0.5 rounded-full border ${
+                  countdown <= 3
+                    ? 'bg-rose-500/25 text-rose-300 border-rose-500/50 animate-pulse'
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                }`}
+              >
+                <Timer className="w-3.5 h-3.5" /> {countdown}s
+              </span>
+            )}
+          </div>
+
+          {/* Big Audio Button (Blind Mode Core) */}
+          <div className="flex flex-col items-center py-2 space-y-2.5">
+            <button
+              onClick={handlePlayPrompt}
+              className="w-24 h-24 rounded-full bg-gradient-to-tr from-rose-600 via-red-500 to-amber-500 flex flex-col items-center justify-center shadow-2xl shadow-rose-500/30 active:scale-95 transition border-4 border-white/20"
+            >
+              <Volume2 className="w-10 h-10 text-white" />
+              <span className="text-[10px] font-extrabold text-white/95 mt-0.5">{speed}x</span>
+            </button>
+            <p className="text-xs text-slate-300 text-center">
+              {drillMode === 'shadowing'
+                ? 'Chạm loa nghe kỹ (đang che chữ) rồi bấm Micro nhại lại!'
+                : drillMode === 'qa'
+                ? 'Nghe câu hỏi (che chữ) và bật phản xạ trả lời trong 10 giây!'
+                : 'Nghe câu không nhìn chữ rồi gõ Pinyin ra chữ Hán!'}
+            </p>
+          </div>
+
+          {/* Blind Mask / Revealed Transcript */}
+          {!revealed ? (
+            <div className="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 text-center space-y-2">
+              {drillMode === 'qa' ? (
+                <>
+                  <p className="text-[10px] uppercase font-bold text-amber-400">
+                    Ý định bạn cần trả lời bằng tiếng Trung:
+                  </p>
+                  <p className="text-base font-bold text-white">“{currentItem.targetMeaning}”</p>
+                </>
+              ) : (
+                <p className="text-xs text-slate-400 italic">
+                  🔒 Chữ Hán & Pinyin đang được che để rèn phản xạ tai thật
+                </p>
+              )}
+
+              <button
+                onClick={() => setRevealed(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 hover:text-sky-300 pt-1"
+              >
+                <Eye className="w-3.5 h-3.5" /> Bí quá? Hé xem chữ Hán & Pinyin
+              </button>
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-2xl bg-slate-950/85 border border-sky-500/40 space-y-2 animate-fade-in">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase text-sky-300">
+                  {drillMode === 'qa' ? 'Câu hỏi & Đáp án mẫu' : 'Nội dung câu gốc'}
+                </span>
+                <button
+                  onClick={() => setRevealed(false)}
+                  className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-white"
+                >
+                  <EyeOff className="w-3 h-3" /> Che lại
+                </button>
+              </div>
+
+              {drillMode === 'qa' && (
+                <div className="pb-2 border-b border-slate-800">
+                  <p className="text-[10px] text-slate-400">Đối phương hỏi:</p>
+                  <p className="text-sm font-bold font-chinese text-slate-200">{currentItem.promptHanzi}</p>
+                  <p className="text-[11px] text-slate-400">{currentItem.promptPinyin} — {currentItem.promptMeaning}</p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-lg font-bold font-chinese text-white">{currentItem.targetHanzi}</p>
+                  <p className="text-xs text-amber-300">{currentItem.targetPinyin}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">{currentItem.targetMeaning}</p>
+                </div>
+                <button
+                  onClick={() => speakChinese(currentItem.targetHanzi, speed)}
+                  className="p-2.5 rounded-xl bg-sky-500/20 text-sky-300 shrink-0"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Input Area: Voice Mic (Shadowing & QA) OR Pinyin Typing (Dictation & QA fallback) */}
+          {drillMode !== 'dictation' ? (
+            <div className="space-y-2.5">
+              <button
+                onClick={handleStartMic}
+                className={`w-full py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 ${
+                  isListening
+                    ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
+                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'
+                }`}
+              >
+                <Mic className="w-5 h-5" />
+                {isListening ? 'Đang nghe giọng bạn... (Bấm để dừng)' : 'Bấm Micro & Nói phản xạ ngay'}
+              </button>
+
+              {spokenText && (
+                <div className="px-3 py-2 rounded-xl bg-slate-950/75 border border-slate-800 text-center">
+                  <span className="text-[10px] text-slate-400 block">Máy nghe được bạn nói:</span>
+                  <span className="text-base font-bold font-chinese text-white">{spokenText}</span>
+                </div>
+              )}
+
+              {micError && (
+                <div className="p-2.5 rounded-xl bg-amber-950/60 border border-amber-500/40 text-[11px] text-amber-200 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <span>{micError}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={typedText}
+                onChange={(e) => {
+                  setTypedText(e.target.value);
+                  setResult('idle');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && typedText.trim()) handleCheckDictation();
+                }}
+                placeholder="Bật bàn phím TQ gõ Pinyin câu vừa nghe..."
+                className="w-full px-3.5 py-3 rounded-2xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-base font-chinese text-white"
+              />
+              <button
+                onClick={handleCheckDictation}
+                disabled={!typedText.trim()}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 disabled:opacity-40 text-white font-extrabold text-sm active:scale-95 transition"
+              >
+                Kiểm tra câu vừa gõ
+              </button>
+            </div>
+          )}
+
+          {/* Result Banner */}
+          {result === 'pass' && (
+            <div className="p-3 rounded-2xl bg-emerald-950/70 border border-emerald-500/50 flex items-center gap-2 text-emerald-300 text-xs font-bold">
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              Phản xạ xuất sắc! +15 XP (Combo {combo})
+            </div>
+          )}
+          {result === 'fail' && (
+            <div className="p-3 rounded-2xl bg-rose-950/70 border border-rose-500/50 flex items-center gap-2 text-rose-200 text-xs font-bold">
+              <XCircle className="w-5 h-5 shrink-0 text-rose-400" />
+              Chưa khớp lắm — hãy bấm loa nghe lại hoặc hé xem đáp án rồi nói lại nhé!
+            </div>
+          )}
+
+          {/* Next Button */}
+          <button
+            onClick={handleNext}
+            className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            Câu phản xạ tiếp theo <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
