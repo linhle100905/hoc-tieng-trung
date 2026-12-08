@@ -1,17 +1,24 @@
 {
-  "name": "Học Tiếng Trung HSK",
+  "name": "Học Tiếng Trung 90 Ngày",
   "short_name": "Tiếng Trung",
-  "description": "Ứng dụng học tiếng Trung HSK, luyện viết chữ Hán, phát âm chuẩn cho người Việt",
+  "description": "Ứng dụng học tiếng Trung 90 ngày giao tiếp, gõ Pinyin, ngữ pháp, SRS và AI Chat",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#dc2626",
+  "background_color": "#fdf2f8",
+  "theme_color": "#fdf2f8",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🇨🇳</text></svg>",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

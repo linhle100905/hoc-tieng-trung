@@ -5,6 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   User
 } from 'firebase/auth';
@@ -253,8 +254,40 @@ export async function loginAccount(rawUsername: string, password: string): Promi
   return cred.user;
 }
 
+export function clearLocalProgressCache(): void {
+  const keys = [
+    'unlocked_level',
+    'completed_chapters',
+    'mastered_words',
+    'completed_grammar_ids',
+    'user_xp',
+    'chinese_streak_v1',
+    'chinese_srs_store_v1',
+    'chinese_srs_daily_v1'
+  ];
+  for (const k of keys) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  }
+  window.dispatchEvent(new CustomEvent(CLOUD_SYNC_EVENT, { detail: null }));
+}
+
 export async function logoutAccount(): Promise<void> {
   await signOut(auth);
+  clearLocalProgressCache();
+}
+
+export async function requestPasswordReset(rawEmail: string): Promise<void> {
+  const cleaned = rawEmail.trim().toLowerCase();
+  if (!cleaned || !cleaned.includes('@') || !cleaned.includes('.')) {
+    throw new Error(
+      'Vui lòng nhập đúng địa chỉ Email (vd: tenban@gmail.com) bạn đã dùng để đăng ký. (Tài khoản dạng tên ngắn không gắn Email sẽ không nhận được thư đặt lại mật khẩu).'
+    );
+  }
+  await sendPasswordResetEmail(auth, cleaned);
 }
 
 export async function updateAccountDisplayName(user: User, newName: string): Promise<void> {

@@ -1,0 +1,457 @@
+export type ChatScenarioId =
+  | 'free'
+  | 'restaurant'
+  | 'shopping'
+  | 'travel'
+  | 'wechat'
+  | 'business';
+
+export interface ChatSuggestion {
+  hanzi: string;
+  pinyin: string;
+  meaning: string;
+}
+
+export interface ChatScenario {
+  id: ChatScenarioId;
+  label: string;
+  icon: string;
+  partnerName: string;
+  partnerAvatar: string;
+  roleDesc: string;
+  opening: {
+    hanzi: string;
+    pinyin: string;
+    vietnamese: string;
+    suggestions: ChatSuggestion[];
+  };
+}
+
+export interface AiTurnReply {
+  replyHanzi: string;
+  replyPinyin: string;
+  replyVietnamese: string;
+  feedback?: string;
+  suggestions: ChatSuggestion[];
+  source: 'gemini' | 'builtin';
+}
+
+export const GEMINI_KEY_STORAGE = 'tiengtrung_gemini_api_key_v1';
+
+export const CHAT_SCENARIOS: ChatScenario[] = [
+  {
+    id: 'free',
+    label: 'Tự do',
+    icon: '🌸',
+    partnerName: 'Tiểu Mỹ (Bạn TQ)',
+    partnerAvatar: '👩🏻',
+    roleDesc: 'Bạn Trung Quốc thân thiện, nói chuyện tự nhiên HSK 1–3',
+    opening: {
+      hanzi: '你好呀！我是小美，很高兴认识你！你叫什么名字，学中文多久啦？',
+      pinyin: 'Nǐ hǎo ya! Wǒ shì Xiǎoměi, hěn gāoxìng rènshi nǐ! Nǐ jiào shénme míngzi, xué Zhōngwén duōjiǔ la?',
+      vietnamese: 'Chào bạn nha! Mình là Tiểu Mỹ, rất vui được làm quen! Bạn tên gì và học tiếng Trung lâu chưa?',
+      suggestions: [
+        { hanzi: '你好！我叫小灵，是越南人。', pinyin: 'Nǐ hǎo! Wǒ jiào Xiǎolíng, shì Yuènán rén.', meaning: 'Chào bạn! Mình tên Tiểu Linh, là người Việt Nam.' },
+        { hanzi: '我刚学中文两个月，请多关照！', pinyin: 'Wǒ gāng xué Zhōngwén liǎng gè yuè, qǐng duō guānzhào!', meaning: 'Mình mới học tiếng Trung 2 tháng, mong bạn chỉ giáo!' }
+      ]
+    }
+  },
+  {
+    id: 'restaurant',
+    label: 'Gọi món',
+    icon: '🍜',
+    partnerName: 'Phục vụ quán',
+    partnerAvatar: '👨🏻‍🍳',
+    roleDesc: 'Nhân viên nhà hàng Trung Quốc',
+    opening: {
+      hanzi: '欢迎光临！请问几位？今天想吃点什么菜？',
+      pinyin: 'Huānyíng guānglín! Qǐngwèn jǐ wèi? Jīntiān xiǎng chī diǎn shénme cài?',
+      vietnamese: 'Chào mừng quý khách! Xin hỏi đi mấy người? Hôm nay bạn muốn ăn món gì?',
+      suggestions: [
+        { hanzi: '两位，请给我看一下菜单。', pinyin: 'Liǎng wèi, qǐng gěi wǒ kàn yíxià càidān.', meaning: 'Hai người, cho tôi xem thực đơn một chút.' },
+        { hanzi: '我想吃牛肉面，不要放辣椒。', pinyin: 'Wǒ xiǎng chī niúròumiàn, búyào fàng làjiāo.', meaning: 'Tôi muốn ăn mì thịt bò, đừng bỏ ớt nhé.' }
+      ]
+    }
+  },
+  {
+    id: 'shopping',
+    label: 'Mua sắm',
+    icon: '🛍️',
+    partnerName: 'Chủ shop Taobao',
+    partnerAvatar: '👩🏻‍💻',
+    roleDesc: 'Chủ tiệm / CSKH bán quần áo & đồ dùng',
+    opening: {
+      hanzi: '亲，欢迎光临！请问看中哪一款？需要什么颜色和尺码？',
+      pinyin: 'Qīn, huānyíng guānglín! Qǐngwèn kànzhòng nǎ yì kuǎn? Xūyào shénme yánsè hé chǐmǎ?',
+      vietnamese: 'Bạn yêu ơi chào mừng đến shop! Bạn ưng mẫu nào? Cần màu gì và size mấy ạ?',
+      suggestions: [
+        { hanzi: '这件白色外套多少钱？有现货吗？', pinyin: 'Zhè jiàn báisè wàitào duōshao qián? Yǒu xiànhuò ma?', meaning: 'Áo khoác trắng này bao nhiêu tiền? Có sẵn không?' },
+        { hanzi: '太贵了，能便宜一点并且包邮吗？', pinyin: 'Tài guì le, néng piányi yìdiǎn bìngqiě bāoyóu ma?', meaning: 'Đắt quá, bớt chút và freeship được không?' }
+      ]
+    }
+  },
+  {
+    id: 'travel',
+    label: 'Du lịch',
+    icon: '✈️',
+    partnerName: 'Người bản địa',
+    partnerAvatar: '🧑🏻',
+    roleDesc: 'Hỏi đường, đi tàu điện, sân bay & du lịch',
+    opening: {
+      hanzi: '你好！看你在找路，请问你想去哪里？需要帮忙吗？',
+      pinyin: 'Nǐ hǎo! Kàn nǐ zài zhǎolù, qǐngwèn nǐ xiǎng qù nǎlǐ? Xūyào bāngmáng ma?',
+      vietnamese: 'Chào bạn! Thấy bạn đang tìm đường, xin hỏi bạn muốn đi đâu? Cần giúp gì không?',
+      suggestions: [
+        { hanzi: '请问去地铁站怎么走？远不远？', pinyin: 'Qǐngwèn qù dìtiězhàn zěnme zǒu? Yuǎn bu yuǎn?', meaning: 'Xin hỏi ra ga tàu điện đi đường nào? Có xa không?' },
+        { hanzi: '附近有什么好玩的地方和美食推荐吗？', pinyin: 'Fùjìn yǒu shénme hǎowán de dìfang hé měishí tuījiàn ma?', meaning: 'Quanh đây có chỗ chơi và món ngon nào gợi ý không?' }
+      ]
+    }
+  },
+  {
+    id: 'wechat',
+    label: 'WeChat',
+    icon: '💬',
+    partnerName: 'Bạn thân TQ',
+    partnerAvatar: '👨🏻',
+    roleDesc: 'Nhắn tin đời sống tự nhiên trên WeChat bằng Pinyin',
+    opening: {
+      hanzi: '在吗？好久不见！最近忙什么呢，周末有空一起吃饭吗？',
+      pinyin: 'Zài ma? Hǎojiǔ bújiàn! Zuìjìn máng shénme ne, zhōumò yǒu kòng yìqǐ chīfàn ma?',
+      vietnamese: 'Online không? Lâu rồi không gặp! Dạo này bận gì thế, cuối tuần rảnh đi ăn chung không?',
+      suggestions: [
+        { hanzi: '在呢！最近工作有点忙，周六下午有空！', pinyin: 'Zài ne! Zuìjìn gōngzuò yǒudiǎn máng, zhōuliù xiàwǔ yǒu kòng!', meaning: 'Có đây! Dạo này việc hơi bận, chiều thứ Bảy mình rảnh!' },
+        { hanzi: '好呀！你想吃火锅还是喝奶茶？', pinyin: 'Hǎo ya! Nǐ xiǎng chī huǒguō háishì hē nǎichá?', meaning: 'Ok luôn! Bạn muốn ăn lẩu hay uống trà sữa?' }
+      ]
+    }
+  },
+  {
+    id: 'business',
+    label: 'Kinh doanh',
+    icon: '🤝',
+    partnerName: 'Đối tác xưởng TQ',
+    partnerAvatar: '👨🏻‍💼',
+    roleDesc: 'Hỏi báo giá sỉ, gửi mẫu, giao hàng & hợp tác',
+    opening: {
+      hanzi: '您好！感谢联系我们工厂。请问您对哪款产品感兴趣，预计采购多少数量？',
+      pinyin: 'Nín hǎo! Gǎnxiè liánxì wǒmen gōngchǎng. Qǐngwèn nín duì nǎ kuǎn chǎnpǐn gǎn xìngqù, yùjì cǎigòu duōshao shùliàng?',
+      vietnamese: 'Chào anh/chị! Cảm ơn đã liên hệ xưởng. Xin hỏi bên mình quan tâm mẫu nào và dự kiến nhập số lượng bao nhiêu?',
+      suggestions: [
+        { hanzi: '您好，请发一份最新的批发报价单。', pinyin: 'Nín hǎo, qǐng fā yí fèn zuìxīn de pīfā bàojiàdān.', meaning: 'Chào anh, vui lòng gửi một bản báo giá sỉ mới nhất.' },
+        { hanzi: '如果订五百件，价格能再优惠吗？', pinyin: 'Rúguǒ dìng wǔbǎi jiàn, jiàgé néng zài yōuhuì ma?', meaning: 'Nếu đặt 500 chiếc, giá còn ưu đãi thêm được không?' }
+      ]
+    }
+  }
+];
+
+function detectCommonVietnameseMistakes(text: string): string | undefined {
+  const t = text.trim();
+  if (/不有/.test(t)) {
+    return '💡 Góp ý ngữ pháp: Phủ định của 有 phải dùng 没有 (méiyǒu), không nói 不有 nhé!';
+  }
+  if (/我是(很高|高|累|忙|热|冷|开心|漂亮|好|饿)/.test(t)) {
+    return '💡 Góp ý ngữ pháp: Trước tính từ dùng 很 (vd: 我很累 / 我很开心), không dùng 是 nhé!';
+  }
+  if (/没[^过吗？?!！。]*了/.test(t) && !/没有了/.test(t)) {
+    return '💡 Góp ý ngữ pháp: Khi phủ định quá khứ bằng 没, nhớ bỏ chữ 了 ở cuối động từ (vd: 我没去 thay vì 我没去了)!';
+  }
+  if (/比.{1,8}很/.test(t)) {
+    return '💡 Góp ý ngữ pháp: Trong câu so sánh chữ 比 không dùng 很 — thay bằng 更 hoặc 得多 nhé!';
+  }
+  return undefined;
+}
+
+function buildBuiltinReply(userText: string, scenarioId: ChatScenarioId): AiTurnReply {
+  const lower = userText.toLowerCase();
+  const feedback = detectCommonVietnameseMistakes(userText);
+
+  const has = (...keys: string[]) => keys.some((k) => userText.includes(k) || lower.includes(k));
+
+  // Greeting / intro
+  if (has('你好', '您好', '早', 'ni hao', 'nin hao', 'hello', 'chào', 'hi')) {
+    return {
+      replyHanzi: '你好呀！今天过得怎么样？你的中文发音很不错哦！',
+      replyPinyin: 'Nǐ hǎo ya! Jīntiān guò de zěnmeyàng? Nǐ de Zhōngwén fāyīn hěn búcuò o!',
+      replyVietnamese: 'Chào bạn nha! Hôm nay của bạn thế nào? Tiếng Trung của bạn ổn lắm đó!',
+      feedback,
+      suggestions: [
+        { hanzi: '我今天很开心，谢谢你！', pinyin: 'Wǒ jīntiān hěn kāixīn, xièxie nǐ!', meaning: 'Hôm nay mình rất vui, cảm ơn bạn!' },
+        { hanzi: '我来自越南，正在练习说中文。', pinyin: 'Wǒ láizì Yuènán, zhèngzài liànxí shuō Zhōngwén.', meaning: 'Mình đến từ Việt Nam, đang luyện nói tiếng Trung.' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Name / nationality / Vietnam
+  if (has('叫', '名字', '越南', '来自', '哪国', 'wo jiao', 'yuenan')) {
+    return {
+      replyHanzi: '哇，原来你是越南朋友！我特别喜欢越南咖啡和河粉，你住在哪座城市呀？',
+      replyPinyin: 'Wa, yuánlái nǐ shì Yuènán péngyou! Wǒ tèbié xǐhuan Yuènán kāfēi hé héfěn, nǐ zhù zài nǎ zuò chéngshì ya?',
+      replyVietnamese: 'Oa, hóa ra bạn là người Việt Nam! Mình cực thích cà phê và phở VN, bạn sống ở thành phố nào thế?',
+      feedback,
+      suggestions: [
+        { hanzi: '我住在胡志明市，欢迎你来玩！', pinyin: 'Wǒ zhù zài Húzhìmíng shì, huānyíng nǐ lái wán!', meaning: 'Mình sống ở TP.HCM, mời bạn sang chơi!' },
+        { hanzi: '我在河内工作，平时喜欢旅游。', pinyin: 'Wǒ zài Hénèi gōngzuò, píngshí xǐhuan lǚyóu.', meaning: 'Mình làm việc ở Hà Nội, bình thường thích du lịch.' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Price / bargaining / shipping
+  if (has('多少钱', '便宜', '贵', '包邮', '打折', '优惠', 'duoshao', 'pianyi', 'gui', 'baoyou')) {
+    return {
+      replyHanzi: '这件质量特别好！既然你这么爽快，我给你打九折，而且包邮，怎么样？',
+      replyPinyin: 'Zhè jiàn zhìliàng tèbié hǎo! Jìrán nǐ zhème shuǎngkuai, wǒ gěi nǐ dǎ jiǔ zhé, érqiě bāoyóu, zěnmeyàng?',
+      replyVietnamese: 'Mẫu này chất lượng tốt lắm! Vì bạn dễ thương nên mình giảm 10% và freeship luôn, thấy sao?',
+      feedback,
+      suggestions: [
+        { hanzi: '太好了！那我要一件白色的M码。', pinyin: 'Tài hǎo le! Nà wǒ yào yí jiàn báisè de M mǎ.', meaning: 'Tuyệt quá! Thế cho tôi 1 chiếc màu trắng size M.' },
+        { hanzi: '今天下单什么时候能发货？', pinyin: 'Jīntiān xiàdān shénme shíhou néng fāhuò?', meaning: 'Hôm nay đặt đơn khi nào gửi hàng được?' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Food / ordering / bill
+  if (has('吃', '喝', '菜单', '辣', '面', '米饭', '火锅', '奶茶', '茶', '咖啡', '买单', 'chi', 'he', 'caidan', 'maidan')) {
+    if (has('买单', '结账', '付钱', 'maidan')) {
+      return {
+        replyHanzi: '好的，一共一百二十块。请问您用微信扫码还是现金付款？',
+        replyPinyin: 'Hǎo de, yígòng yìbǎi èrshí kuài. Qǐngwèn nín yòng Wēixìn sǎomǎ háishì xiànjīn fùkuǎn?',
+        replyVietnamese: 'Vâng ạ, tổng cộng 120 tệ. Xin hỏi bạn quét mã WeChat hay trả tiền mặt?',
+        feedback,
+        suggestions: [
+          { hanzi: '我用微信扫一扫付款。', pinyin: 'Wǒ yòng Wēixìn sǎo yì sǎo fùkuǎn.', meaning: 'Tôi dùng WeChat quét mã thanh toán.' },
+          { hanzi: '菜很好吃，谢谢！', pinyin: 'Cài hěn hǎochī, xièxie!', meaning: 'Món ăn rất ngon, cảm ơn nhé!' }
+        ],
+        source: 'builtin'
+      };
+    }
+    return {
+      replyHanzi: '好的，记下来了！请问还要点一杯冰茶或者果汁吗？忌不忌口？',
+      replyPinyin: 'Hǎo de, jì xiàlái le! Qǐngwèn hái yào diǎn yì bēi bīngchá huòzhě guǒzhī ma? Jì bu jìkǒu?',
+      replyVietnamese: 'Vâng tôi ghi lại rồi! Bạn có muốn gọi thêm trà đá hay nước ép không? Có kiêng món gì không?',
+      feedback,
+      suggestions: [
+        { hanzi: '请给我一杯少糖奶茶，不要太辣。', pinyin: 'Qǐng gěi wǒ yì bēi shǎotáng nǎichá, búyào tài là.', meaning: 'Cho tôi một ly trà sữa ít đường, đừng cay quá.' },
+        { hanzi: '够了，请尽快上菜，谢谢！', pinyin: 'Gòu le, qǐng jǐnkuài shàngcài, xièxie!', meaning: 'Đủ rồi, xin lên món sớm giúp tôi, cảm ơn!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Directions / travel / metro / airport
+  if (has('怎么走', '地铁', '机场', '远', '近', '推荐', '旅游', '打车', 'zenme zou', 'ditie', 'jichang')) {
+    return {
+      replyHanzi: '不远哦！从这里一直往前走两百米，在红绿灯往左拐就看到地铁站了，坐三站就到！',
+      replyPinyin: 'Bù yuǎn o! Cóng zhèlǐ yìzhí wǎng qián zǒu liǎngbǎi mǐ, zài hónglǜdēng wǎng zuǒ guǎi jiù kàndào dìtiězhàn le, zuò sān zhàn jiù dào!',
+      replyVietnamese: 'Không xa đâu! Từ đây đi thẳng 200m, tới đèn đỏ rẽ trái là thấy ga tàu điện, đi 3 trạm là tới!',
+      feedback,
+      suggestions: [
+        { hanzi: '太感谢你了，请问需要换乘吗？', pinyin: 'Tài gǎnxiè nǐ le, qǐngwèn xūyào huànchéng ma?', meaning: 'Cảm ơn nhiều lắm, xin hỏi có cần chuyển tuyến không?' },
+        { hanzi: '我明白了，祝你今天愉快！', pinyin: 'Wǒ míngbai le, zhù nǐ jīntiān yúkuài!', meaning: 'Mình hiểu rồi, chúc bạn một ngày vui vẻ!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Business / quote / sample / order
+  if (has('报价', '样品', '数量', '批发', '合同', '交货', '工厂', '合作', 'baojia', 'yangpin', 'pifa')) {
+    return {
+      replyHanzi: '没问题！五百件以上我们可以按批发价算，而且先寄两个样品给您确认质量，七天内交货。',
+      replyPinyin: 'Méi wèntí! Wǔbǎi jiàn yǐshàng wǒmen kěyǐ àn pīfā jià suàn, érqiě xiān jì liǎng gè yàngpǐn gěi nín quèrèn zhìliàng, qī tiān nèi jiāohuò.',
+      replyVietnamese: 'Không vấn đề! Từ 500 chiếc trở lên bên tôi tính giá sỉ, gửi trước 2 mẫu kiểm chất lượng, giao hàng trong 7 ngày.',
+      feedback,
+      suggestions: [
+        { hanzi: '好，我把收货地址发到你微信。', pinyin: 'Hǎo, wǒ bǎ shōuhuò dìzhǐ fā dào nǐ Wēixìn.', meaning: 'Ok, tôi gửi địa chỉ nhận hàng sang WeChat của anh.' },
+        { hanzi: '请问定金需要付百分之多少？', pinyin: 'Qǐngwèn dìngjīn xūyào fù bǎifēnzhī duōshao?', meaning: 'Xin hỏi tiền cọc cần thanh toán bao nhiêu phần trăm?' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Time / weekend / WeChat / busy
+  if (has('几点', '周末', '有空', '忙', '在吗', '微信', '时间', 'jidian', 'zhoumo', 'youkong', 'weixin')) {
+    return {
+      replyHanzi: '太巧了，我周六下午也有空！那咱们三点在市中心咖啡店见面，边喝边聊吧！',
+      replyPinyin: 'Tài qiǎo le, wǒ zhōuliù xiàwǔ yě yǒu kòng! Nà zánmen sān diǎn zài shìzhōngxīn kāfēidiàn jiànmiàn, biān hē biān liáo ba!',
+      replyVietnamese: 'Trùng hợp quá, chiều thứ Bảy mình cũng rảnh! Vậy 3 giờ mình gặp ở quán cà phê trung tâm, vừa uống vừa tâm sự nhé!',
+      feedback,
+      suggestions: [
+        { hanzi: '一言为定！到时候不见不散。', pinyin: 'Yìyán wéidìng! Dàoshíhou bújiàn búsàn.', meaning: 'Chốt kèo nhé! Tới lúc đó không gặp không về.' },
+        { hanzi: '好的，你把位置发给我吧！', pinyin: 'Hǎo de, nǐ bǎ wèizhi fā gěi wǒ ba!', meaning: 'Ok, bạn gửi vị trí quán cho mình nhé!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Thanks / Sorry / Bye
+  if (has('谢谢', '感谢', 'xiexie', 'ganxie')) {
+    return {
+      replyHanzi: '不客气呀，应该的！以后有任何问题随时用中文找我聊天哦！',
+      replyPinyin: 'Bú kèqi ya, yīnggāi de! Yǐhòu yǒu rènhé wèntí suíshí yòng Zhōngwén zhǎo wǒ liáotiān o!',
+      replyVietnamese: 'Đừng khách sáo nha, việc nên làm mà! Sau này có gì cứ nhắn tiếng Trung nói chuyện với mình nhé!',
+      feedback,
+      suggestions: [
+        { hanzi: '你人真好，那我们明天继续聊！', pinyin: 'Nǐ rén zhēn hǎo, nà wǒmen míngtiān jìxù liáo!', meaning: 'Bạn tốt bụng quá, mai mình nói chuyện tiếp nhé!' },
+        { hanzi: '再见，祝你晚安！', pinyin: 'Zàijiàn, zhù nǐ wǎn’ān!', meaning: 'Tạm biệt, chúc bạn ngủ ngon!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  if (has('再见', '拜拜', '晚安', '回头见', 'zaijian', 'wanan')) {
+    return {
+      replyHanzi: '再见啦！今天聊得很开心，记得每天坚持练习中文哦，明天见！',
+      replyPinyin: 'Zàijiàn la! Jīntiān liáo de hěn kāixīn, jìde měitiān jiānchí liànxí Zhōngwén o, míngtiān jiàn!',
+      replyVietnamese: 'Tạm biệt nha! Hôm nay nói chuyện vui lắm, nhớ kiên trì luyện tiếng Trung mỗi ngày nhé, mai gặp!',
+      feedback,
+      suggestions: [
+        { hanzi: '明天见，拜拜！', pinyin: 'Míngtiān jiàn, bàibai!', meaning: 'Mai gặp nhé, bye bye!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Smart contextual continuation by scenario
+  const fallbacks: Record<ChatScenarioId, AiTurnReply> = {
+    free: {
+      replyHanzi: '说得很有意思！你的中文越来越自然了，那你平时周末最喜欢做什么呢？',
+      replyPinyin: 'Shuō de hěn yǒuyìsi! Nǐ de Zhōngwén yuèláiyuè zìrán le, nà nǐ píngshí zhōumò zuì xǐhuan zuò shénme ne?',
+      replyVietnamese: 'Nói thú vị ghê! Tiếng Trung của bạn ngày càng tự nhiên rồi, bình thường cuối tuần bạn thích làm gì nhất?',
+      feedback,
+      suggestions: [
+        { hanzi: '我喜欢看电影和喝咖啡。', pinyin: 'Wǒ xǐhuan kàn diànyǐng hé hē kāfēi.', meaning: 'Mình thích xem phim và uống cà phê.' },
+        { hanzi: '我经常在家学习中文和听音乐。', pinyin: 'Wǒ jīngcháng zài jiā xuéxí Zhōngwén hé tīng yīnyuè.', meaning: 'Mình thường học tiếng Trung và nghe nhạc ở nhà.' }
+      ],
+      source: 'builtin'
+    },
+    restaurant: {
+      replyHanzi: '明白！我们的招牌菜是番茄炒蛋和牛肉面，您要不要也来一份尝尝？',
+      replyPinyin: 'Míngbai! Wǒmen de zhāopáicài shì fānqié chǎodàn hé niúròumiàn, nín yào bu yào yě lái yí fèn chángchang?',
+      replyVietnamese: 'Đã rõ! Món đặc sản quán em là trứng xào cà chua và mì bò, anh/chị gọi thử một phần không ạ?',
+      feedback,
+      suggestions: [
+        { hanzi: '好，请给我来一份番茄炒蛋和米饭。', pinyin: 'Hǎo, qǐng gěi wǒ lái yí fèn fānqié chǎodàn hé mǐfàn.', meaning: 'Được, cho tôi một phần trứng xào cà chua và cơm.' },
+        { hanzi: '服务员，请问一共多少钱？我要买单。', pinyin: 'Fúwùyuán, qǐngwèn yígòng duōshao qián? Wǒ yào mǎidān.', meaning: 'Phục vụ ơi tổng cộng bao nhiêu tiền? Tôi tính tiền.' }
+      ],
+      source: 'builtin'
+    },
+    shopping: {
+      replyHanzi: '这款现在非常受欢迎，有白色、粉色和黑色，现在买两件还可以立减三十块哦！',
+      replyPinyin: 'Zhè kuǎn xiànzài fēicháng shòu huānyíng, yǒu báisè, fěnsè hé hēisè, xiànzài mǎi liǎng jiàn hái kěyǐ lìjiǎn sānshí kuài o!',
+      replyVietnamese: 'Mẫu này đang cực hot, có trắng, hồng và đen, mua 2 cái được giảm thẳng 30 tệ luôn ạ!',
+      feedback,
+      suggestions: [
+        { hanzi: '我要粉色的，请问可以包邮吗？', pinyin: 'Wǒ yào fěnsè de, qǐngwèn kěyǐ bāoyóu ma?', meaning: 'Mình lấy màu hồng, xin hỏi có freeship không?' },
+        { hanzi: '如果不合适可以退换货吗？', pinyin: 'Rúguǒ bù héshì kěyǐ tuìhuànhuò ma?', meaning: 'Nếu không vừa có đổi trả được không?' }
+      ],
+      source: 'builtin'
+    },
+    travel: {
+      replyHanzi: '放心吧，这里交通非常方便，用手机地图或者坐地铁几分钟就能到达！你还需要问什么路吗？',
+      replyPinyin: 'Fàngxīn ba, zhèlǐ jiāotōng fēicháng fāngbiàn, yòng shǒujī dìtú huòzhě zuò dìtiě jǐ fēnzhōng jiù néng dàodá! Nǐ hái xūyào wèn shénme lù ma?',
+      replyVietnamese: 'Yên tâm nha, giao thông ở đây rất tiện, xem bản đồ hoặc đi tàu điện mấy phút là tới! Bạn còn cần hỏi đường nào nữa không?',
+      feedback,
+      suggestions: [
+        { hanzi: '请问去机场坐几号线地铁？', pinyin: 'Qǐngwèn qù jīchǎng zuò jǐ hàoxiàn dìtiě?', meaning: 'Xin hỏi đi sân bay đi tàu điện tuyến mấy?' },
+        { hanzi: '谢谢你的帮助，祝你开心！', pinyin: 'Xièxie nǐ de bāngzhù, zhù nǐ kāixīn!', meaning: 'Cảm ơn sự giúp đỡ của bạn, chúc bạn vui vẻ!' }
+      ],
+      source: 'builtin'
+    },
+    wechat: {
+      replyHanzi: '哈哈哈收到啦！那你下班以后给我发消息，我们再约具体时间哈！',
+      replyPinyin: 'Hāhāhā shōudào la! Nà nǐ xiàbān yǐhòu gěi wǒ fā xiāoxi, wǒmen zài yuē jùtǐ shíjiān ha!',
+      replyVietnamese: 'Hahaha đã nhận nha! Thế tan làm bạn nhắn tin cho mình, rồi mình chốt giờ cụ thể nhé!',
+      feedback,
+      suggestions: [
+        { hanzi: '好呀，我六点下班就回复你！', pinyin: 'Hǎo ya, wǒ liù diǎn xiàbān jiù huífù nǐ!', meaning: 'Ok nha, 6 giờ tan làm mình rep bạn ngay!' },
+        { hanzi: '我现在不方便听语音，咱们打字聊吧。', pinyin: 'Wǒ xiànzài bù fāngbiàn tīng yǔyīn, zánmen dǎzì liáo ba.', meaning: 'Giờ mình không tiện nghe voice, mình nhắn chữ nhé.' }
+      ],
+      source: 'builtin'
+    },
+    business: {
+      replyHanzi: '好的，我们非常重视长期合作。请告诉我您的具体需求，我马上为您准备详细报价和交货方案。',
+      replyPinyin: 'Hǎo de, wǒmen fēicháng zhòngshì chángqī hézuò. Qǐng gàosu wǒ nín de jùtǐ xūqiú, wǒ mǎshàng wèi nín zhǔnbèi xiángxì bàojià hé jiāohuò fāng’àn.',
+      replyVietnamese: 'Vâng, bên tôi rất coi trọng hợp tác lâu dài. Xin cho biết nhu cầu cụ thể, tôi sẽ gửi báo giá và lịch giao hàng ngay.',
+      feedback,
+      suggestions: [
+        { hanzi: '请先寄两个样品检查质量。', pinyin: 'Qǐng xiān jì liǎng gè yàngpǐn jiǎnchá zhìliàng.', meaning: 'Xin gửi trước 2 mẫu kiểm tra chất lượng.' },
+        { hanzi: '没问题的话，下周我们签合同！', pinyin: 'Méi wèntí de huà, xiàzhōu wǒmen qiān hétong!', meaning: 'Nếu ổn hết thì tuần sau mình ký hợp đồng!' }
+      ],
+      source: 'builtin'
+    }
+  };
+
+  return fallbacks[scenarioId];
+}
+
+export async function generateAiChatReply(
+  userText: string,
+  scenario: ChatScenario,
+  history: { role: 'user' | 'ai'; text: string }[]
+): Promise<AiTurnReply> {
+  const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE)?.trim();
+  if (!apiKey) {
+    return buildBuiltinReply(userText, scenario.id);
+  }
+
+  try {
+    const recentHistory = history
+      .slice(-6)
+      .map((m) => `${m.role === 'user' ? 'Học viên' : scenario.partnerName}: ${m.text}`)
+      .join('\n');
+
+    const systemPrompt = `Bạn là ${scenario.partnerName} (${scenario.roleDesc}), đang trò chuyện tự nhiên bằng tiếng Trung giản thể (trình độ HSK 1-3, ngắn gọn 1-2 câu) với một người Việt Nam đang học tiếng Trung.
+Lịch sử gần đây:
+${recentHistory}
+
+Học viên vừa nói/nhắn: "${userText}"
+
+Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdown):
+{
+  "replyHanzi": "Câu trả lời tự nhiên bằng chữ Hán giản thể (1-2 câu)",
+  "replyPinyin": "Pinyin có dấu thanh điệu chuẩn cho replyHanzi",
+  "replyVietnamese": "Dịch nghĩa tiếng Việt tự nhiên cho replyHanzi",
+  "feedback": "Nếu học viên có lỗi ngữ pháp/từ vựng thì góp ý ngắn 1 câu bằng tiếng Việt, nếu đúng rồi thì khen ngắn hoặc để chuỗi rỗng",
+  "suggestions": [
+    { "hanzi": "Gợi ý 1 học viên có thể đáp lại", "pinyin": "Pinyin gợi ý 1", "meaning": "Nghĩa Việt gợi ý 1" },
+    { "hanzi": "Gợi ý 2 học viên có thể đáp lại", "pinyin": "Pinyin gợi ý 2", "meaning": "Nghĩa Việt gợi ý 2" }
+  ]
+}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: systemPrompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.7 }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      return buildBuiltinReply(userText, scenario.id);
+    }
+
+    const json = await res.json();
+    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawText);
+
+    if (parsed.replyHanzi && parsed.replyPinyin && parsed.replyVietnamese) {
+      return {
+        replyHanzi: parsed.replyHanzi,
+        replyPinyin: parsed.replyPinyin,
+        replyVietnamese: parsed.replyVietnamese,
+        feedback: parsed.feedback || undefined,
+        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : [],
+        source: 'gemini'
+      };
+    }
+  } catch {
+    // Graceful fallback to built-in bilingual partner
+  }
+
+  return buildBuiltinReply(userText, scenario.id);
+}

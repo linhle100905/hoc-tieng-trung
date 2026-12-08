@@ -4,6 +4,7 @@ import {
   registerAccount,
   loginAccount,
   logoutAccount,
+  requestPasswordReset,
   updateAccountDisplayName,
   saveProgressToCloud,
   extractUsername,
@@ -51,9 +52,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onForceSync,
   onProfileUpdated
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -83,6 +85,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setLoading(true);
     try {
+      if (mode === 'forgot') {
+        await requestPasswordReset(resetEmail);
+        setSuccessMsg(
+          'Đã gửi link đặt lại mật khẩu về Email của bạn! Hãy kiểm tra Hộp thư đến (hoặc mục Thư rác/Spam) nhé.'
+        );
+        return;
+      }
       if (mode === 'register') {
         await registerAccount(displayName, username, password);
         setSuccessMsg('Tạo tài khoản thành công! Đã đồng bộ tiến độ lên đám mây.');
@@ -292,120 +301,171 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             中
           </div>
           <h2 className="text-lg font-extrabold text-rose-950 mt-2.5">
-            {mode === 'login' ? 'Đăng nhập học tiếp' : 'Tạo tài khoản học mới'}
+            {mode === 'login'
+              ? 'Đăng nhập học tiếp'
+              : mode === 'register'
+              ? 'Tạo tài khoản học mới'
+              : 'Khôi phục mật khẩu'}
           </h2>
           <p className="text-xs text-rose-600 mt-0.5">
-            Đồng bộ tiến độ tự động giữa Safari, App iPhone & Laptop
+            {mode === 'forgot'
+              ? 'Nhập Gmail đã đăng ký để nhận link tạo mật khẩu mới'
+              : 'Đồng bộ tiến độ tự động giữa Safari, App iPhone & Laptop'}
           </p>
         </div>
 
-        {/* Mode Switcher Tabs */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-pink-50 rounded-2xl border border-pink-200 mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              resetMessages();
-            }}
-            className={`py-2 rounded-xl text-xs font-bold transition ${
-              mode === 'login'
-                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
-                : 'text-rose-600 hover:text-rose-900'
-            }`}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              resetMessages();
-            }}
-            className={`py-2 rounded-xl text-xs font-bold transition ${
-              mode === 'register'
-                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
-                : 'text-rose-600 hover:text-rose-900'
-            }`}
-          >
-            Đăng ký mới
-          </button>
-        </div>
+        {/* Mode Switcher Tabs (ẩn khi đang ở màn hình Quên mật khẩu) */}
+        {mode !== 'forgot' && (
+          <div className="grid grid-cols-2 gap-1 p-1 bg-pink-50 rounded-2xl border border-pink-200 mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                resetMessages();
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition ${
+                mode === 'login'
+                  ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                  : 'text-rose-600 hover:text-rose-900'
+              }`}
+            >
+              Đăng nhập
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                resetMessages();
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition ${
+                mode === 'register'
+                  ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                  : 'text-rose-600 hover:text-rose-900'
+              }`}
+            >
+              Đăng ký mới
+            </button>
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmitAuth} className="space-y-3">
-          {mode === 'register' && (
+          {mode === 'forgot' ? (
             <div>
-              <label className="block text-xs font-bold text-rose-800 mb-1">Tên hiển thị của bạn</label>
+              <label className="block text-xs font-bold text-rose-800 mb-1">
+                Email đã đăng ký tài khoản
+              </label>
               <div className="relative">
-                <Sparkles className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <UserIcon className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Ví dụ: Linh xinh"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="Ví dụ: tenban@gmail.com"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
                 />
               </div>
+              <p className="text-xs text-rose-500 mt-1.5 leading-relaxed">
+                💡 Hệ thống Firebase sẽ gửi link đặt lại mật khẩu trực tiếp vào Gmail này.
+              </p>
             </div>
-          )}
+          ) : (
+            <>
+              {mode === 'register' && (
+                <div>
+                  <label className="block text-xs font-bold text-rose-800 mb-1">Tên hiển thị của bạn</label>
+                  <div className="relative">
+                    <Sparkles className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Ví dụ: Linh xinh"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
+                    />
+                  </div>
+                </div>
+              )}
 
-          <div>
-            <label className="block text-xs font-bold text-rose-800 mb-1">
-              Tên tài khoản (viết liền không dấu)
-            </label>
-            <div className="relative">
-              <UserIcon className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                required
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ví dụ: linh05"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-rose-800 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu..."
-                className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-600 p-1"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-bold text-rose-800 mb-1">Nhập lại mật khẩu</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Nhập lại mật khẩu..."
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
-                />
+              <div>
+                <label className="block text-xs font-bold text-rose-800 mb-1">
+                  {mode === 'register'
+                    ? 'Tên tài khoản hoặc Gmail (khuyên dùng Gmail để quên còn lấy lại được)'
+                    : 'Tên tài khoản hoặc Gmail'}
+                </label>
+                <div className="relative">
+                  <UserIcon className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Ví dụ: linh05 hoặc tenban@gmail.com"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
+                  />
+                </div>
               </div>
-            </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-rose-800">
+                    Mật khẩu (tối thiểu 6 ký tự)
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetEmail(username.includes('@') ? username : '');
+                        setMode('forgot');
+                        resetMessages();
+                      }}
+                      className="text-xs font-bold text-rose-500 hover:text-rose-700 underline"
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu..."
+                    className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-600 p-1"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {mode === 'register' && (
+                <div>
+                  <label className="block text-xs font-bold text-rose-800 mb-1">Nhập lại mật khẩu</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-rose-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Nhập lại mật khẩu..."
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-pink-50/90 border border-pink-200 focus:border-rose-400 focus:bg-white focus:outline-none text-sm font-semibold text-rose-950 placeholder-rose-400"
+                    />
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {errorMsg && (
@@ -429,10 +489,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           >
             {loading
               ? 'Đang xử lý...'
+              : mode === 'forgot'
+              ? 'Gửi link đặt lại mật khẩu'
               : mode === 'login'
               ? 'Đăng nhập ngay'
               : 'Tạo tài khoản & Lưu tiến độ'}
           </button>
+
+          {mode === 'forgot' && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                resetMessages();
+              }}
+              className="w-full py-2 text-xs font-bold text-rose-600 hover:text-rose-800"
+            >
+              ← Quay lại đăng nhập
+            </button>
+          )}
         </form>
 
         <button

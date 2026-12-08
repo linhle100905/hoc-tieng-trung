@@ -9,6 +9,7 @@ import {
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { PinyinChartView } from './PinyinChartView';
+import { AiChatView } from './AiChatView';
 import confetti from 'canvas-confetti';
 import {
   Headphones,
@@ -32,7 +33,7 @@ interface BlindReflexViewProps {
   onXpEarned: (xp: number) => void;
 }
 
-type ReflexSubTab = 'reflex' | 'pinyin';
+type ReflexSubTab = 'reflex' | 'chat' | 'pinyin';
 type DrillMode = 'shadowing' | 'qa' | 'dictation';
 type MonthScope = 'all' | 1 | 2 | 3;
 
@@ -228,23 +229,54 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     setItemIndex((i) => i + 1);
   };
 
+  const renderSubTabs = () => (
+    <div className="grid grid-cols-3 gap-1 p-1 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
+      <button
+        onClick={() => setSubTab('reflex')}
+        className={`py-2 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
+          subTab === 'reflex'
+            ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
+            : 'text-rose-600 hover:text-rose-950'
+        }`}
+      >
+        <Zap className="w-3.5 h-3.5 shrink-0" /> Phản xạ
+      </button>
+      <button
+        onClick={() => setSubTab('chat')}
+        className={`py-2 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
+          subTab === 'chat'
+            ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
+            : 'text-rose-600 hover:text-rose-950'
+        }`}
+      >
+        <MessageCircle className="w-3.5 h-3.5 shrink-0" /> AI Chat
+      </button>
+      <button
+        onClick={() => setSubTab('pinyin')}
+        className={`py-2 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
+          subTab === 'pinyin'
+            ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
+            : 'text-rose-600 hover:text-rose-950'
+        }`}
+      >
+        <Music className="w-3.5 h-3.5 shrink-0" /> Pinyin
+      </button>
+    </div>
+  );
+
+  if (subTab === 'chat') {
+    return (
+      <div className="flex flex-col space-y-3 pb-10">
+        {renderSubTabs()}
+        <AiChatView onXpEarned={onXpEarned} />
+      </div>
+    );
+  }
+
   if (subTab === 'pinyin') {
     return (
       <div className="flex flex-col space-y-3 pb-10">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-2xl">
-          <button
-            onClick={() => setSubTab('reflex')}
-            className="py-2 rounded-xl text-xs font-bold text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
-          >
-            <Zap className="w-4 h-4" /> Phản xạ mù chữ
-          </button>
-          <button
-            onClick={() => setSubTab('pinyin')}
-            className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
-          >
-            <Music className="w-4 h-4" /> Bảng Pinyin & Thanh
-          </button>
-        </div>
+        {renderSubTabs()}
         <PinyinChartView />
       </div>
     );
@@ -252,21 +284,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
   return (
     <div className="flex flex-col space-y-3 pb-10">
-      {/* Sub-tabs: Blind Reflex vs Pinyin Chart */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-2xl">
-        <button
-          onClick={() => setSubTab('reflex')}
-          className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
-        >
-          <Zap className="w-4 h-4" /> Phản xạ mù chữ
-        </button>
-        <button
-          onClick={() => setSubTab('pinyin')}
-          className="py-2 rounded-xl text-xs font-bold text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
-        >
-          <Music className="w-4 h-4" /> Bảng Pinyin & Thanh
-        </button>
-      </div>
+      {renderSubTabs()}
 
       {/* Control Panel */}
       <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl space-y-2.5">

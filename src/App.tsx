@@ -103,6 +103,7 @@ export const App: React.FC = () => {
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [syncError, setSyncError] = useState('');
   const isApplyingCloudRef = useRef(false);
+  const prevUserIdRef = useRef<string | null>(null);
   const syncTimerRef = useRef<number | null>(null);
 
   // Active HSK vocab list
@@ -147,6 +148,8 @@ export const App: React.FC = () => {
     let unsubCloud: (() => void) | null = null;
 
     const unsubAuth = onAuthStateChanged(auth, (user) => {
+      const wasLoggedIn = prevUserIdRef.current !== null;
+      prevUserIdRef.current = user ? user.uid : null;
       setCurrentUser(user);
       setUserDisplayName(user ? user.displayName || extractUsername(user) : '');
 
@@ -186,7 +189,14 @@ export const App: React.FC = () => {
         );
       } else {
         setSyncStatus('idle');
-        if (!sessionStorage.getItem('dismissed_auth_modal')) {
+        if (wasLoggedIn) {
+          // Reset state cleanly after Logout so another user on the same phone starts fresh
+          setUnlockedLevel(1);
+          setCompletedChaptersByLevel({});
+          setMasteredWordIds([]);
+          setTotalXp(0);
+          setStreakDays(1);
+        } else if (!sessionStorage.getItem('dismissed_auth_modal')) {
           setShowAuthModal(true);
         }
       }
