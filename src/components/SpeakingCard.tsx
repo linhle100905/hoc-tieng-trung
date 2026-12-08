@@ -123,7 +123,7 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
         <button
           onClick={handleStartSpeaking}
           disabled={isListening}
-          className={`relative p-3.5 rounded-xl flex items-center justify-center transition-all duration-300 shadow-lg active:scale-95 ${
+          className={`relative w-20 h-20 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 ${
             isListening
               ? 'bg-red-500 text-white shadow-red-500/50 scale-105'
               : status === 'success'
@@ -133,13 +133,19 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
         >
           {isListening ? (
             <>
-              <span className="absolute inset-0 rounded-xl bg-red-500 animate-ping opacity-75" />
-              <Mic className="w-6 h-6 relative z-10 animate-pulse" />
+              <span className="absolute inset-0 rounded-2xl bg-red-500 animate-ping opacity-75" />
+              <Mic className="w-9 h-9 relative z-10 animate-pulse" />
             </>
           ) : (
-            <Mic className="w-6 h-6" />
+            <Mic className="w-9 h-9" />
           )}
         </button>
+
+        <p className="text-xs text-slate-300 mt-3 font-medium">
+          {isListening
+            ? 'Đang lắng nghe bạn nói tiếng Trung...'
+            : 'Bấm micro và đọc to chữ trên'}
+        </p>
       </div>
 
       {/* Recognition Results */}

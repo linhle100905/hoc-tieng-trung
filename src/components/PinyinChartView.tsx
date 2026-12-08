@@ -238,12 +238,12 @@ export const PinyinChartView: React.FC = () => {
 
             {/* Pinned Bottom Next Button */}
             {selectedTone !== null && (
-              <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70 flex justify-center">
+              <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
                 <button
                   onClick={handleNextQuestion}
-                  className="px-6 py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-xl text-xs shadow-md transition active:scale-95"
+                  className="w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-xs shadow-lg transition active:scale-95"
                 >
-                  {t('Tiếp theo', '下一题')}
+                  {t('Câu tiếp theo ➜', '下一题 ➜')}
                 </button>
               </div>
             )}

@@ -228,7 +228,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
             type="button"
             onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
             className="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold whitespace-nowrap"
-            title={t('Đổi tốc độ đọc (0.3x – 1.0x)', '切换语速 (0.3x – 1.0x)')}
+            title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
           >
             {formatSpeedLabel(speed)}
           </button>
@@ -343,18 +343,19 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               "{currentTurn.hanzi}" {!hidePinyin && `(${currentTurn.pinyin})`}
             </p>
 
-            <div className="flex items-center justify-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleStartSpeakingTurn}
-                aria-label={t('Micro thu âm', '麦克风录音')}
-                title={isListeningMic ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                className={`p-2.5 rounded-xl flex items-center justify-center shadow-md transition active:scale-95 ${
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap shadow-lg transition active:scale-95 ${
                   isListeningMic
-                    ? 'bg-red-500 text-white animate-pulse ring-2 ring-red-500/40'
+                    ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >
-                <Mic className="w-5 h-5" />
+                <Mic className="w-4 h-4 shrink-0" />
+                {isListeningMic
+                  ? t('Đang nghe... (Chạm dừng)', '聆听中...（点击停止）')
+                  : t('Bấm Micro và đọc', '按麦克风朗读')}
               </button>
 
               <button
@@ -362,9 +363,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   recognizerRef.current?.stop();
                   handleSkipOrNext();
                 }}
-                className="px-4 py-2.5 text-xs font-bold text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
+                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-2xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
               >
-                {t('Tiếp theo', '下一句')}
+                {t('Bỏ qua →', '跳过 →')}
               </button>
             </div>
 
@@ -396,9 +397,9 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
             <button
               onClick={handleSkipOrNext}
-              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-xl text-xs font-bold"
+              className="px-4 py-2 bg-white/85 hover:bg-pink-100/90 text-rose-950 rounded-2xl text-xs font-semibold flex items-center gap-1"
             >
-              {t('Tiếp theo', '下一句')}
+              {t('Tiếp tục →', '继续 →')}
             </button>
           </div>
         )}
