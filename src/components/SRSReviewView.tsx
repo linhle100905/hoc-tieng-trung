@@ -186,7 +186,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         </div>
 
         <QuizView
-          vocabList={[...scopedWords].sort(() => 0.5 - Math.random()).slice(0, 25)}
+          key={scope}
+          vocabList={scopedWords}
           onScoreEarned={onXpEarned}
         />
       </div>
