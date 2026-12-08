@@ -190,6 +190,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     }
 
     setMicError('');
+    setResult('idle');
     setSpokenText('');
     setIsListening(true);
 
@@ -198,14 +199,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         setSpokenText(transcript);
         if (isFinal) {
           setIsListening(false);
-          if (drillMode === 'qa') {
-            const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
-            if (chineseChars.length >= 2) {
-              handlePass();
-            } else {
-              handleFail();
-            }
-          } else if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
+          if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
             handlePass();
           } else {
             handleFail();
@@ -422,6 +416,17 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   </span>
                 </button>
 
+                {drillMode === 'qa' && !revealed && (
+                  <div className="w-full px-3 py-2 rounded-2xl bg-pink-50/90 border border-pink-200/80 text-center">
+                    <span className="text-[10.5px] font-bold uppercase text-amber-600 block">
+                      {t('Gợi ý ý cần trả lời:', '建议回答内容：')}
+                    </span>
+                    <p className="text-xs font-bold text-rose-950 mt-0.5">
+                      “{currentItem.targetMeaning}”
+                    </p>
+                  </div>
+                )}
+
                 {!revealed && (
                   <button
                     onClick={() => setRevealed(true)}
@@ -429,18 +434,18 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   >
                     <Eye className="w-3.5 h-3.5" />
                     {drillMode === 'qa'
-                      ? t('Xem câu hỏi gốc', '查看原问题')
+                      ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
                       : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
                   </button>
                 )}
               </div>
 
-              {/* Revealed Transcript (chỉ hiện khi người dùng chủ động bấm Xem) */}
+              {/* Revealed Transcript (chỉ hiện khi người dùng chủ động bấm Xem hoặc nói đúng) */}
               {revealed && (
-                <div className="p-3 rounded-2xl bg-rose-50/90 border border-sky-500/40 space-y-1.5 animate-fade-in">
+                <div className="p-3 rounded-2xl bg-rose-50/90 border border-sky-500/40 space-y-2 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase text-sky-700">
-                      {drillMode === 'qa' ? t('Câu hỏi gốc', '原问题') : t('Nội dung câu gốc', '原句内容')}
+                      {drillMode === 'qa' ? t('Câu hỏi & Đáp án mẫu', '原问题与参考回答') : t('Nội dung câu gốc', '原句内容')}
                     </span>
                     <button
                       onClick={() => setRevealed(false)}
@@ -451,18 +456,35 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   </div>
 
                   {drillMode === 'qa' ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-base font-bold font-chinese text-rose-950">{currentItem.promptHanzi}</p>
-                        <p className="text-xs text-amber-700">{currentItem.promptPinyin}</p>
-                        <p className="text-xs text-rose-800 mt-0.5">{currentItem.promptMeaning}</p>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-rose-500">{t('Hỏi:', '问：')}</span>
+                          <p className="text-sm font-bold font-chinese text-rose-950">{currentItem.promptHanzi}</p>
+                          <p className="text-[11.5px] text-amber-700 font-mono">{currentItem.promptPinyin}</p>
+                          <p className="text-xs text-rose-800">{currentItem.promptMeaning}</p>
+                        </div>
+                        <button
+                          onClick={() => speakChinese(currentItem.promptHanzi, speed)}
+                          className="p-2 rounded-xl bg-sky-500/20 text-sky-700 shrink-0"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
                       </div>
-                      <button
-                        onClick={() => speakChinese(currentItem.promptHanzi, speed)}
-                        className="p-2 rounded-xl bg-sky-500/20 text-sky-700 shrink-0"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
+                      <div className="pt-1.5 border-t border-pink-200/80 flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-emerald-600">{t('Đáp:', '答：')}</span>
+                          <p className="text-sm font-bold font-chinese text-emerald-800">{currentItem.targetHanzi}</p>
+                          <p className="text-[11.5px] text-amber-700 font-mono">{currentItem.targetPinyin}</p>
+                          <p className="text-xs text-rose-800">{currentItem.targetMeaning}</p>
+                        </div>
+                        <button
+                          onClick={() => speakChinese(currentItem.targetHanzi, speed)}
+                          className="p-2 rounded-xl bg-emerald-500/20 text-emerald-700 shrink-0"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
@@ -495,72 +517,116 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   <span>{micError}</span>
                 </div>
               )}
-
-              {/* Result Banner */}
-              {result === 'pass' && (
-                <div className="p-2.5 rounded-2xl bg-emerald-50/90 border border-emerald-500/50 flex items-center gap-2 text-emerald-700 text-xs font-bold">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  {t(`Phản xạ xuất sắc! +15 XP (Combo ${combo})`, `反应太棒了！+15 XP（连对 ${combo}）`)}
-                </div>
-              )}
-              {result === 'fail' && (
-                <div className="p-2.5 rounded-2xl bg-rose-50/90 border border-rose-500/50 flex items-center gap-2 text-rose-800 text-xs font-bold">
-                  <XCircle className="w-5 h-5 shrink-0 text-rose-400" />
-                  {t(
-                    'Chưa khớp lắm — hãy bấm loa nghe lại hoặc hé xem đáp án rồi nói lại nhé!',
-                    '还不太准确，点喇叭再听一遍或查看答案后再试一次吧！'
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Pinned Bottom Controls: Voice Mic / Dictation + Next Question */}
+          {/* Pinned Bottom Controls: Banner Đúng/Sai (giống các ải trước) hoặc Micro / Nghe->Gõ */}
           <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70 space-y-2">
-            {drillMode !== 'dictation' ? (
-              <button
-                onClick={handleStartMic}
-                aria-label={t('Micro thu âm', '麦克风录音')}
-                title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
-                  isListening
-                    ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
-                }`}
-              >
-                <Mic className="w-6 h-6" />
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={typedText}
-                  onChange={(e) => {
-                    setTypedText(e.target.value);
-                    setResult('idle');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && typedText.trim()) handleCheckDictation();
-                  }}
-                  placeholder={t('Bật bàn phím TQ gõ Pinyin...', '切换中文输入法打字...')}
-                  className="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-amber-400 focus:outline-none text-sm font-chinese text-rose-950"
-                />
+            {result === 'pass' ? (
+              <div className="p-3 rounded-2xl bg-emerald-50/95 border border-emerald-400/70 flex items-center justify-between gap-2 text-emerald-700 animate-fade-in shadow-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-rose-950">
+                      {t('Chính xác! Xuất sắc!', '回答正确！太棒了！')}
+                    </p>
+                    <p className="text-xs text-emerald-600 font-semibold truncate">
+                      {t(`+15 XP • Combo ${combo}`, `+15 XP • 连对 ${combo}`)}
+                    </p>
+                  </div>
+                </div>
                 <button
-                  onClick={handleCheckDictation}
-                  disabled={!typedText.trim()}
-                  className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 disabled:opacity-40 text-white font-extrabold text-xs active:scale-95 transition shrink-0"
+                  onClick={handleNext}
+                  className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-xl text-xs shadow-md transition active:scale-95 shrink-0"
                 >
-                  {t('Kiểm tra', '检查')}
+                  {t('Tiếp theo', '下一题')}
                 </button>
               </div>
-            )}
+            ) : result === 'fail' ? (
+              <div className="p-3 rounded-2xl bg-rose-50/95 border border-rose-400/70 flex items-center justify-between gap-2 text-rose-800 animate-fade-in shadow-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <XCircle className="w-6 h-6 text-rose-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-rose-950">
+                      {t('Chưa chính xác!', '还不太准确！')}
+                    </p>
+                    <p className="text-[11.5px] text-rose-700 leading-snug">
+                      {drillMode === 'dictation'
+                        ? `${t('Đáp án:', '答案：')} ${currentItem.targetHanzi} (${currentItem.targetPinyin})`
+                        : t(
+                            'Máy nghe chưa khớp câu mẫu. Bạn có thể đọc lại hoặc bỏ qua.',
+                            '语音不太匹配，请重读或下一题。'
+                          )}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => {
+                      setResult('idle');
+                      setSpokenText('');
+                      setMicError('');
+                    }}
+                    className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition active:scale-95"
+                  >
+                    {t('Thử lại', '重试')}
+                  </button>
+                  <button
+                    onClick={handleNext}
+                    className="px-3 py-2 bg-white hover:bg-pink-50 text-rose-900 font-bold rounded-xl text-xs border border-pink-200 transition active:scale-95"
+                  >
+                    {t('Tiếp theo', '下一题')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {drillMode !== 'dictation' ? (
+                  <button
+                    onClick={handleStartMic}
+                    aria-label={t('Micro thu âm', '麦克风录音')}
+                    title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
+                    className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
+                      isListening
+                        ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
+                        : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                    }`}
+                  >
+                    <Mic className="w-6 h-6" />
+                  </button>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={typedText}
+                      onChange={(e) => {
+                        setTypedText(e.target.value);
+                        setResult('idle');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && typedText.trim()) handleCheckDictation();
+                      }}
+                      placeholder={t('Bật bàn phím TQ gõ Pinyin...', '切换中文输入法打字...')}
+                      className="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 focus:border-amber-400 focus:outline-none text-sm font-chinese text-rose-950"
+                    />
+                    <button
+                      onClick={handleCheckDictation}
+                      disabled={!typedText.trim()}
+                      className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 disabled:opacity-40 text-white font-extrabold text-xs active:scale-95 transition shrink-0"
+                    >
+                      {t('Kiểm tra', '检查')}
+                    </button>
+                  </div>
+                )}
 
-            <button
-              onClick={handleNext}
-              className="w-full py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center transition active:scale-95"
-            >
-              {t('Tiếp theo', '下一题')}
-            </button>
+                <button
+                  onClick={handleNext}
+                  className="w-full py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-900 font-bold text-xs flex items-center justify-center transition active:scale-95"
+                >
+                  {t('Tiếp theo', '下一题')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

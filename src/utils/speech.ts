@@ -337,6 +337,14 @@ export class ChineseSpeechRecognizer {
   private latestTranscript = '';
   private hasFinalized = false;
   private hasError = false;
+  private silenceTimer: number | null = null;
+
+  private clearSilenceTimer() {
+    if (this.silenceTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.silenceTimer);
+      this.silenceTimer = null;
+    }
+  }
 
   constructor(
     private onResult: (text: string, isFinal: boolean) => void,
@@ -364,14 +372,27 @@ export class ChineseSpeechRecognizer {
 
         const clean = fullTranscript.trim();
         this.latestTranscript = clean;
+        this.clearSilenceTimer();
 
         if (isAnyFinal) {
           this.hasFinalized = true;
+        } else if (clean && typeof window !== 'undefined') {
+          // Auto-finalize shortly after speaker pauses so mobile Safari doesn't hang before grading
+          this.silenceTimer = window.setTimeout(() => {
+            if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
+              try {
+                this.recognition.stop();
+              } catch {
+                // ignore if already stopped
+              }
+            }
+          }, 1100);
         }
         this.onResult(clean, isAnyFinal);
       };
 
       this.recognition.onerror = (event: any) => {
+        this.clearSilenceTimer();
         this.hasError = true;
         ensurePlaybackAudioSession();
         const friendlyMsg = formatSpeechError(event.error || 'unknown');
@@ -381,6 +402,7 @@ export class ChineseSpeechRecognizer {
       };
 
       this.recognition.onend = () => {
+        this.clearSilenceTimer();
         ensurePlaybackAudioSession();
         // On iOS Safari / some mobile browsers, onend fires with only interim results and never emits isFinal=true
         if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
@@ -400,6 +422,7 @@ export class ChineseSpeechRecognizer {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
         }
+        this.clearSilenceTimer();
         setRecordAudioSession();
         this.latestTranscript = '';
         this.hasFinalized = false;
@@ -407,6 +430,7 @@ export class ChineseSpeechRecognizer {
         this.recognition.start();
       } catch (e) {
         console.warn('Speech recognition already started or error', e);
+        this.clearSilenceTimer();
         ensurePlaybackAudioSession();
         this.onError('Không thể bật Micro lúc này. Hãy thử lại hoặc bấm "Bỏ qua câu nói".');
         this.onEnd();
@@ -418,6 +442,7 @@ export class ChineseSpeechRecognizer {
   }
 
   public stop() {
+    this.clearSilenceTimer();
     if (this.recognition) {
       try {
         this.recognition.stop();
@@ -429,7 +454,7 @@ export class ChineseSpeechRecognizer {
   }
 }
 
-export const SPEECH_SPEEDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] as const;
+export const SPEECH_SPEEDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5] as const;
 export type SpeechSpeed = (typeof SPEECH_SPEEDS)[number];
 
 export function getNextSpeechSpeed(current: SpeechSpeed): SpeechSpeed {
