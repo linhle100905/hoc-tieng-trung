@@ -469,8 +469,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
       {/* EXERCISE CONTENT AREA: CĂN GIỮA THOÁNG ĐÃNG */}
       <div className="flex-1 min-h-0 overflow-y-auto py-3.5 flex flex-col justify-center">
-        {/* Prompt title inside Frosted White Glass Pill (ẩn ở bài tập nói để gọn, không lặp chữ) */}
-        {currentExercise.type !== 'speak' && (
+        {/* Prompt title inside Frosted White Glass Pill (ẩn ở bài intro & bài nói để gọn) */}
+        {currentExercise.type !== 'speak' && currentExercise.type !== 'intro' && (
           <div className="w-full max-w-sm mx-auto mb-3 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-4 py-2.5 shadow-sm shadow-pink-200/35">
             <h3 className="text-sm font-bold text-rose-950 text-center leading-snug">
               {currentExercise.prompt}

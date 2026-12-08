@@ -37,14 +37,14 @@ const CHAPTER_TEMPLATES: Record<
     title: 'Khởi động, Từ mới & Tập nói',
     difficultyLabel: 'Cấp 1 • Cơ bản',
     badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-    description: '48 câu theo chu trình 4 bước (12 câu nói Micro): Học từ → Tập nói → Chọn nghĩa → Gõ Pinyin ra chữ Hán.',
+    description: '48 câu (12 câu nói Micro): Học từ → Tập nói → Chọn nghĩa → Gõ Pinyin ra chữ Hán.',
     xpReward: 65
   },
   2: {
     title: 'Ghép câu, Gõ Pinyin & Nói câu',
     difficultyLabel: 'Cấp 2 • Trung bình',
     badgeColor: 'bg-sky-50 text-sky-700 border-sky-300',
-    description: '51 câu gồm 3 câu nhắc lại Chương 1 (cùng chủ đề) + 6 từ mở rộng 4 bước & 8 mẫu câu ghép, gõ Hán, nói Micro.',
+    description: '51 câu gồm 3 câu nhắc lại Chương 1 (cùng chủ đề) + 6 từ mở rộng & 8 mẫu câu ghép, gõ Hán, nói Micro.',
     xpReward: 75
   },
   3: {
@@ -281,7 +281,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       {
         id: 0,
         type: 'intro' as const,
-        prompt: `Bước 1/4 • Học từ mới (${topicTitle}):`,
+        prompt: `Học từ mới (${topicTitle}):`,
         targetHanzi: words[i].hanzi,
         targetPinyin: words[i].pinyin,
         hanViet: words[i].hanViet,
@@ -294,12 +294,12 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         words[i].pinyin,
         words[i].meaning,
         'word',
-        'Bước 2/4 • Bấm Micro và tập nói chuẩn phát âm từ vừa học:'
+        'Tập nói phát âm từ vừa học:'
       ),
       {
         id: 0,
         type: 'choice' as const,
-        prompt: `Bước 3/4 • Từ "${words[i].hanzi}" (${words[i].pinyin}) có nghĩa tiếng Việt là gì?`,
+        prompt: `Từ "${words[i].hanzi}" (${words[i].pinyin}) có nghĩa tiếng Việt là gì?`,
         targetHanzi: words[i].hanzi,
         audioText: words[i].hanzi,
         options: buildOptions(
@@ -318,7 +318,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         words[i].hanzi,
         words[i].pinyin,
         words[i].meaning,
-        'Bước 4/4 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
+        'Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
       )
     ])
     .map((ex, idx) => ({ ...ex, id: idx + 1 }));
@@ -360,7 +360,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       {
         id: 0,
         type: 'intro' as const,
-        prompt: `Bước 1/4 • Từ vựng mở rộng (${topicTitle}):`,
+        prompt: `Từ vựng mở rộng (${topicTitle}):`,
         targetHanzi: words[i].hanzi,
         targetPinyin: words[i].pinyin,
         hanViet: words[i].hanViet,
@@ -373,12 +373,12 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         words[i].pinyin,
         words[i].meaning,
         'word',
-        'Bước 2/4 • Tập nói to từ mới vừa học:'
+        'Tập nói to từ mới vừa học:'
       ),
       {
         id: 0,
         type: 'choice' as const,
-        prompt: `Bước 3/4 • Từ "${words[i].hanzi}" (${words[i].pinyin}) mang nghĩa tiếng Việt nào?`,
+        prompt: `Từ "${words[i].hanzi}" (${words[i].pinyin}) mang nghĩa tiếng Việt nào?`,
         targetHanzi: words[i].hanzi,
         audioText: words[i].hanzi,
         options: buildOptions(
@@ -397,7 +397,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         words[i].hanzi,
         words[i].pinyin,
         words[i].meaning,
-        'Bước 4/4 • Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
+        'Dùng bàn phím tiếng Trung gõ Pinyin ra chữ Hán:'
       )
     ]),
     // Sentences 0..4: Ghép Pinyin -> Gõ chữ Hán -> Tập nói cả câu = 15 câu (5 câu nói)
