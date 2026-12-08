@@ -25,7 +25,7 @@ export interface Exercise {
   dialogueContext?: string;
   blankPrefix?: string;
   blankSuffix?: string;
-  speakMode?: 'word' | 'sentence' | 'shadow' | 'qaReflex';
+  speakMode?: 'word' | 'sentence' | 'shadow' | 'qaReflex' | 'hanziRead';
   questionHanzi?: string;
   questionPinyin?: string;
   questionMeaning?: string;
@@ -39,6 +39,7 @@ export interface InteractiveLesson {
   chapterTitle?: string;
   difficultyLabel?: string;
   xpReward?: number;
+  lessonKind?: 'chapter' | 'levelReview';
   exercises: Exercise[];
 }
 

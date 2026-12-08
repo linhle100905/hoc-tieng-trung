@@ -10,7 +10,9 @@ import {
   RotateCcw,
   CheckCircle2,
   UserCheck,
-  AlertCircle
+  AlertCircle,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import {
   speakChinese,
@@ -42,7 +44,16 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   const [micFeedback, setMicFeedback] = useState('');
   const [completedTurns, setCompletedTurns] = useState<number[]>([]);
   const [isFinished, setIsFinished] = useState(false);
+  const [hidePinyin, setHidePinyin] = useState<boolean>(() => {
+    return localStorage.getItem('hide_pinyin_mode') === '1';
+  });
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
+
+  const toggleHidePinyin = () => {
+    const next = !hidePinyin;
+    setHidePinyin(next);
+    localStorage.setItem('hide_pinyin_mode', next ? '1' : '0');
+  };
 
   const turns = level.dialogue;
   const currentTurn: DialogueTurn = turns[activeTurnIndex];
@@ -208,15 +219,31 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
           </h3>
         </div>
 
-        <button
-          onClick={handlePlayAll}
-          disabled={isPlayingFull}
-          className="flex items-center gap-1 px-2.5 py-1.5 bg-pink-100 hover:bg-pink-200 text-rose-700 border border-pink-300 rounded-xl text-[11px] font-bold whitespace-nowrap transition shrink-0"
-          title={t('Nghe toàn bộ bài', '连播全段对话')}
-        >
-          <Play className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
-          <span>{t('Nghe hết', '全篇播放')}</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleHidePinyin}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition border ${
+              hidePinyin
+                ? 'bg-rose-500 text-white border-rose-500'
+                : 'bg-pink-50 hover:bg-pink-100 text-rose-700 border-pink-200'
+            }`}
+            title={t('Ẩn Pinyin để tập đọc Chữ Hán', '隐藏拼音练习朗读汉字')}
+          >
+            {hidePinyin ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span>{hidePinyin ? t('Hiện', '显示') : 'Pinyin'}</span>
+          </button>
+
+          <button
+            onClick={handlePlayAll}
+            disabled={isPlayingFull}
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-pink-100 hover:bg-pink-200 text-rose-700 border border-pink-300 rounded-xl text-[11px] font-bold whitespace-nowrap transition shrink-0"
+            title={t('Nghe toàn bộ bài', '连播全段对话')}
+          >
+            <Play className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
+            <span>{t('Nghe hết', '全篇播放')}</span>
+          </button>
+        </div>
       </div>
 
       {/* Chat Messages Timeline */}
@@ -274,9 +301,11 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 </p>
 
                 {/* Pinyin */}
-                <p className="text-sm font-mono font-semibold text-rose-500 mt-0.5">
-                  {turn.pinyin}
-                </p>
+                {!hidePinyin && (
+                  <p className="text-sm font-mono font-semibold text-rose-500 mt-0.5">
+                    {turn.pinyin}
+                  </p>
+                )}
 
                 {/* Sino-Vietnamese & Meaning */}
                 <div className="mt-2 pt-1.5 border-t border-pink-200/80 text-xs leading-snug">
@@ -298,7 +327,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               <UserCheck className="w-3.5 h-3.5" /> {t('Đến lượt bạn nói câu này!', '轮到你开口说这句啦！')}
             </span>
             <p className="text-xs text-rose-800 mb-2 truncate max-w-xs font-chinese">
-              "{currentTurn.hanzi}" ({currentTurn.pinyin})
+              "{currentTurn.hanzi}" {!hidePinyin && `(${currentTurn.pinyin})`}
             </p>
 
             <div className="flex items-center gap-2">

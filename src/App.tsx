@@ -4,7 +4,7 @@ import { HSK2_VOCAB } from './data/hsk2';
 import { HSK3_VOCAB } from './data/hsk3';
 import { LearningLevel } from './data/conversations';
 import { InteractiveLesson } from './data/lessonExercises';
-import { ALL_LEVEL_CHAPTERS, LessonChapter } from './data/lessonChapters';
+import { ALL_LEVEL_CHAPTERS, LessonChapter, buildLevelReviewLesson } from './data/lessonChapters';
 import { Flashcard } from './components/Flashcard';
 import { HanziWriterCard } from './components/HanziWriterCard';
 import { RoadmapView } from './components/RoadmapView';
@@ -84,6 +84,17 @@ export const App: React.FC = () => {
     return {};
   });
 
+  // Completed post-level 48-question comprehensive reviews: [1, 2, ...]
+  const [completedLevelReviews, setCompletedLevelReviews] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem('completed_level_reviews');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return [];
+  });
+
   // Full-screen interactive modes
   const [activeInteractiveLesson, setActiveInteractiveLesson] = useState<InteractiveLesson | null>(null);
   const [activeDialogueLevel, setActiveDialogueLevel] = useState<LearningLevel | null>(null);
@@ -151,6 +162,10 @@ export const App: React.FC = () => {
   }, [completedChaptersByLevel]);
 
   useEffect(() => {
+    localStorage.setItem('completed_level_reviews', JSON.stringify(completedLevelReviews));
+  }, [completedLevelReviews]);
+
+  useEffect(() => {
     localStorage.setItem('mastered_words', JSON.stringify(masteredWordIds));
   }, [masteredWordIds]);
 
@@ -183,6 +198,7 @@ export const App: React.FC = () => {
             writeLocalProgressSnapshot(cloud);
             setUnlockedLevel(cloud.unlockedLevel || 1);
             setCompletedChaptersByLevel(cloud.completedChaptersByLevel || {});
+            setCompletedLevelReviews(cloud.completedLevelReviews || []);
             setMasteredWordIds(cloud.masteredWordIds || []);
             setTotalXp(cloud.totalXp || 0);
             setStreakData(getStreakData());
@@ -208,6 +224,7 @@ export const App: React.FC = () => {
           // Reset state cleanly after Logout so another user on the same phone starts fresh
           setUnlockedLevel(1);
           setCompletedChaptersByLevel({});
+          setCompletedLevelReviews([]);
           setMasteredWordIds([]);
           setTotalXp(0);
           saveStreakData(evaluateStreakData(null));
@@ -247,7 +264,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     scheduleCloudPush();
-  }, [unlockedLevel, completedChaptersByLevel, masteredWordIds, totalXp, streakData, currentUser]);
+  }, [
+    unlockedLevel,
+    completedChaptersByLevel,
+    completedLevelReviews,
+    masteredWordIds,
+    totalXp,
+    streakData,
+    currentUser
+  ]);
 
   // Re-evaluate streak when returning to the app (catches midnight/day rollover on PWA)
   useEffect(() => {
@@ -331,15 +356,22 @@ export const App: React.FC = () => {
     const lvlNum = activeInteractiveLesson.levelNumber;
     const chNum = activeInteractiveLesson.chapterNumber;
 
+    if (activeInteractiveLesson.lessonKind === 'levelReview') {
+      setCompletedLevelReviews((prev) =>
+        prev.includes(lvlNum) ? prev : [...prev, lvlNum].sort((a, b) => a - b)
+      );
+      if (lvlNum >= unlockedLevel) {
+        setUnlockedLevel(Math.min(TOTAL_LEVELS + 1, lvlNum + 1));
+      }
+      return;
+    }
+
     if (chNum) {
       setCompletedChaptersByLevel((prev) => {
         const existing = prev[lvlNum] || [];
         const updated = existing.includes(chNum)
           ? existing
           : [...existing, chNum].sort((a, b) => a - b);
-        if (updated.length >= 4 && lvlNum >= unlockedLevel) {
-          setUnlockedLevel(Math.min(TOTAL_LEVELS + 1, lvlNum + 1));
-        }
         return { ...prev, [lvlNum]: updated };
       });
     } else if (lvlNum >= unlockedLevel) {
@@ -476,22 +508,64 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* PWA Install & 3-Month Study Tip Banner */}
+            {/* PWA Install, Study Tip & 4-Step Hanzi Reading Guide Banner */}
             {showPwaTip && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-pink-50/95 border border-pink-200 text-xs text-rose-950 animate-fade-in space-y-1.5 shadow-sm">
-                <p className="font-bold text-rose-600">
-                  🎯 {t(
-                    'Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:',
-                    '每天 45 分钟，3 个月掌握中文口语与拼音打字：'
-                  )}
-                </p>
-                <p className="text-xs text-rose-800 leading-relaxed">
-                  {t(
-                    '15p Lộ trình (24 ải) → 10p Ngữ pháp ghép câu → 10p Ôn SRS (SM-2) → 10p Phản xạ mù chữ.',
-                    '15分钟 路线闯关(24关) → 10分钟 语法造句 → 10分钟 间隔复习(SRS) → 10分钟 盲听反应。'
-                  )}
-                </p>
-                <p className="text-xs text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
+              <div className="mt-2.5 p-3 rounded-2xl bg-pink-50/95 border border-pink-200 text-xs text-rose-950 animate-fade-in space-y-2 shadow-sm max-h-[65dvh] overflow-y-auto smooth-scroll">
+                <div className="space-y-1">
+                  <p className="font-bold text-rose-600">
+                    🎯 {t(
+                      'Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:',
+                      '每天 45 分钟，3 个月掌握中文口语与拼音打字：'
+                    )}
+                  </p>
+                  <p className="text-xs text-rose-800 leading-relaxed">
+                    {t(
+                      '15p Lộ trình (24 ải + Ôn ải) → 10p Ngữ pháp ghép câu → 10p Ôn SRS (SM-2) → 10p Phản xạ mù chữ.',
+                      '15分钟 路线闯关(24关+总复习) → 10分钟 语法造句 → 10分钟 间隔复习(SRS) → 10分钟 盲听反应。'
+                    )}
+                  </p>
+                </div>
+
+                <div className="border-t border-pink-200 pt-2 space-y-1">
+                  <p className="font-bold text-rose-600">
+                    👁️ {t(
+                      '4 bước nhìn nhận & tự đọc được Chữ Hán (Cai Pinyin):',
+                      '4 步独立认读汉字技巧（摆脱拼音依赖）：'
+                    )}
+                  </p>
+                  <ul className="space-y-1 text-[11.5px] text-rose-900 leading-relaxed list-disc pl-4">
+                    <li>
+                      <strong>{t('Nhìn khối Bộ thủ:', '先认部首结构：')}</strong>{' '}
+                      {t(
+                        'Tách chữ thành 2–3 khối quen thay vì nhớ nét rời (vd: 好 = 女 phụ nữ + 子 con).',
+                        '把字拆成 2–3 个部件记忆，而非死记单个笔画（如 好 = 女 + 子）。'
+                      )}
+                    </li>
+                    <li>
+                      <strong>{t('Quy tắc Chữ Hình Thanh (~80%):', '形声字规律（约占80%）：')}</strong>{' '}
+                      {t(
+                        '1 nửa gợi nghĩa (氵 nước, 亻 người, 讠 lời nói) + 1 nửa gợi âm (请 qǐng, 清 qīng, 情 qíng chung chữ 青).',
+                        '一半表义（氵、亻、讠）+ 一半表音（请、清、情 都含 青）。'
+                      )}
+                    </li>
+                    <li>
+                      <strong>{t('Bật nút "Ẩn Pinyin" khi học:', '开启“隐藏拼音”练习：')}</strong>{' '}
+                      {t(
+                        'Trên Thẻ từ, Trắc nghiệm & Hội thoại, nhìn Chữ Hán tự đọc to trước rồi mới bấm loa kiểm tra.',
+                        '在词卡、快速测验与对话中先看汉字默读，再点喇叭核对读音。'
+                      )}
+                    </li>
+                    <li>
+                      <strong>{t('Khóa mặt chữ bằng gõ Pinyin:', '用拼音打字锁定字形：')}</strong>{' '}
+                      {t(
+                        'Tập chọn đúng chữ đồng âm (是 / 事 / 市 / 室) ở phần gõ Pinyin & Ôn Ải 48 câu.',
+                        '通过拼音选字（是 / 事 / 市 / 室）和每关 48 题总复习巩固字形。'
+                      )}
+                    </li>
+                  </ul>
+                </div>
+
+                <p className="text-[11px] text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
                   📱 {t(
                     'Cài app điện thoại: Mở bằng Safari/Chrome → Chia sẻ → "Thêm vào Màn hình chính".',
                     '安装到手机桌面：用 Safari/Chrome 打开 → 点击分享 → “添加到主屏幕”。'
@@ -550,6 +624,11 @@ export const App: React.FC = () => {
                       ? () => setActiveInteractiveLesson(nextChapterObj.lesson)
                       : undefined
                   }
+                  isLevelReviewDone={completedLevelReviews.includes(lvlNum)}
+                  onStartLevelReview={() => {
+                    const revLesson = buildLevelReviewLesson(lvlNum);
+                    if (revLesson) setActiveInteractiveLesson(revLesson);
+                  }}
                 />
               );
             })()
@@ -565,8 +644,13 @@ export const App: React.FC = () => {
                 <RoadmapView
                   unlockedLevel={unlockedLevel}
                   completedChaptersByLevel={completedChaptersByLevel}
+                  completedLevelReviews={completedLevelReviews}
                   onStartChapter={(_lvl, chapter: LessonChapter) => {
                     setActiveInteractiveLesson(chapter.lesson);
+                  }}
+                  onStartLevelReview={(level) => {
+                    const revLesson = buildLevelReviewLesson(level.levelNumber);
+                    if (revLesson) setActiveInteractiveLesson(revLesson);
                   }}
                   onStartDialogue={(level) => {
                     setActiveDialogueLevel(level);

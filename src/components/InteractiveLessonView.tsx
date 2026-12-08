@@ -42,6 +42,8 @@ interface InteractiveLessonViewProps {
   onNextChapter?: () => void;
   nextChapterNumber?: number;
   completedChaptersCount?: number;
+  onStartLevelReview?: () => void;
+  isLevelReviewDone?: boolean;
 }
 
 export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
@@ -50,7 +52,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   onComplete,
   onNextChapter,
   nextChapterNumber,
-  completedChaptersCount
+  completedChaptersCount,
+  onStartLevelReview,
+  isLevelReviewDone
 }) => {
   const { lang, t } = useLanguage();
   const [stepIndex, setStepIndex] = useState(0);
@@ -110,10 +114,12 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     setHanziInputText('');
     isComposingRef.current = false;
     setErrorMessage('');
-    setHideSpeakPinyin(currentExercise.speakMode === 'shadow');
+    setHideSpeakPinyin(
+      currentExercise.speakMode === 'shadow' || currentExercise.speakMode === 'hanziRead'
+    );
     setRevealSpeakAnswer(false);
 
-    if (currentExercise.audioText) {
+    if (currentExercise.audioText && currentExercise.speakMode !== 'hanziRead') {
       speakChinese(currentExercise.audioText, currentExercise.type === 'speak' ? speakRate : 0.85);
     }
 
@@ -307,6 +313,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   if (isFinished) {
     const rewardXp = lesson.xpReward || 25;
+    const isLevelReview = lesson.lessonKind === 'levelReview';
     const isAll4Done = (completedChaptersCount ?? 4) >= 4;
     return (
       <div className="flex flex-col items-center justify-center p-6 bg-white/82 rounded-3xl border border-pink-200/80 text-center shadow-2xl my-auto animate-fade-in pt-[max(48px,env(safe-area-inset-top,48px))] pb-[max(36px,env(safe-area-inset-bottom,36px))]">
@@ -314,7 +321,12 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <Trophy className="w-10 h-10 text-amber-600 animate-bounce" />
         </div>
         <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
-          {lesson.chapterNumber
+          {isLevelReview
+            ? t(
+                `Hoàn Thành Ôn Tập Tổng Hợp • Ải ${lesson.levelNumber}`,
+                `完成第 ${lesson.levelNumber} 关综合总复习`
+              )
+            : lesson.chapterNumber
             ? t(
                 `Hoàn Thành Chương ${lesson.chapterNumber}/4 • Ải ${lesson.levelNumber}`,
                 `完成第 ${lesson.chapterNumber}/4 章 • 第 ${lesson.levelNumber} 关`
@@ -330,21 +342,36 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           </span>
         )}
         <p className="text-xs text-rose-800 mt-2">
-          {t(
-            'Bạn vừa tự tay vượt qua toàn bộ các thử thách trong chương này!',
-            '你已经顺利完成了本章节的全部挑战！'
-          )}
+          {isLevelReview
+            ? t(
+                `Xuất sắc! Bạn đã vượt qua trọn bộ ${lesson.exercises.length} câu tổng hợp của Ải này!`,
+                `太棒了！你已完成本关全部 ${lesson.exercises.length} 道综合复习题！`
+              )
+            : t(
+                'Bạn vừa tự tay vượt qua toàn bộ các thử thách trong chương này!',
+                '你已经顺利完成了本章节的全部挑战！'
+              )}
         </p>
 
         <div className="my-5 p-4 bg-white/85 rounded-2xl border border-pink-200/90 w-full max-w-xs">
           <span className="text-xs text-rose-600">{t('Phần thưởng đạt được:', '获得奖励：')}</span>
           <p className="text-3xl font-extrabold text-amber-600 mt-1">+{rewardXp} XP</p>
           <p className="text-xs text-emerald-600 font-semibold mt-1">
-            {isAll4Done
+            {isLevelReview
               ? t(
-                  `🔓 Đã hoàn thành 4/4 chương Ải ${lesson.levelNumber} và mở khóa Ải tiếp theo!`,
-                  `🔓 已完成第 ${lesson.levelNumber} 关 4/4 章节并解锁下一关！`
+                  `🔓 Đã hoàn tất Ải ${lesson.levelNumber} & mở khóa Ải tiếp theo!`,
+                  `🔓 已通关第 ${lesson.levelNumber} 关并解锁下一关！`
                 )
+              : isAll4Done
+              ? isLevelReviewDone
+                ? t(
+                    `🎉 Đã xong 4/4 chương & Ôn tổng hợp Ải ${lesson.levelNumber}!`,
+                    `🎉 已完成第 ${lesson.levelNumber} 关 4/4 章及总复习！`
+                  )
+                : t(
+                    `🎯 Đã xong 4/4 chương! Mở khóa Ải Ôn tập Tổng hợp Ải ${lesson.levelNumber}!`,
+                    `🎯 已完成 4/4 章！已解锁第 ${lesson.levelNumber} 关综合总复习！`
+                  )
               : t(
                   `📌 Tiến độ Ải ${lesson.levelNumber}: ${completedChaptersCount}/4 chương hoàn thành`,
                   `📌 第 ${lesson.levelNumber} 关进度：已完成 ${completedChaptersCount}/4 章`
@@ -353,6 +380,16 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         </div>
 
         <div className="w-full max-w-xs space-y-2.5">
+          {!isLevelReview && isAll4Done && onStartLevelReview && (
+            <button
+              onClick={onStartLevelReview}
+              className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-bold rounded-2xl text-sm shadow-xl shadow-rose-400/30 transition active:scale-95 flex items-center justify-center gap-1.5"
+            >
+              {t(`🎯 Ôn tập Tổng hợp Ải ${lesson.levelNumber} (48 câu)`, `🎯 第 ${lesson.levelNumber} 关总复习 (48题)`)}{' '}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+
           {onNextChapter && nextChapterNumber && (
             <button
               onClick={onNextChapter}
@@ -366,7 +403,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <button
             onClick={onExit}
             className={`w-full py-3 font-bold rounded-2xl text-sm transition active:scale-95 ${
-              onNextChapter && nextChapterNumber
+              (onNextChapter && nextChapterNumber) || (!isLevelReview && isAll4Done && onStartLevelReview)
                 ? 'bg-white/85 hover:bg-pink-100/90 text-rose-900 border border-pink-200/90'
                 : 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white shadow-xl shadow-green-600/30'
             }`}
@@ -403,7 +440,19 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           </span>
         </div>
 
-        {lesson.chapterNumber && (
+        {lesson.lessonKind === 'levelReview' ? (
+          <div className="flex items-center justify-between text-[11px] px-0.5 gap-2">
+            <span className="font-bold text-rose-900 truncate">
+              {t(
+                `Ải ${lesson.levelNumber} • 🎯 Ôn tập Tổng hợp`,
+                `第${lesson.levelNumber}关 • 🎯 综合总复习`
+              )}: {lesson.levelTitle}
+            </span>
+            <span className="text-amber-600 font-bold whitespace-nowrap shrink-0">
+              {translateDifficultyLabel(lesson.difficultyLabel, lang)}
+            </span>
+          </div>
+        ) : lesson.chapterNumber ? (
           <div className="flex items-center justify-between text-[11px] px-0.5 gap-2">
             <span className="font-bold text-rose-900 truncate">
               {t(`Ải ${lesson.levelNumber} • Chương ${lesson.chapterNumber}/4`, `第${lesson.levelNumber}关 • 第${lesson.chapterNumber}/4章`)}: {lesson.chapterTitle}
@@ -412,7 +461,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               {translateDifficultyLabel(lesson.difficultyLabel, lang)}
             </span>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* EXERCISE CONTENT AREA: CĂN GIỮA THOÁNG ĐÃNG */}
@@ -511,16 +560,21 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   >
                     {currentExercise.targetHanzi}
                   </span>
-                  {exercisePos && (
-                    <span
-                      className={`mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
-                    >
-                      {getPosLabel(exercisePos, lang)}
-                    </span>
-                  )}
+                    {exercisePos && (
+                      <span
+                        className={`mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
+                      >
+                        {getPosLabel(exercisePos, lang)}
+                      </span>
+                    )}
+                    {checkStatus !== 'idle' && currentExercise.tips && (
+                      <p className="mt-1.5 text-[11px] text-rose-700 bg-pink-50 border border-pink-200 rounded-xl px-2.5 py-1 leading-snug">
+                        💡 {currentExercise.tips}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             <div className="grid grid-cols-1 gap-2.5">
               {currentExercise.options?.map((opt) => {
@@ -754,55 +808,108 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   {currentExercise.targetHanzi}
                 </h1>
 
-                {!hideSpeakPinyin ? (
-                  <p className="text-xl font-mono font-bold text-rose-500">
-                    {currentExercise.targetPinyin}
-                  </p>
-                ) : (
-                  <p className="text-xs italic text-rose-600 bg-pink-50 border border-pink-200 rounded-full px-3 py-1 inline-block">
-                    🔒 Đang ẩn Pinyin để luyện đọc thẳng mặt chữ Hán
-                  </p>
-                )}
+                {currentExercise.speakMode === 'hanziRead' ? (
+                  <>
+                    {!revealSpeakAnswer && checkStatus !== 'correct' ? (
+                      <div className="space-y-1.5">
+                        <p className="text-xs italic text-rose-600 bg-pink-50 border border-pink-200 rounded-full px-3 py-1 inline-block">
+                          👁️ {t('Nhìn mặt Chữ Hán & tự đọc to (đang ẩn Pinyin)', '只看汉字大声朗读（已隐藏拼音）')}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-1 animate-fade-in">
+                        <p className="text-xl font-mono font-bold text-rose-500">
+                          {currentExercise.targetPinyin}
+                        </p>
+                        <p className="text-base font-semibold text-rose-800">
+                          “{currentExercise.targetVietnamese}”
+                        </p>
+                      </div>
+                    )}
 
-                <p className="text-base font-semibold text-rose-800">“{currentExercise.targetVietnamese}”</p>
+                    {currentExercise.tips && (
+                      <div className="bg-pink-50/90 border border-pink-200/80 rounded-2xl px-3 py-2 text-left text-xs text-rose-800 flex items-start gap-1.5">
+                        <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                        <span>{currentExercise.tips}</span>
+                      </div>
+                    )}
 
-                {/* Controls: Audio Speed (0.8x / 1.0x) + Toggle Pinyin */}
-                <div className="flex items-center justify-center gap-2 flex-wrap pt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
-                  >
-                    <Volume2 className="w-4 h-4 text-rose-500" /> Nghe mẫu ({speakRate}x)
-                  </button>
+                    <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setRevealSpeakAnswer((v) => !v)}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        {revealSpeakAnswer
+                          ? t('Ẩn gợi ý Pinyin', '隐藏拼音提示')
+                          : t('Hé Pinyin & Nghĩa', '偷看拼音与释义')}
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
-                    className="px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
-                    title="Đổi tốc độ nghe chậm / chuẩn"
-                  >
-                    {speakRate === 1.0 ? '🐢 Đọc chậm 0.8x' : '⚡ Tốc độ chuẩn 1.0x'}
-                  </button>
-
-                  {currentExercise.speakMode === 'shadow' && (
-                    <button
-                      type="button"
-                      onClick={() => setHideSpeakPinyin((v) => !v)}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
-                    >
-                      {hideSpeakPinyin ? (
-                        <>
-                          <Eye className="w-3.5 h-3.5" /> Hiện Pinyin
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="w-3.5 h-3.5" /> Ẩn Pinyin
-                        </>
+                      {(revealSpeakAnswer || checkStatus !== 'idle') && (
+                        <button
+                          type="button"
+                          onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                        >
+                          <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe kiểm tra (${speakRate}x)`, `听音核对 (${speakRate}x)`)}
+                        </button>
                       )}
-                    </button>
-                  )}
-                </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {!hideSpeakPinyin ? (
+                      <p className="text-xl font-mono font-bold text-rose-500">
+                        {currentExercise.targetPinyin}
+                      </p>
+                    ) : (
+                      <p className="text-xs italic text-rose-600 bg-pink-50 border border-pink-200 rounded-full px-3 py-1 inline-block">
+                        🔒 {t('Đang ẩn Pinyin để luyện đọc thẳng mặt chữ Hán', '已隐藏拼音，练习直读汉字')}
+                      </p>
+                    )}
+
+                    <p className="text-base font-semibold text-rose-800">“{currentExercise.targetVietnamese}”</p>
+
+                    {/* Controls: Audio Speed (0.8x / 1.0x) + Toggle Pinyin */}
+                    <div className="flex items-center justify-center gap-2 flex-wrap pt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(currentExercise.targetHanzi || '', speakRate)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-900 text-xs font-bold border border-pink-200 active:scale-95"
+                      >
+                        <Volume2 className="w-4 h-4 text-rose-500" /> {t(`Nghe mẫu (${speakRate}x)`, `听范读 (${speakRate}x)`)}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSpeakRate((r) => (r === 1.0 ? 0.8 : 1.0))}
+                        className="px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
+                        title="Đổi tốc độ nghe chậm / chuẩn"
+                      >
+                        {speakRate === 1.0 ? '🐢 Đọc chậm 0.8x' : '⚡ Tốc độ chuẩn 1.0x'}
+                      </button>
+
+                      {currentExercise.speakMode === 'shadow' && (
+                        <button
+                          type="button"
+                          onClick={() => setHideSpeakPinyin((v) => !v)}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-rose-700 active:scale-95"
+                        >
+                          {hideSpeakPinyin ? (
+                            <>
+                              <Eye className="w-3.5 h-3.5" /> {t('Hiện Pinyin', '显示拼音')}
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" /> {t('Ẩn Pinyin', '隐藏拼音')}
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

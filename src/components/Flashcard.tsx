@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Volume2, Rotate3D, Check, X, Sparkles, BookOpen, Lightbulb } from 'lucide-react';
+import { Volume2, Rotate3D, Check, X, Sparkles, BookOpen, Lightbulb, Eye, EyeOff } from 'lucide-react';
 import { VocabWord } from '../data/hsk1';
 import { speakChinese } from '../utils/speech';
 import { useLanguage } from '../utils/i18n';
@@ -16,6 +16,16 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
   const pos = getWordPos(word.hanzi, word.category);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [hidePinyin, setHidePinyin] = useState<boolean>(() => {
+    return localStorage.getItem('hide_pinyin_mode') === '1';
+  });
+
+  const toggleHidePinyin = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const next = !hidePinyin;
+    setHidePinyin(next);
+    localStorage.setItem('hide_pinyin_mode', next ? '1' : '0');
+  };
 
   const handleAudio = async (e: React.MouseEvent, text: string) => {
     e.stopPropagation();
@@ -56,14 +66,30 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             )}
           </div>
 
-          <button
-            onClick={(e) => handleAudio(e, word.hanzi)}
-            disabled={isPlayingAudio}
-            className="p-2.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-500 border border-pink-200 transition active:scale-95 shrink-0"
-            title={t('Nghe phát âm', '听发音')}
-          >
-            <Volume2 className={`w-5 h-5 ${isPlayingAudio ? 'animate-bounce text-rose-600' : ''}`} />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleHidePinyin}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
+                hidePinyin
+                  ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                  : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
+              }`}
+              title={t('Ẩn/Hiện Pinyin để tự đọc Chữ Hán', '隐藏/显示拼音以独立认读汉字')}
+            >
+              {hidePinyin ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>{hidePinyin ? t('Hiện Pinyin', '显示拼音') : t('Ẩn Pinyin', '隐藏拼音')}</span>
+            </button>
+
+            <button
+              onClick={(e) => handleAudio(e, word.hanzi)}
+              disabled={isPlayingAudio}
+              className="p-2.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-500 border border-pink-200 transition active:scale-95 shrink-0"
+              title={t('Nghe phát âm', '听发音')}
+            >
+              <Volume2 className={`w-5 h-5 ${isPlayingAudio ? 'animate-bounce text-rose-600' : ''}`} />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Card Main Body (Chỉ trượt bên trong khung thẻ) */}
@@ -75,16 +101,24 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
                 {word.hanzi}
               </h1>
 
-              <p className="text-2xl font-bold text-rose-500 mt-2 font-mono">
-                {word.pinyin}
-              </p>
+              {!hidePinyin ? (
+                <>
+                  <p className="text-2xl font-bold text-rose-500 mt-2 font-mono">
+                    {word.pinyin}
+                  </p>
 
-              <div className="mt-2.5 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
-                <Sparkles className="w-3.5 h-3.5 text-rose-400" />
-                <span className="text-xs font-semibold text-rose-700">
-                  {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
-                </span>
-              </div>
+                  <div className="mt-2.5 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
+                    <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+                    <span className="text-xs font-semibold text-rose-700">
+                      {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-3 text-xs font-semibold text-rose-600 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
+                  👁️ {t('Nhìn Chữ Hán & tự đọc trước khi bấm loa', '只看汉字先自读，再点喇叭核对')}
+                </p>
+              )}
 
               <p className="text-xs text-rose-400 mt-3.5 flex items-center gap-1.5">
                 <Rotate3D className="w-3.5 h-3.5 text-rose-400" />
@@ -131,7 +165,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
                     <p className="text-sm font-chinese font-semibold text-rose-950 mt-0.5">
                       {word.exampleHanzi}
                     </p>
-                    <p className="text-xs font-mono text-rose-500">{word.examplePinyin}</p>
+                    {!hidePinyin && (
+                      <p className="text-xs font-mono text-rose-500">{word.examplePinyin}</p>
+                    )}
                     <p className="text-xs text-rose-800 mt-0.5">{word.exampleMeaning}</p>
                   </div>
                   <button

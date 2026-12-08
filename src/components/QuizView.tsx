@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { VocabWord } from '../data/hsk1';
-import { Volume2, CheckCircle2, XCircle, RotateCcw, Trophy, Sparkles, ArrowRight } from 'lucide-react';
+import { Volume2, CheckCircle2, XCircle, RotateCcw, Trophy, Sparkles, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
@@ -47,6 +47,15 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [hidePinyin, setHidePinyin] = useState<boolean>(() => {
+    return localStorage.getItem('hide_pinyin_mode') === '1';
+  });
+
+  const toggleHidePinyin = () => {
+    const next = !hidePinyin;
+    setHidePinyin(next);
+    localStorage.setItem('hide_pinyin_mode', next ? '1' : '0');
+  };
 
   const resetSession = useCallback(
     (sourceList: VocabWord[]) => {
@@ -155,10 +164,23 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
     <div className="flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-hidden">
       {/* Pinned Top: Progress header & Target Question */}
       <div className="shrink-0">
-        <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-1.5">
+        <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-1.5 gap-2">
           <span>
             {t(`Câu hỏi ${currentIndex + 1}/${totalQuestions}`, `第 ${currentIndex + 1}/${totalQuestions} 题`)}
           </span>
+          <button
+            type="button"
+            onClick={toggleHidePinyin}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-bold whitespace-nowrap transition active:scale-95 ${
+              hidePinyin
+                ? 'bg-rose-500 text-white border-rose-500'
+                : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
+            }`}
+            title={t('Ẩn Pinyin để luyện nhìn Chữ Hán', '隐藏拼音练习认读汉字')}
+          >
+            {hidePinyin ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            <span>{hidePinyin ? t('Hiện Pinyin', '显示拼音') : t('Ẩn Pinyin', '隐藏拼音')}</span>
+          </button>
           <span className="text-rose-600 font-bold flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" /> +{score} XP
           </span>
@@ -182,9 +204,15 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             </button>
           </div>
           <div className="flex items-center justify-center gap-2 mt-1 flex-wrap">
-            <p className="text-sm text-rose-500 font-mono font-semibold">
-              {currentWord.pinyin}
-            </p>
+            {(!hidePinyin || isChecked) ? (
+              <p className="text-sm text-rose-500 font-mono font-semibold">
+                {currentWord.pinyin}
+              </p>
+            ) : (
+              <span className="text-[11px] italic text-rose-400 font-medium">
+                {t('Đang ẩn Pinyin', '已隐藏拼音')}
+              </span>
+            )}
             {(() => {
               const pos = getWordPos(currentWord.hanzi, currentWord.category);
               return pos ? (
