@@ -157,13 +157,21 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   };
 
   const handlePass = () => {
+    recognizerRef.current?.stop();
+    setIsListening(false);
     setResult('pass');
     setRevealed(true);
     setCombo((c) => c + 1);
     setCompletedCount((n) => n + 1);
     onXpEarned(15);
     soundFx.playSuccess();
-    confetti({ particleCount: 35, spread: 55, origin: { y: 0.65 } });
+    confetti({
+      particleCount: 70,
+      spread: 75,
+      startVelocity: 35,
+      origin: { y: 0.55 },
+      zIndex: 100
+    });
   };
 
   const handleFail = () => {

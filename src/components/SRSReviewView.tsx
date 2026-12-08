@@ -12,7 +12,15 @@ import {
   getReviewedTodayCount,
   incrementReviewedTodayCount
 } from '../utils/srs';
-import { speakChinese } from '../utils/speech';
+import {
+  speakChinese,
+  ChineseSpeechRecognizer,
+  isSpeechRecognitionSupported,
+  evaluateChineseSpeech,
+  SPEECH_SPEEDS,
+  SpeechSpeed,
+  formatSpeedLabel
+} from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
@@ -27,10 +35,15 @@ import {
   Keyboard,
   Layers,
   CheckCircle2,
+  XCircle,
   RotateCcw,
   Sparkles,
   Award,
-  Flame
+  Flame,
+  Lightbulb,
+  Mic,
+  BookOpen,
+  AlertCircle
 } from 'lucide-react';
 
 interface SRSReviewViewProps {
@@ -64,6 +77,13 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   const [typedHanzi, setTypedHanzi] = useState('');
   const [typeFeedback, setTypeFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [sessionDoneCount, setSessionDoneCount] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
+  const [isListeningMic, setIsListeningMic] = useState(false);
+  const [spokenText, setSpokenText] = useState('');
+  const [speechCheckStatus, setSpeechCheckStatus] = useState<'idle' | 'pass' | 'fail'>('idle');
+  const [micError, setMicError] = useState('');
+  const recognizerRef = React.useRef<ChineseSpeechRecognizer | null>(null);
 
   const scopedWords = useMemo(() => {
     if (scope === 'HSK 1') return hsk1;
@@ -84,10 +104,78 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   }, []);
 
   useEffect(() => {
+    recognizerRef.current?.stop();
+    recognizerRef.current = null;
+    setIsListeningMic(false);
+    setSpokenText('');
+    setSpeechCheckStatus('idle');
+    setMicError('');
+    setShowHint(false);
+
     if (inSession && currentWord) {
-      speakChinese(currentWord.hanzi, 0.9);
+      speakChinese(currentWord.hanzi, speed);
     }
+
+    return () => {
+      recognizerRef.current?.stop();
+    };
   }, [inSession, currentWord]);
+
+  const handleToggleMic = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!currentWord) return;
+    if (isListeningMic) {
+      recognizerRef.current?.stop();
+      return;
+    }
+    if (!isSpeechRecognitionSupported()) {
+      setMicError(
+        t(
+          'Trình duyệt này chưa hỗ trợ Micro nhận diện giọng nói. Bạn có thể bấm nghe phát âm rồi tự kiểm tra.',
+          '当前浏览器不支持语音识别，可点击听发音后自检。'
+        )
+      );
+      return;
+    }
+
+    setMicError('');
+    setSpokenText('');
+    setSpeechCheckStatus('idle');
+    setIsListeningMic(true);
+
+    const rec = new ChineseSpeechRecognizer(
+      (text, isFinal) => {
+        setSpokenText(text);
+        if (isFinal) {
+          setIsListeningMic(false);
+          if (evaluateChineseSpeech(text, currentWord.hanzi)) {
+            setSpeechCheckStatus('pass');
+            soundFx.playSuccess();
+            confetti({
+              particleCount: 45,
+              spread: 60,
+              origin: { y: 0.6 },
+              zIndex: 100
+            });
+          } else {
+            setSpeechCheckStatus('fail');
+            soundFx.playWrong();
+          }
+        }
+      },
+      (err) => {
+        setIsListeningMic(false);
+        setMicError(err);
+      },
+      () => {
+        setIsListeningMic(false);
+      },
+      currentWord.hanzi
+    );
+
+    recognizerRef.current = rec;
+    rec.start();
+  };
 
   const startSession = () => {
     const nextQueue = buildSrsSessionQueue(scopedWords, store, 10, 20);
@@ -114,7 +202,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     setIsRevealed(true);
     if (ok) {
       soundFx.playSuccess();
-      speakChinese(currentWord.hanzi, 0.9);
+      speakChinese(currentWord.hanzi, speed);
     } else {
       soundFx.playWrong();
     }
@@ -150,7 +238,13 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
       }
     }
 
+    recognizerRef.current?.stop();
+    setIsListeningMic(false);
     setIsRevealed(false);
+    setShowHint(false);
+    setSpokenText('');
+    setSpeechCheckStatus('idle');
+    setMicError('');
     setTypedHanzi('');
     setTypeFeedback('idle');
   };
@@ -253,7 +347,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               {currentWord.level}
             </span>
             <span className="font-bold text-amber-600">
-              {t(`Còn ${queue.length} thẻ`, `剩余 ${queue.length} 张`)}
+              {t(`Đã ôn ${sessionDoneCount} • Còn ${queue.length} thẻ`, `已复习 ${sessionDoneCount} • 剩余 ${queue.length} 张`)}
             </span>
           </div>
         </div>
@@ -261,127 +355,353 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         {/* Fixed-Frame Main SRS Card (chỉ cuộn nội dung giữa bên trong khung) */}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
           <div className="h-full min-h-0 flex flex-col bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-2xl overflow-hidden">
-            {/* Pinned Top Prompt / Word */}
-            <div className="shrink-0">
-              {cardMode === 'flashcard' ? (
-                <div className="text-center space-y-1.5 pb-2">
-                  <span className="text-[11px] uppercase tracking-wider font-bold text-rose-600 block">
-                    {cardState
-                      ? t(
-                          `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày`,
-                          `已复习 ${cardState.repetitions} 次 • 间隔 ${cardState.interval} 天`
-                        )
-                      : t('Từ mới tinh', '全新词汇')}
-                  </span>
-                  <div className="text-5xl font-bold font-chinese text-rose-950 tracking-wider py-1">
-                    {currentWord.hanzi}
-                  </div>
-                  <button
-                    onClick={() => speakChinese(currentWord.hanzi, 0.85)}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold active:scale-95"
+            {cardMode === 'flashcard' ? (
+              <>
+                {!isRevealed ? (
+                  /* Front Side: Căn giữa cân đối, chạm để lật, có hướng dẫn 3 bước + gợi ý + tốc độ + Micro */
+                  <div
+                    onClick={() => setIsRevealed(true)}
+                    className="flex-1 min-h-0 overflow-y-auto smooth-scroll pr-0.5 flex flex-col cursor-pointer"
                   >
-                    <Volume2 className="w-4 h-4" /> {t('Nghe phát âm', '听发音')}
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2 pb-2">
-                  <div className="text-center space-y-1">
-                    <span className="text-[11px] uppercase tracking-wider font-bold text-sky-700 block">
-                      {t('Chế độ Gõ Pinyin Nhắn Tin (SRS)', '拼音打字复习模式 (SRS)')}
-                    </span>
-                    <p className="text-lg font-extrabold text-rose-950">{currentWord.meaning}</p>
-                    <p className="text-xs text-rose-600">
-                      {t('Hán-Việt:', '汉越音：')} {currentWord.hanViet} • {currentWord.category}
-                    </p>
-                    <button
-                      onClick={() => speakChinese(currentWord.hanzi, 0.85)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold mt-1"
-                    >
-                      <Volume2 className="w-4 h-4" /> {t('Nghe để gõ theo', '听音打字')}
-                    </button>
-                  </div>
+                    <div className="my-auto w-full flex flex-col items-center text-center space-y-3 py-1">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-rose-600 bg-pink-50 border border-pink-200 px-3 py-0.5 rounded-full">
+                        {cardState
+                          ? t(
+                              `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày`,
+                              `已复习 ${cardState.repetitions} 次 • 间隔 ${cardState.interval} 天`
+                            )
+                          : t('Từ mới tinh', '全新词汇')}
+                      </span>
 
-                  {!isRevealed && (
-                    <div className="flex gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={typedHanzi}
-                        onChange={(e) => setTypedHanzi(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && typedHanzi.trim()) handleCheckTyped();
-                        }}
-                        placeholder={t('Bật bàn phím TQ gõ Pinyin ra chữ Hán...', '用中文输入法打出对应汉字...')}
-                        className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 text-rose-950 font-chinese text-base focus:outline-none focus:border-sky-400"
-                      />
-                      <button
-                        onClick={handleCheckTyped}
-                        disabled={!typedHanzi.trim()}
-                        className="px-4 py-2.5 rounded-2xl bg-sky-500 disabled:opacity-40 text-white font-extrabold text-xs shrink-0"
+                      <div className="text-6xl font-bold font-chinese text-rose-950 tracking-wider leading-none py-1">
+                        {currentWord.hanzi}
+                      </div>
+
+                      {/* Audio + Mic Test Row */}
+                      <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => speakChinese(currentWord.hanzi, speed)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-700 text-xs font-bold active:scale-95 transition"
+                        >
+                          <Volume2 className="w-4 h-4" /> {t(`Nghe (${formatSpeedLabel(speed)})`, `听发音 (${formatSpeedLabel(speed)})`)}
+                        </button>
+
+                        {speechCheckStatus !== 'pass' && (
+                          <button
+                            type="button"
+                            onClick={handleToggleMic}
+                            aria-label={t('Đọc thử chữ Hán', '试读汉字')}
+                            title={t('Nói thử chữ Hán để kiểm tra', '按麦克风试读汉字')}
+                            className={`p-2.5 rounded-full border transition active:scale-95 ${
+                              isListeningMic
+                                ? 'bg-rose-500 border-rose-500 text-white animate-pulse ring-2 ring-rose-300'
+                                : 'bg-pink-50 hover:bg-pink-100 border-pink-200 text-rose-600'
+                            }`}
+                          >
+                            <Mic className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Speed Pills Row */}
+                      <div
+                        className="flex flex-wrap items-center justify-center gap-1 max-w-xs"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {t('Kiểm tra', '检查')}
+                        {SPEECH_SPEEDS.map((sp) => (
+                          <button
+                            key={sp}
+                            type="button"
+                            onClick={() => setSpeed(sp)}
+                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${
+                              speed === sp
+                                ? 'bg-amber-500/20 border-amber-400 text-amber-800'
+                                : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
+                            }`}
+                          >
+                            {formatSpeedLabel(sp)}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Live Speech Result or Hint Toggle */}
+                      {spokenText && (
+                        <div
+                          className={`w-full px-3 py-1.5 rounded-xl border text-xs font-semibold animate-fade-in ${
+                            speechCheckStatus === 'pass'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                              : speechCheckStatus === 'fail'
+                              ? 'bg-rose-50 border-rose-300 text-rose-700'
+                              : 'bg-pink-50 border-pink-200 text-rose-800'
+                          }`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {speechCheckStatus === 'pass' ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              {t(`Đọc chuẩn "${spokenText}"! Chạm để mở đáp án.`, `发音标准“${spokenText}”！点击查看答案。`)}
+                            </span>
+                          ) : speechCheckStatus === 'fail' ? (
+                            <span className="inline-flex items-center gap-1">
+                              <XCircle className="w-3.5 h-3.5 text-rose-500" />
+                              {t(`Máy nghe "${spokenText}" — bấm loa nghe lại rồi thử đọc nhé.`, `识别到“${spokenText}”，请听发音再试。`)}
+                            </span>
+                          ) : (
+                            <span>
+                              {t('Đang nghe:', '识别中：')} <strong className="font-chinese">{spokenText}</strong>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {micError && (
+                        <div
+                          className="w-full p-2 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-800 flex items-start gap-1.5 text-left"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
+                          <span>{micError}</span>
+                        </div>
+                      )}
+
+                      {/* Optional Hint Button & Box */}
+                      {(currentWord.radical || currentWord.tips) && (
+                        <div className="w-full" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setShowHint((v) => !v)}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-700 transition active:scale-95"
+                          >
+                            <Lightbulb className="w-3.5 h-3.5" />
+                            {showHint
+                              ? t('Ẩn gợi ý nhớ chữ', '隐藏记忆提示')
+                              : t('Xem gợi ý (Bộ thủ & Mẹo nhớ)', '查看提示（部首与记忆技巧）')}
+                          </button>
+
+                          {showHint && (
+                            <div className="mt-2 p-2.5 rounded-2xl bg-amber-50/85 border border-amber-200/80 text-left text-[11.5px] text-rose-900 space-y-1 animate-fade-in">
+                              {currentWord.radical && (
+                                <p className="flex items-start gap-1">
+                                  <BookOpen className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong>{t('Bộ thủ:', '部首：')}</strong> {currentWord.radical}
+                                  </span>
+                                </p>
+                              )}
+                              {currentWord.tips && (
+                                <p className="flex items-start gap-1">
+                                  <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <span>{currentWord.tips}</span>
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Clear 3-Step SRS Guide Box */}
+                      <div className="w-full p-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 text-left text-[11px] text-rose-800 space-y-1">
+                        <p className="font-bold text-rose-700">
+                          📌 {t('Cách ôn nhanh thẻ SRS:', 'SRS 卡片三步学习法：')}
+                        </p>
+                        <p>
+                          1. {t('Nhìn chữ tự nhớ cách đọc & nghĩa (bấm Loa hoặc Micro để thử).', '看汉字先回忆读音与词义（可点喇叭或麦克风测试）。')}
+                        </p>
+                        <p>
+                          2. {t('Chạm vào thẻ hoặc bấm nút hồng bên dưới để mở đáp án.', '点击卡片或下方按钮核对答案。')}
+                        </p>
+                        <p>
+                          3. {t('Chọn Quên / Khó / Nhớ tốt / Quá dễ để app hẹn lịch ôn lại.', '选择“忘记 / 困难 / 记得 / 简单”，系统会自动安排下次复习时间。')}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Back Side (isRevealed): Pinned Top Word + Scrollable Meaning & Example */
+                  <>
+                    <div className="shrink-0 text-center space-y-1 pb-2">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-rose-600 block">
+                        {cardState
+                          ? t(
+                              `Đã ôn ${cardState.repetitions} lần • Chu kỳ ${cardState.interval} ngày`,
+                              `已复习 ${cardState.repetitions} 次 • 间隔 ${cardState.interval} 天`
+                            )
+                          : t('Từ mới tinh', '全新词汇')}
+                      </span>
+                      <div className="text-4xl font-bold font-chinese text-rose-950 tracking-wider">
+                        {currentWord.hanzi}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(currentWord.hanzi, speed)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold active:scale-95"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" /> {t(`Nghe (${formatSpeedLabel(speed)})`, `听发音 (${formatSpeedLabel(speed)})`)}
                       </button>
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
 
-            {/* Scrollable Middle Reveal Content */}
-            <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pr-0.5 flex flex-col">
-              {isRevealed ? (
-                <div className="my-auto space-y-2.5 pt-2 border-t border-pink-200/80 animate-fade-in">
-                  {typeFeedback !== 'idle' && (
-                    <div
-                      className={`px-3 py-2 rounded-xl text-xs font-bold text-center ${
-                        typeFeedback === 'correct'
-                          ? 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/40'
-                          : 'bg-rose-500/20 text-rose-700 border border-rose-500/40'
-                      }`}
-                    >
-                      {typeFeedback === 'correct'
-                        ? t(
-                            'Gõ chính xác! Chọn "Nhớ tốt" hoặc "Quá dễ" bên dưới.',
-                            '输入正确！请在下方选择“记得”或“简单”。'
-                          )
-                        : t(
-                            `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`,
-                            `你输入了“${typedHanzi}”，正确答案是“${currentWord.hanzi}”。`
-                          )}
+                    <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pr-0.5 flex flex-col">
+                      <div className="my-auto space-y-2.5 pt-2 border-t border-pink-200/80 animate-fade-in">
+                        <div className="text-center bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3 space-y-1">
+                          {(() => {
+                            const pos = getWordPos(currentWord.hanzi, currentWord.category);
+                            return pos ? (
+                              <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
+                                {getPosLabel(pos, lang)}
+                              </span>
+                            ) : null;
+                          })()}
+                          <p className="text-xl font-bold font-chinese text-amber-700">
+                            {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
+                          </p>
+                          <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
+                          <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
+                        </div>
+
+                        {(currentWord.radical || currentWord.tips) && (
+                          <div className="p-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-rose-900 space-y-1">
+                            {currentWord.radical && (
+                              <p>
+                                <strong className="text-rose-600">{t('Bộ thủ:', '部首：')}</strong> {currentWord.radical}
+                              </p>
+                            )}
+                            {currentWord.tips && (
+                              <p>
+                                <strong className="text-amber-700">💡 {t('Mẹo:', '记忆：')}</strong> {currentWord.tips}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {currentWord.exampleHanzi && (
+                          <button
+                            type="button"
+                            onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
+                            className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
+                              <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
+                              <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
+                            </div>
+                            <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  </>
+                )}
+              </>
+            ) : (
+              /* Pinyin Type Mode */
+              <>
+                <div className="shrink-0">
+                  <div className="space-y-2 pb-2">
+                    <div className="text-center space-y-1">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-sky-700 block">
+                        {t('Chế độ Gõ Pinyin Nhắn Tin (SRS)', '拼音打字复习模式 (SRS)')}
+                      </span>
+                      <p className="text-lg font-extrabold text-rose-950">{currentWord.meaning}</p>
+                      <p className="text-xs text-rose-600">
+                        {t('Hán-Việt:', '汉越音：')} {currentWord.hanViet} • {currentWord.category}
+                      </p>
+                      <button
+                        onClick={() => speakChinese(currentWord.hanzi, speed)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-700 text-xs font-bold mt-1"
+                      >
+                        <Volume2 className="w-4 h-4" /> {t(`Nghe để gõ theo (${formatSpeedLabel(speed)})`, `听音打字 (${formatSpeedLabel(speed)})`)}
+                      </button>
+                    </div>
 
-                  <div className="text-center bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3 space-y-1">
-                    {(() => {
-                      const pos = getWordPos(currentWord.hanzi, currentWord.category);
-                      return pos ? (
-                        <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
-                          {getPosLabel(pos, lang)}
-                        </span>
-                      ) : null;
-                    })()}
-                    <p className="text-2xl font-bold font-chinese text-amber-700">
-                      {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
-                    </p>
-                    <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
-                    <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
+                    {!isRevealed && (
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={typedHanzi}
+                          onChange={(e) => setTypedHanzi(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && typedHanzi.trim()) handleCheckTyped();
+                          }}
+                          placeholder={t('Bật bàn phím TQ gõ Pinyin ra chữ Hán...', '用中文输入法打出对应汉字...')}
+                          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/90 text-rose-950 font-chinese text-base focus:outline-none focus:border-sky-400"
+                        />
+                        <button
+                          onClick={handleCheckTyped}
+                          disabled={!typedHanzi.trim()}
+                          className="px-4 py-2.5 rounded-2xl bg-sky-500 disabled:opacity-40 text-white font-extrabold text-xs shrink-0"
+                        >
+                          {t('Kiểm tra', '检查')}
+                        </button>
+                      </div>
+                    )}
                   </div>
-
-                  <button
-                    onClick={() => speakChinese(currentWord.exampleHanzi, 0.9)}
-                    className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
-                      <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
-                      <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
-                    </div>
-                    <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
-                  </button>
                 </div>
-              ) : (
-                <div className="flex-1" />
-              )}
-            </div>
+
+                <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pr-0.5 flex flex-col">
+                  {isRevealed ? (
+                    <div className="my-auto space-y-2.5 pt-2 border-t border-pink-200/80 animate-fade-in">
+                      {typeFeedback !== 'idle' && (
+                        <div
+                          className={`px-3 py-2 rounded-xl text-xs font-bold text-center ${
+                            typeFeedback === 'correct'
+                              ? 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/40'
+                              : 'bg-rose-500/20 text-rose-700 border border-rose-500/40'
+                          }`}
+                        >
+                          {typeFeedback === 'correct'
+                            ? t(
+                                'Gõ chính xác! Chọn "Nhớ tốt" hoặc "Quá dễ" bên dưới.',
+                                '输入正确！请在下方选择“记得”或“简单”。'
+                              )
+                            : t(
+                                `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`,
+                                `你输入了“${typedHanzi}”，正确答案是“${currentWord.hanzi}”。`
+                              )}
+                        </div>
+                      )}
+
+                      <div className="text-center bg-pink-50/85 border border-pink-200/80 rounded-2xl p-3 space-y-1">
+                        {(() => {
+                          const pos = getWordPos(currentWord.hanzi, currentWord.category);
+                          return pos ? (
+                            <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
+                              {getPosLabel(pos, lang)}
+                            </span>
+                          ) : null;
+                        })()}
+                        <p className="text-2xl font-bold font-chinese text-amber-700">
+                          {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
+                        </p>
+                        <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
+                        <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
+                      </div>
+
+                      {currentWord.exampleHanzi && (
+                        <button
+                          onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
+                          className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
+                            <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
+                            <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
+                          </div>
+                          <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="my-auto p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 text-center text-xs text-rose-700">
+                      {t(
+                        'Nghe phát âm & đọc nghĩa tiếng Việt ở trên, sau đó gõ Pinyin trên bàn phím tiếng Trung để chọn ra chữ Hán.',
+                        '听发音并看上方释义，然后用中文输入法打出对应汉字。'
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             {/* Pinned Bottom Action (Hiện đáp án OR 4 SM-2 Rating Buttons) */}
             <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
@@ -393,26 +713,31 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                   <Eye className="w-4 h-4" /> {t('Hiện đáp án & tự chấm điểm', '查看答案并自评')}
                 </button>
               ) : (
-                <div className="grid grid-cols-4 gap-1.5">
-                  {(
-                    [
-                      { rating: 'again', label: t('Quên', '忘记'), cls: 'bg-rose-500 hover:bg-rose-600 text-white' },
-                      { rating: 'hard', label: t('Khó', '困难'), cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
-                      { rating: 'good', label: t('Nhớ tốt', '记得'), cls: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
-                      { rating: 'easy', label: t('Quá dễ', '简单'), cls: 'bg-sky-500 hover:bg-sky-600 text-white' }
-                    ] as { rating: SrsRating; label: string; cls: string }[]
-                  ).map((btn) => (
-                    <button
-                      key={btn.rating}
-                      onClick={() => handleRate(btn.rating)}
-                      className={`py-2.5 px-1 rounded-2xl font-bold shadow-sm transition active:scale-95 flex flex-col items-center justify-center ${btn.cls}`}
-                    >
-                      <span className="text-[11.5px] whitespace-nowrap">{btn.label}</span>
-                      <span className="text-[10px] opacity-90 mt-0.5 whitespace-nowrap">
-                        {previewIntervalLabel(cardState, btn.rating)}
-                      </span>
-                    </button>
-                  ))}
+                <div className="space-y-1.5">
+                  <p className="text-[10.5px] font-bold text-center text-rose-600">
+                    {t('Chọn mức độ nhớ để app hẹn lịch ôn lại:', '选择记忆程度以安排下次复习时间：')}
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        { rating: 'again', label: t('Quên', '忘记'), cls: 'bg-rose-500 hover:bg-rose-600 text-white' },
+                        { rating: 'hard', label: t('Khó', '困难'), cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
+                        { rating: 'good', label: t('Nhớ tốt', '记得'), cls: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
+                        { rating: 'easy', label: t('Quá dễ', '简单'), cls: 'bg-sky-500 hover:bg-sky-600 text-white' }
+                      ] as { rating: SrsRating; label: string; cls: string }[]
+                    ).map((btn) => (
+                      <button
+                        key={btn.rating}
+                        onClick={() => handleRate(btn.rating)}
+                        className={`py-2.5 px-1 rounded-2xl font-bold shadow-sm transition active:scale-95 flex flex-col items-center justify-center ${btn.cls}`}
+                      >
+                        <span className="text-[11.5px] whitespace-nowrap">{btn.label}</span>
+                        <span className="text-[10px] opacity-90 mt-0.5 whitespace-nowrap">
+                          {previewIntervalLabel(cardState, btn.rating)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
