@@ -188,22 +188,22 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-[100dvh] h-screen w-full app-outer-bg flex justify-center overflow-hidden">
-      <div className="h-full w-full app-photo-bg text-slate-100 flex flex-col max-w-md relative shadow-2xl overflow-hidden border-x border-slate-700/60 select-none">
-        {/* TOP HEADER */}
+      <div className="h-full w-full app-photo-bg text-slate-100 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
+        {/* TOP HEADER (Soft Blush Pink Glass) */}
         {!isFullScreenLesson && (
-          <header className="shrink-0 px-4 safe-area-header pb-3 bg-slate-950/75 backdrop-blur-md z-30 border-b border-slate-700/60 shadow-md">
+          <header className="shrink-0 px-4 safe-area-header pb-3 bg-white/82 backdrop-blur-md z-30 border-b border-pink-200/80 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               {/* Logo & Brand */}
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center font-bold text-base text-white shadow-md shadow-red-500/20 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-400 to-rose-400 flex items-center justify-center font-bold text-base text-white shadow-md shadow-pink-300/50 shrink-0">
                   中
                 </div>
                 <div className="truncate">
                   <div className="flex items-center gap-1.5">
-                    <h1 className="text-sm font-bold tracking-tight text-white truncate">
+                    <h1 className="text-sm font-extrabold tracking-tight text-rose-950 truncate">
                       Tiếng Trung 90 Ngày
                     </h1>
-                    <span className="text-[10px] bg-red-500/25 text-red-200 px-1.5 py-0.5 rounded-full font-mono border border-red-400/40 shrink-0">
+                    <span className="text-[10px] bg-pink-100 text-rose-600 px-1.5 py-0.5 rounded-full font-mono font-bold border border-pink-200 shrink-0">
                       Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
                     </span>
                   </div>
@@ -213,21 +213,21 @@ export const App: React.FC = () => {
               {/* Stats badges: Real Streak, XP, Help */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <div
-                  className="flex items-center gap-1 bg-amber-500/15 border border-amber-400/35 px-2 py-1 rounded-xl text-amber-300 text-xs font-bold"
+                  className="flex items-center gap-1 bg-rose-50 border border-pink-200 px-2 py-1 rounded-xl text-rose-600 text-xs font-bold"
                   title="Chuỗi ngày học liên tiếp"
                 >
-                  <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                  <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-400" />
                   <span>{streakDays}</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-emerald-500/15 border border-emerald-400/35 px-2 py-1 rounded-xl text-emerald-300 text-xs font-bold">
+                <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 px-2 py-1 rounded-xl text-pink-600 text-xs font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{totalXp}</span>
                 </div>
 
                 <button
                   onClick={() => setShowPwaTip(!showPwaTip)}
-                  className="p-1 text-slate-300 hover:text-white"
+                  className="p-1 text-rose-400 hover:text-rose-700"
                   title="Hướng dẫn"
                 >
                   <HelpCircle className="w-4 h-4" />
@@ -237,14 +237,14 @@ export const App: React.FC = () => {
 
             {/* PWA Install & 3-Month Study Tip Banner */}
             {showPwaTip && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 text-xs text-slate-200 animate-fade-in space-y-1.5">
-                <p className="font-bold text-amber-300">
+              <div className="mt-2.5 p-3 rounded-2xl bg-pink-50/95 border border-pink-200 text-xs text-rose-950 animate-fade-in space-y-1.5 shadow-sm">
+                <p className="font-bold text-rose-600">
                   🎯 Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:
                 </p>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
+                <p className="text-[11px] text-rose-800 leading-relaxed">
                   15p <strong>Lộ trình (24 ải)</strong> → 10p <strong>Ngữ pháp ghép câu</strong> → 10p <strong>Ôn SRS (SM-2)</strong> → 10p <strong>Phản xạ mù chữ</strong>.
                 </p>
-                <p className="text-[11px] text-slate-400 leading-relaxed border-t border-slate-800 pt-1.5">
+                <p className="text-[11px] text-rose-700/80 leading-relaxed border-t border-pink-200 pt-1.5">
                   📱 Cài app điện thoại: Mở bằng <strong>Safari/Chrome</strong> → <strong>Chia sẻ</strong> → <strong>"Thêm vào Màn hình chính"</strong>.
                 </p>
               </div>
@@ -254,7 +254,7 @@ export const App: React.FC = () => {
             {currentTab === 'vocab' && (
               <div className="mt-2.5 space-y-2">
                 <div className="flex items-center gap-1.5">
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-950/80 rounded-xl border border-slate-800 flex-1">
+                  <div className="grid grid-cols-3 gap-1 p-1 bg-pink-50/90 rounded-xl border border-pink-200 flex-1">
                     {(
                       [
                         { id: 'HSK 1', count: HSK1_VOCAB.length },
@@ -270,8 +270,8 @@ export const App: React.FC = () => {
                         }}
                         className={`py-1 rounded-lg text-[11px] font-bold transition ${
                           selectedHskLevel === lvl.id
-                            ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                            : 'text-rose-600/80 hover:text-rose-950'
                         }`}
                       >
                         {lvl.id} ({lvl.count})
@@ -281,7 +281,7 @@ export const App: React.FC = () => {
 
                   <button
                     onClick={() => setShowDictionary(true)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600/25 border border-blue-400/45 text-blue-200 hover:text-white text-xs font-bold transition active:scale-95 shrink-0"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 border border-pink-300 text-rose-700 hover:bg-rose-200 text-xs font-bold transition active:scale-95 shrink-0"
                     title="Tra cứu từ điển"
                   >
                     <Search className="w-3.5 h-3.5" />
@@ -291,13 +291,13 @@ export const App: React.FC = () => {
 
                 {/* Flashcard vs Hanzi Writing sub-toggle + Quick word picker */}
                 <div className="flex items-center gap-1.5">
-                  <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-950/80 rounded-xl border border-slate-800 shrink-0">
+                  <div className="grid grid-cols-2 gap-1 p-0.5 bg-pink-50 rounded-xl border border-pink-200 shrink-0">
                     <button
                       onClick={() => setVocabSubMode('flashcard')}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ${
                         vocabSubMode === 'flashcard'
-                          ? 'bg-blue-600 text-white'
-                          : 'text-slate-400'
+                          ? 'bg-rose-400 text-white'
+                          : 'text-rose-600'
                       }`}
                     >
                       <BookOpen className="w-3 h-3" /> Thẻ từ
@@ -306,18 +306,18 @@ export const App: React.FC = () => {
                       onClick={() => setVocabSubMode('write')}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ${
                         vocabSubMode === 'write'
-                          ? 'bg-emerald-600 text-white'
-                          : 'text-slate-400'
+                          ? 'bg-pink-500 text-white'
+                          : 'text-rose-600'
                       }`}
                     >
                       <PenTool className="w-3 h-3" /> Tập viết
                     </button>
                   </div>
 
-                  <div className="flex-1 min-w-0 flex items-center justify-between bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+                  <div className="flex-1 min-w-0 flex items-center justify-between bg-pink-50/90 p-1 rounded-xl border border-pink-200">
                     <button
                       onClick={handlePrevWord}
-                      className="p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition active:scale-95 shrink-0"
+                      className="p-1 rounded-lg bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
                       title="Từ trước"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
@@ -333,14 +333,14 @@ export const App: React.FC = () => {
                             onClick={() => setWordIndex(actualIndex)}
                             className={`px-2 py-0.5 rounded-lg text-xs font-chinese transition-all whitespace-nowrap flex items-center gap-0.5 ${
                               isCurrent
-                                ? 'bg-red-600 text-white font-bold shadow'
+                                ? 'bg-rose-500 text-white font-bold shadow'
                                 : isMastered
-                                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-700/60'
-                                : 'bg-slate-800/80 text-slate-300'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                                : 'bg-white text-rose-900 border border-pink-100'
                             }`}
                           >
                             {w.hanzi}
-                            {isMastered && <CheckCircle className="w-2.5 h-2.5 text-emerald-400" />}
+                            {isMastered && <CheckCircle className="w-2.5 h-2.5 text-emerald-500" />}
                           </button>
                         );
                       })}
@@ -348,7 +348,7 @@ export const App: React.FC = () => {
 
                     <button
                       onClick={handleNextWord}
-                      className="p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition active:scale-95 shrink-0"
+                      className="p-1 rounded-lg bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
                       title="Từ tiếp theo"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -363,7 +363,7 @@ export const App: React.FC = () => {
         {/* MAIN SCROLLABLE CONTENT */}
         <main
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${
-            isFullScreenLesson ? 'safe-area-header safe-area-bottom bg-slate-950/70 backdrop-blur-sm' : ''
+            isFullScreenLesson ? 'safe-area-header safe-area-bottom bg-slate-950/92 backdrop-blur-md' : ''
           }`}
         >
           {activeInteractiveLesson ? (
@@ -421,7 +421,7 @@ export const App: React.FC = () => {
 
               {currentTab === 'vocab' && (
                 <div className="my-auto pb-6">
-                  <p className="text-center text-[11px] font-bold text-slate-200 bg-slate-950/60 backdrop-blur-sm border border-slate-700/60 rounded-full px-3 py-1 w-fit mx-auto mb-3">
+                  <p className="text-center text-[11px] font-bold text-rose-800 bg-white/85 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm">
                     {selectedHskLevel} • Từ {wordIndex + 1}/{currentVocabList.length} • Tổng kho{' '}
                     {HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ
                   </p>
@@ -454,16 +454,16 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {/* BOTTOM NAVIGATION BAR */}
+        {/* BOTTOM NAVIGATION BAR (Soft Blush Pink Glass) */}
         {!isFullScreenLesson && (
-          <nav className="shrink-0 bg-slate-950/85 backdrop-blur-md border-t border-slate-700/70 px-2 pt-2 pb-[max(28px,env(safe-area-inset-bottom,28px))] z-30 shadow-2xl">
+          <nav className="shrink-0 bg-white/88 backdrop-blur-md border-t border-pink-200/80 px-2 pt-2 pb-[max(28px,env(safe-area-inset-bottom,28px))] z-30 shadow-lg shadow-pink-200/40">
             <div className="grid grid-cols-5 gap-1 items-center">
               <button
                 onClick={() => setCurrentTab('roadmap')}
                 className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'roadmap'
-                    ? 'text-amber-400 font-bold bg-amber-500/15'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
                 <Map className="w-5 h-5 mb-0.5" />
@@ -474,8 +474,8 @@ export const App: React.FC = () => {
                 onClick={() => setCurrentTab('grammar')}
                 className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'grammar'
-                    ? 'text-emerald-400 font-bold bg-emerald-500/15'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
                 <Puzzle className="w-5 h-5 mb-0.5" />
@@ -486,8 +486,8 @@ export const App: React.FC = () => {
                 onClick={() => setCurrentTab('reflex')}
                 className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'reflex'
-                    ? 'text-rose-400 font-bold bg-rose-500/15'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
                 <Headphones className="w-5 h-5 mb-0.5" />
@@ -498,8 +498,8 @@ export const App: React.FC = () => {
                 onClick={() => setCurrentTab('vocab')}
                 className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'vocab'
-                    ? 'text-sky-400 font-bold bg-sky-500/15'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
                 <BookOpen className="w-5 h-5 mb-0.5" />
@@ -510,8 +510,8 @@ export const App: React.FC = () => {
                 onClick={() => setCurrentTab('srs')}
                 className={`flex flex-col items-center py-1.5 rounded-2xl transition active:scale-95 ${
                   currentTab === 'srs'
-                    ? 'text-purple-400 font-bold bg-purple-500/15'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-rose-600 font-bold bg-pink-100/90'
+                    : 'text-rose-400 hover:text-rose-600'
                 }`}
               >
                 <Brain className="w-5 h-5 mb-0.5" />

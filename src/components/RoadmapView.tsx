@@ -26,7 +26,7 @@ const MONTH_PHASES: {
     range: [1, 8],
     subtitle: 'Sinh tồn & Giao tiếp nền tảng',
     goal: 'Chào hỏi, ăn uống, mua sắm, hỏi đường, khách sạn, công sở',
-    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+    badgeClass: 'bg-pink-100 text-rose-700 border-pink-300'
   },
   {
     month: 2,
@@ -34,7 +34,7 @@ const MONTH_PHASES: {
     range: [9, 16],
     subtitle: 'Đời sống, Thời gian & Nhắn tin Pinyin',
     goal: 'Giờ giấc, gia đình, thời tiết, thói quen, chat WeChat & Taobao',
-    badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+    badgeClass: 'bg-rose-100 text-rose-700 border-rose-300'
   },
   {
     month: 3,
@@ -42,7 +42,7 @@ const MONTH_PHASES: {
     range: [17, 24],
     subtitle: 'Thực chiến HSK 2–3 & Đàm phán',
     goal: 'Sân bay, thuê nhà, cảm xúc, thể thao, du lịch, kinh doanh & kể chuyện',
-    badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+    badgeClass: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300'
   }
 ];
 
@@ -120,7 +120,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
       ref={containerRef}
       className="relative w-full max-w-xs flex flex-col items-center space-y-8 my-1"
     >
-      {/* Curved S-shape Zigzag SVG Connector (Kiểu B) */}
+      {/* Solid Curved S-shape Zigzag SVG Connector */}
       {points.length > 1 && (() => {
         const gradId = `zigzagDoneGrad-${phaseLevels[0]?.levelNumber ?? 0}`;
         return (
@@ -130,8 +130,8 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
           >
             <defs>
               <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#34d399" />
-                <stop offset="100%" stopColor="#fbbf24" />
+                <stop offset="0%" stopColor="#f472b6" />
+                <stop offset="100%" stopColor="#fb7185" />
               </linearGradient>
             </defs>
 
@@ -146,15 +146,15 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
 
               return (
                 <g key={`${p1.levelNumber}-${p2.levelNumber}`}>
-                  {/* Dark contrast halo so curve stands out over hinh.jpg */}
+                  {/* Soft white-cream halo for clean contrast on pastel pink background */}
                   <path
                     d={d}
                     fill="none"
-                    stroke="rgba(2, 6, 23, 0.72)"
+                    stroke="rgba(255, 255, 255, 0.88)"
                     strokeWidth={10}
                     strokeLinecap="round"
                   />
-                  {/* Main curved zigzag path */}
+                  {/* Solid continuous curved zigzag line */}
                   <path
                     d={d}
                     fill="none"
@@ -162,21 +162,20 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                       segDone
                         ? `url(#${gradId})`
                         : segActive
-                        ? '#fbbf24'
-                        : 'rgba(226, 232, 240, 0.45)'
+                        ? '#f472b6'
+                        : '#f9a8d4'
                     }
-                    strokeWidth={segDone || segActive ? 5 : 4}
+                    strokeWidth={segDone || segActive ? 5.5 : 4.5}
                     strokeLinecap="round"
-                    strokeDasharray={segDone ? undefined : '8 7'}
                   />
-                  {/* Center accent dot along the S-curve */}
+                  {/* Cute pastel accent bead at midpoint */}
                   <circle
                     cx={midX}
                     cy={midY}
-                    r={segDone || segActive ? 4 : 3}
-                    fill={segDone ? '#34d399' : segActive ? '#fbbf24' : '#94a3b8'}
-                    stroke="#020617"
-                    strokeWidth={1.5}
+                    r={segDone || segActive ? 4.5 : 3.5}
+                    fill={segDone ? '#fb7185' : segActive ? '#f472b6' : '#ffffff'}
+                    stroke={segDone || segActive ? '#ffffff' : '#f472b6'}
+                    strokeWidth={2}
                   />
                 </g>
               );
@@ -207,45 +206,45 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                   onSelectLevel(level);
                 }
               }}
-              className={`relative w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-xl active:scale-95 border-4 ${
+              className={`relative w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-lg active:scale-95 border-4 ${
                 isCurrent
-                  ? 'bg-gradient-to-tr ' + level.color + ' border-amber-400 ring-4 ring-amber-400/25 scale-110 shadow-amber-500/30'
+                  ? 'bg-gradient-to-tr ' + level.color + ' border-white ring-4 ring-pink-400/45 scale-110 shadow-pink-400/40'
                   : isCompleted
-                  ? 'bg-gradient-to-tr from-emerald-600 to-teal-700 border-emerald-400/80 shadow-emerald-500/20'
+                  ? 'bg-gradient-to-tr from-pink-400 to-rose-400 border-white shadow-pink-300/50'
                   : isUnlocked
-                  ? 'bg-gradient-to-tr ' + level.color + ' border-slate-200/40 shadow-slate-900/60'
-                  : 'bg-slate-900/85 border-slate-700 text-slate-500 cursor-not-allowed opacity-70'
+                  ? 'bg-gradient-to-tr ' + level.color + ' border-white/90 shadow-pink-300/40'
+                  : 'bg-pink-100/90 border-white text-pink-400 cursor-not-allowed shadow-pink-200/50'
               }`}
             >
               {isUnlocked ? (
                 <span className="text-3xl select-none">{level.icon}</span>
               ) : (
-                <Lock className="w-7 h-7 text-slate-500" />
+                <Lock className="w-7 h-7 text-pink-400" />
               )}
 
-              <span className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-slate-950/90 border border-slate-600 text-[10px] font-extrabold text-white flex items-center justify-center shadow">
+              <span className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-white border-2 border-pink-300 text-[10px] font-extrabold text-rose-700 flex items-center justify-center shadow">
                 {level.levelNumber}
               </span>
 
               {isCompleted && (
-                <div className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 p-1 rounded-full shadow">
-                  <CheckCircle2 className="w-4 h-4 fill-amber-400 text-slate-950" />
+                <div className="absolute -top-1 -right-1 bg-rose-500 text-white p-1 rounded-full shadow">
+                  <CheckCircle2 className="w-4 h-4 fill-rose-500 text-white" />
                 </div>
               )}
 
               {isCurrent && (
-                <div className="absolute -top-2.5 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce">
+                <div className="absolute -top-2.5 bg-rose-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce">
                   Ải này!
                 </div>
               )}
 
               {isUnlocked && (
-                <div className="absolute -bottom-2.5 flex items-center gap-1 bg-slate-950/95 px-2 py-0.5 rounded-full border border-slate-700 shadow">
+                <div className="absolute -bottom-2.5 flex items-center gap-1 bg-white/95 px-2 py-0.5 rounded-full border border-pink-200 shadow">
                   {[1, 2, 3, 4].map((ch) => (
                     <span
                       key={ch}
                       className={`w-1.5 h-1.5 rounded-full ${
-                        completedChapters.includes(ch) ? 'bg-emerald-400' : 'bg-slate-600'
+                        completedChapters.includes(ch) ? 'bg-rose-500' : 'bg-pink-200'
                       }`}
                     />
                   ))}
@@ -254,13 +253,13 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
             </button>
 
             {/* Title Pill */}
-            <div className="text-center mt-3.5 max-w-[160px] bg-slate-950/80 backdrop-blur-sm border border-slate-800/80 px-2.5 py-1.5 rounded-2xl shadow">
-              <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-white' : 'text-slate-400'}`}>
+            <div className="text-center mt-3.5 max-w-[160px] bg-white/88 backdrop-blur-md border border-pink-200/90 px-2.5 py-1.5 rounded-2xl shadow-md shadow-pink-200/40">
+              <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-rose-950' : 'text-rose-400'}`}>
                 {level.title}
               </h4>
-              <p className="text-[10px] text-slate-300/80 truncate mt-0.5">{level.subtitle}</p>
+              <p className="text-[10px] text-rose-700/75 truncate mt-0.5">{level.subtitle}</p>
               {isUnlocked && (
-                <span className="inline-block mt-0.5 text-[10px] font-semibold text-emerald-400">
+                <span className="inline-block mt-0.5 text-[10px] font-bold text-rose-500">
                   {completedChapters.length}/4 chương
                 </span>
               )}
@@ -314,17 +313,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   return (
     <div className="relative pt-2 pb-12 px-1 flex flex-col items-center">
       {/* Roadmap Title & 90-Day Progress Banner */}
-      <div className="w-full bg-slate-900/75 backdrop-blur-md border border-slate-700/70 rounded-3xl p-4 mb-4 shadow-xl">
+      <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 mb-4 shadow-lg shadow-pink-200/40">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full">
             <Calendar className="w-3 h-3" /> Lộ Trình 90 Ngày Giao Tiếp
           </span>
           <button
             onClick={toggleFreeExplore}
             className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full border transition active:scale-95 ${
               freeExplore
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white'
+                ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
             }`}
             title="Mở khóa tự chọn mọi ải"
           >
@@ -333,31 +332,31 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           </button>
         </div>
 
-        <h2 className="text-lg font-extrabold text-white mt-2">
+        <h2 className="text-lg font-extrabold text-rose-950 mt-2">
           24 Ải Thực Chiến • 96 Chương
         </h2>
-        <p className="text-[11px] text-slate-300 mt-0.5">
+        <p className="text-[11px] text-rose-700/85 mt-0.5">
           Học từ → Tập nói Micro → Chọn nghĩa → Gõ Pinyin & Phản xạ đối đáp (48 câu nói / ải)
         </p>
 
         {/* Overall Progress Bar */}
         <div className="mt-3">
           <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className="text-slate-300 font-medium">
-              Tiến độ 3 tháng: <strong className="text-white">{totalCompletedChapters}/{totalChapters}</strong> chương
+            <span className="text-rose-800/80 font-medium">
+              Tiến độ 3 tháng: <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong> chương
             </span>
-            <span className="font-bold text-amber-400">{progressPct}%</span>
+            <span className="font-extrabold text-rose-500">{progressPct}%</span>
           </div>
-          <div className="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden border border-slate-700/60">
+          <div className="w-full h-2.5 bg-pink-100 rounded-full overflow-hidden border border-pink-200/80">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-500"
-              style={{ width: `${Math.max(progressPct, 2)}%` }}
+              className="h-full bg-gradient-to-r from-pink-400 via-rose-400 to-rose-500 transition-all duration-500 rounded-full"
+              style={{ width: `${Math.max(progressPct, 3)}%` }}
             />
           </div>
         </div>
 
         {/* Month Filter Pills */}
-        <div className="grid grid-cols-4 gap-1 mt-3 p-1 bg-slate-950/70 rounded-2xl border border-slate-800">
+        <div className="grid grid-cols-4 gap-1 mt-3 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
           {(
             [
               { id: 'all', label: 'Tất cả' },
@@ -371,8 +370,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               onClick={() => setMonthFilter(tab.id)}
               className={`py-1.5 rounded-xl text-[11px] font-bold transition ${
                 monthFilter === tab.id
-                  ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                  : 'text-rose-600/80 hover:text-rose-900'
               }`}
             >
               {tab.label}
@@ -391,17 +390,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           return (
             <div key={phase.month} className="w-full flex flex-col items-center">
               {/* Phase Header Card */}
-              <div className="w-full bg-slate-900/75 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3.5 py-2.5 mb-5 shadow-lg">
+              <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 mb-5 shadow-md shadow-pink-200/35">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${phase.badgeClass}`}>
                     {phase.label}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-semibold">
+                  <span className="text-[10px] text-rose-600/75 font-semibold">
                     {phaseLevels.length} chủ đề • {phaseLevels.length * 18} từ cốt lõi
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-white mt-1">{phase.subtitle}</h3>
-                <p className="text-[11px] text-slate-300/90 mt-0.5">{phase.goal}</p>
+                <h3 className="text-sm font-bold text-rose-950 mt-1">{phase.subtitle}</h3>
+                <p className="text-[11px] text-rose-700/80 mt-0.5">{phase.goal}</p>
               </div>
 
               {/* Curved Winding Zigzag Path */}

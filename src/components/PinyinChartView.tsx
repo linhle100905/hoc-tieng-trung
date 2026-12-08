@@ -75,7 +75,7 @@ export const PinyinChartView: React.FC = () => {
   return (
     <div className="flex flex-col h-full py-2">
       {/* Title */}
-      <div className="text-center mb-3">
+      <div className="text-center mb-3 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-3xl p-3.5 shadow-lg">
         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
           Nền móng phát âm
         </span>
