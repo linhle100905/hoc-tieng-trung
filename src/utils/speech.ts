@@ -389,9 +389,21 @@ const normalizeChineseForMatch = (input: string): string => {
     '9': '九'
   };
 
+  const homophoneMap: Record<string, string> = {
+    '她': '他',
+    '它': '他',
+    '作': '做',
+    '地': '的',
+    '得': '的',
+    '再': '在',
+    '座': '坐',
+    '象': '像'
+  };
+
   return input
     .replace(/[0-9]/g, (d) => digitMap[d] || d)
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、；：“”‘’（）\s]/g, '')
+    .replace(/[她它作地得再座象]/g, (ch) => homophoneMap[ch] || ch)
     .trim();
 };
 
@@ -463,6 +475,7 @@ const formatSpeechError = (errorCode: string): string => {
 
 const MATCHED_SILENCE_MS = 450;
 const COMPLETE_SILENCE_MS = 1100;
+const SHORT_WORD_GRACE_MS = 1400;
 const INCOMPLETE_GRACE_MS = 5500;
 
 // Speech Recognition helper
@@ -497,17 +510,27 @@ export class ChineseSpeechRecognizer {
     return `${a}${b}`;
   }
 
+  private getTargetCleanLength(): number {
+    return this.targetText ? normalizeChineseForMatch(this.targetText).length : 0;
+  }
+
+  private getIncompleteWaitMs(): number {
+    const len = this.getTargetCleanLength();
+    if (len > 0 && len <= 3) return SHORT_WORD_GRACE_MS;
+    return INCOMPLETE_GRACE_MS;
+  }
+
   private scheduleFinalizeCheck(transcript: string) {
     this.clearSilenceTimer();
     if (typeof window === 'undefined' || this.hasFinalized || this.hasError) return;
 
-    // If speaker has finished the full sentence (or free chat without target), grade fast;
-    // otherwise wait 5.5 seconds so they can breathe/continue reading the second half.
+    // Fast finalize when matched; short 1.4s wait on single 1-3 char words;
+    // 5.5s grace wait when speaker is mid-way through a multi-word sentence.
     const waitMs = !this.targetText
       ? COMPLETE_SILENCE_MS
       : this.isFullMatchSoFar(transcript)
       ? MATCHED_SILENCE_MS
-      : INCOMPLETE_GRACE_MS;
+      : this.getIncompleteWaitMs();
 
     this.silenceTimer = window.setTimeout(() => {
       if (!this.hasFinalized && !this.hasError) {
@@ -536,17 +559,33 @@ export class ChineseSpeechRecognizer {
       this.recognition.maxAlternatives = 3;
 
       this.recognition.onresult = (event: any) => {
-        let sessionText = '';
+        let baseSessionText = '';
+        let matchedSessionText = '';
         let isAnyFinal = false;
 
         for (let i = 0; i < event.results.length; ++i) {
-          sessionText += event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
+          const result = event.results[i];
+          const primary = (result[0]?.transcript || '').trim();
+          baseSessionText += primary;
+          if (result.isFinal) {
             isAnyFinal = true;
+          }
+
+          if (this.targetText && !matchedSessionText) {
+            for (let k = 0; k < result.length; k++) {
+              const altText = (result[k]?.transcript || '').trim();
+              if (!altText) continue;
+              const prefixOther = baseSessionText.slice(0, baseSessionText.length - primary.length);
+              const candidate = this.combineTranscripts(this.accumulatedTranscript, prefixOther + altText);
+              if (evaluateChineseSpeech(candidate, this.targetText)) {
+                matchedSessionText = prefixOther + altText;
+                break;
+              }
+            }
           }
         }
 
-        const cleanSession = sessionText.trim();
+        const cleanSession = (matchedSessionText || baseSessionText).trim();
         this.currentSessionTranscript = cleanSession;
         const combined = this.combineTranscripts(this.accumulatedTranscript, cleanSession);
         this.latestTranscript = combined;
@@ -555,7 +594,7 @@ export class ChineseSpeechRecognizer {
 
         if (isAnyFinal) {
           // If there is a target sentence and speaker hasn't finished reading it yet,
-          // keep accumulating and give 5.5s grace period instead of failing prematurely.
+          // keep accumulating and give grace period (1.4s for short word, 5.5s for long sentence).
           if (this.targetText && !this.isFullMatchSoFar(combined) && !this.isStoppedByUser) {
             this.accumulatedTranscript = combined;
             this.currentSessionTranscript = '';
@@ -582,7 +621,7 @@ export class ChineseSpeechRecognizer {
           this.targetText &&
           this.accumulatedTranscript &&
           !this.isStoppedByUser &&
-          Date.now() - this.lastSpeechAt < INCOMPLETE_GRACE_MS
+          Date.now() - this.lastSpeechAt < this.getIncompleteWaitMs()
         ) {
           return;
         }
@@ -596,8 +635,9 @@ export class ChineseSpeechRecognizer {
       };
 
       this.recognition.onend = () => {
-        // If browser ended mic early while user is still within the 5.5s grace window on an incomplete sentence,
-        // automatically keep listening so user has full 5-6s to finish the rest of the sentence.
+        // If browser ended mic early while user is still within the grace window on an incomplete sentence,
+        // automatically keep listening so user has full time to finish the sentence.
+        const graceMs = this.getIncompleteWaitMs();
         const withinGraceWindow =
           this.targetText &&
           this.latestTranscript &&
@@ -605,7 +645,7 @@ export class ChineseSpeechRecognizer {
           !this.isStoppedByUser &&
           !this.hasFinalized &&
           !this.hasError &&
-          Date.now() - this.lastSpeechAt < INCOMPLETE_GRACE_MS - 300;
+          Date.now() - this.lastSpeechAt < graceMs - 300;
 
         if (withinGraceWindow) {
           this.accumulatedTranscript = this.latestTranscript;

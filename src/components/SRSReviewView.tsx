@@ -499,22 +499,6 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                           )}
                         </div>
                       )}
-
-                      {/* Clear 3-Step SRS Guide Box */}
-                      <div className="w-full p-2.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 text-left text-[11px] text-rose-800 space-y-1">
-                        <p className="font-bold text-rose-700">
-                          📌 {t('Cách ôn nhanh thẻ SRS:', 'SRS 卡片三步学习法：')}
-                        </p>
-                        <p>
-                          1. {t('Nhìn chữ tự nhớ cách đọc & nghĩa (bấm Loa hoặc Micro để thử).', '看汉字先回忆读音与词义（可点喇叭或麦克风测试）。')}
-                        </p>
-                        <p>
-                          2. {t('Chạm vào thẻ hoặc bấm nút hồng bên dưới để mở đáp án.', '点击卡片或下方按钮核对答案。')}
-                        </p>
-                        <p>
-                          3. {t('Chọn Quên / Khó / Nhớ tốt / Quá dễ để app hẹn lịch ôn lại.', '选择“忘记 / 困难 / 记得 / 简单”，系统会自动安排下次复习时间。')}
-                        </p>
-                      </div>
                     </div>
                   </div>
                 ) : (
