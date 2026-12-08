@@ -116,9 +116,9 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
     <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
       {/* Header Info */}
       <div className="text-center mb-3">
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 flex-wrap">
           <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
-          <span className="text-xs bg-pink-100 text-rose-700 font-semibold px-2 py-0.5 rounded-full border border-pink-200">
+          <span className="text-[11px] bg-pink-100 text-rose-700 font-semibold px-2.5 py-0.5 rounded-full border border-pink-200 whitespace-nowrap">
             Hán Việt: {hanViet}
           </span>
         </div>

@@ -315,20 +315,20 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
       {/* Roadmap Title & 90-Day Progress Banner */}
       <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 mb-4 shadow-lg shadow-pink-200/40">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full">
-            <Calendar className="w-3 h-3" /> Lộ Trình 90 Ngày Giao Tiếp
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+            <Calendar className="w-3 h-3 shrink-0" /> Lộ trình 90 ngày
           </span>
           <button
             onClick={toggleFreeExplore}
-            className={`inline-flex items-center gap-1 text-[11.5px] font-bold px-2.5 py-1 rounded-full border transition active:scale-95 ${
+            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border transition active:scale-95 whitespace-nowrap shrink-0 ${
               freeExplore
                 ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
                 : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
             }`}
             title="Mở khóa tự chọn mọi ải"
           >
-            {freeExplore ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-            {freeExplore ? 'Đang mở tự do' : 'Mở khóa tự chọn'}
+            {freeExplore ? <Unlock className="w-3 h-3 shrink-0" /> : <Lock className="w-3 h-3 shrink-0" />}
+            {freeExplore ? 'Đang mở tự do' : 'Mở khóa tự do'}
           </button>
         </div>
 
@@ -368,7 +368,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
             <button
               key={String(tab.id)}
               onClick={() => setMonthFilter(tab.id)}
-              className={`py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
                 monthFilter === tab.id
                   ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
                   : 'text-rose-600/80 hover:text-rose-900'
@@ -392,11 +392,11 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               {/* Phase Header Card */}
               <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 mb-5 shadow-md shadow-pink-200/35">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-[11.5px] font-extrabold px-2.5 py-0.5 rounded-full border ${phase.badgeClass}`}>
+                  <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${phase.badgeClass}`}>
                     {phase.label}
                   </span>
-                  <span className="text-[11.5px] text-rose-600/75 font-semibold">
-                    {phaseLevels.length} chủ đề • {phaseLevels.length * 18} từ cốt lõi
+                  <span className="text-[11px] text-rose-600/80 font-semibold whitespace-nowrap shrink-0">
+                    {phaseLevels.length} chủ đề • {phaseLevels.length * 18} từ
                   </span>
                 </div>
                 <h3 className="text-sm font-bold text-rose-950 mt-1">{phase.subtitle}</h3>

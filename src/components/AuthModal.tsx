@@ -221,16 +221,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Account Stats */}
           <div className="grid grid-cols-3 gap-2">
             <div className="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center">
-              <p className="text-base font-extrabold text-rose-600">Ải {Math.min(stats.unlockedLevel, 24)}</p>
-              <p className="text-xs text-rose-600/80">{stats.completedChaptersCount}/96 chương</p>
+              <p className="text-base font-extrabold text-rose-600 whitespace-nowrap">Ải {Math.min(stats.unlockedLevel, 24)}</p>
+              <p className="text-[11px] text-rose-600/80 whitespace-nowrap">{stats.completedChaptersCount}/96 chương</p>
             </div>
             <div className="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center">
-              <p className="text-base font-extrabold text-rose-600">{stats.totalXp}</p>
-              <p className="text-xs text-rose-600/80">Tổng XP</p>
+              <p className="text-base font-extrabold text-rose-600 whitespace-nowrap">{stats.totalXp}</p>
+              <p className="text-[11px] text-rose-600/80 whitespace-nowrap">Tổng XP</p>
             </div>
             <div className="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center">
-              <p className="text-base font-extrabold text-rose-600">{stats.streakDays} ngày</p>
-              <p className="text-xs text-rose-600/80">Chuỗi học</p>
+              <p className="text-base font-extrabold text-rose-600 whitespace-nowrap">{stats.streakDays} ngày</p>
+              <p className="text-[11px] text-rose-600/80 whitespace-nowrap">Chuỗi học</p>
             </div>
           </div>
 
@@ -411,8 +411,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-rose-800">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-bold text-rose-800 whitespace-nowrap">
                     Mật khẩu (tối thiểu 6 ký tự)
                   </label>
                   {mode === 'login' && (
@@ -423,7 +423,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setMode('forgot');
                         resetMessages();
                       }}
-                      className="text-xs font-bold text-rose-500 hover:text-rose-700 underline"
+                      className="text-[11px] font-bold text-rose-500 hover:text-rose-700 underline whitespace-nowrap shrink-0"
                     >
                       Quên mật khẩu?
                     </button>

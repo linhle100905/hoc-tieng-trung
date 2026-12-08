@@ -84,12 +84,12 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
           </div>
 
           {/* Filter tabs */}
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="grid grid-cols-3 gap-1.5 text-[11px]">
             <button
               onClick={() => setFilterType('all')}
-              className={`px-3 py-1 rounded-xl transition ${
+              className={`px-2 py-1.5 rounded-xl whitespace-nowrap transition text-center ${
                 filterType === 'all'
-                  ? 'bg-rose-400 text-white font-bold'
+                  ? 'bg-rose-400 text-white font-bold shadow-sm'
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >
@@ -97,9 +97,9 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
             </button>
             <button
               onClick={() => setFilterType('unmastered')}
-              className={`px-3 py-1 rounded-xl transition ${
+              className={`px-2 py-1.5 rounded-xl whitespace-nowrap transition text-center ${
                 filterType === 'unmastered'
-                  ? 'bg-amber-600 text-white font-bold'
+                  ? 'bg-amber-500 text-white font-bold shadow-sm'
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >
@@ -107,9 +107,9 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
             </button>
             <button
               onClick={() => setFilterType('mastered')}
-              className={`px-3 py-1 rounded-xl transition ${
+              className={`px-2 py-1.5 rounded-xl whitespace-nowrap transition text-center ${
                 filterType === 'mastered'
-                  ? 'bg-emerald-600 text-white font-bold'
+                  ? 'bg-emerald-500 text-white font-bold shadow-sm'
                   : 'bg-white/85 text-rose-600 hover:text-rose-950'
               }`}
             >

@@ -35,15 +35,15 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
         } flex flex-col justify-between`}
       >
         {/* Top Badges */}
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-1 rounded-full">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-normal bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-1 rounded-full truncate max-w-[78%] whitespace-nowrap">
             {word.level} • {word.category}
           </span>
 
           <button
             onClick={(e) => handleAudio(e, word.hanzi)}
             disabled={isPlayingAudio}
-            className="p-2.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-500 border border-pink-200 transition active:scale-95"
+            className="p-2.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-500 border border-pink-200 transition active:scale-95 shrink-0"
             title="Nghe phát âm"
           >
             <Volume2 className={`w-5 h-5 ${isPlayingAudio ? 'animate-bounce text-rose-600' : ''}`} />

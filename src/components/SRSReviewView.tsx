@@ -156,27 +156,27 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   if (activeSubTab === 'quiz') {
     return (
       <div className="flex flex-col space-y-3 pb-10">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-2xl">
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl">
           <button
             onClick={() => setActiveSubTab('srs')}
-            className="py-2 rounded-xl text-xs font-bold text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
+            className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
           >
-            <Brain className="w-4 h-4" /> Ôn thông minh SRS
+            <Brain className="w-4 h-4 shrink-0" /> Ôn thông minh SRS
           </button>
           <button
             onClick={() => setActiveSubTab('quiz')}
-            className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+            className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
           >
-            <Award className="w-4 h-4" /> Trắc nghiệm nhanh
+            <Award className="w-4 h-4 shrink-0" /> Trắc nghiệm nhanh
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1 p-1 bg-white/82 rounded-2xl border border-pink-200/80">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-white/85 rounded-2xl border border-pink-200/80">
           {(['ALL', 'HSK 1', 'HSK 2', 'HSK 3'] as SrsScope[]).map((s) => (
             <button
               key={s}
               onClick={() => setScope(s)}
-              className={`py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
                 scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
               }`}
             >
@@ -349,19 +349,19 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
               <div className="grid grid-cols-4 gap-1.5 pt-1">
                 {(
                   [
-                    { rating: 'again', label: 'Quên', cls: 'bg-rose-600/90 hover:bg-rose-500 text-rose-950' },
-                    { rating: 'hard', label: 'Khó', cls: 'bg-amber-600/90 hover:bg-amber-500 text-rose-950' },
-                    { rating: 'good', label: 'Nhớ tốt', cls: 'bg-emerald-600/90 hover:bg-emerald-500 text-rose-950' },
-                    { rating: 'easy', label: 'Quá dễ', cls: 'bg-sky-600/90 hover:bg-sky-500 text-rose-950' }
+                    { rating: 'again', label: 'Quên', cls: 'bg-rose-500 hover:bg-rose-600 text-white' },
+                    { rating: 'hard', label: 'Khó', cls: 'bg-amber-500 hover:bg-amber-600 text-white' },
+                    { rating: 'good', label: 'Nhớ tốt', cls: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
+                    { rating: 'easy', label: 'Quá dễ', cls: 'bg-sky-500 hover:bg-sky-600 text-white' }
                   ] as { rating: SrsRating; label: string; cls: string }[]
                 ).map((btn) => (
                   <button
                     key={btn.rating}
                     onClick={() => handleRate(btn.rating)}
-                    className={`py-2.5 px-1 rounded-2xl font-bold transition active:scale-95 flex flex-col items-center justify-center ${btn.cls}`}
+                    className={`py-2.5 px-1 rounded-2xl font-bold shadow-sm transition active:scale-95 flex flex-col items-center justify-center ${btn.cls}`}
                   >
-                    <span className="text-xs">{btn.label}</span>
-                    <span className="text-[9px] opacity-90 mt-0.5">
+                    <span className="text-[11.5px] whitespace-nowrap">{btn.label}</span>
+                    <span className="text-[10px] opacity-90 mt-0.5 whitespace-nowrap">
                       {previewIntervalLabel(cardState, btn.rating)}
                     </span>
                   </button>
@@ -378,79 +378,82 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   return (
     <div className="flex flex-col space-y-3 pb-10">
       {/* Sub-tabs: SRS vs Quick Quiz */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-2xl">
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl">
         <button
           onClick={() => setActiveSubTab('srs')}
-          className="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+          className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
         >
-          <Brain className="w-4 h-4" /> Ôn thông minh SRS
+          <Brain className="w-4 h-4 shrink-0" /> Ôn thông minh SRS
         </button>
         <button
           onClick={() => setActiveSubTab('quiz')}
-          className="py-2 rounded-xl text-xs font-bold text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
+          className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
         >
-          <Award className="w-4 h-4" /> Trắc nghiệm nhanh
+          <Award className="w-4 h-4 shrink-0" /> Trắc nghiệm nhanh
         </button>
       </div>
 
       {/* SRS Stats Card */}
-      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-wider text-purple-700 bg-purple-500/20 border border-purple-500/35 px-2.5 py-0.5 rounded-full">
-              Thuật toán SM-2 • Nhớ dài hạn
+      <div className="bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-normal text-purple-700 bg-purple-100 border border-purple-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+              SM-2 • Nhớ dài hạn
             </span>
-            <h2 className="text-lg font-extrabold text-rose-950 mt-1.5">Ôn Tập Ngắt Quãng (SRS)</h2>
+            <h2 className="text-base font-extrabold text-rose-950 mt-1.5 leading-tight">
+              Ôn Tập Ngắt Quãng (SRS)
+            </h2>
           </div>
-          <div className="text-right">
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-600">
-              <Flame className="w-4 h-4 fill-amber-400" /> {reviewedToday} thẻ
+          <div className="text-right shrink-0">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-600 whitespace-nowrap">
+              <Flame className="w-3.5 h-3.5 fill-amber-400 shrink-0" /> {reviewedToday} thẻ
             </span>
-            <p className="text-[11.5px] text-rose-600">đã ôn hôm nay</p>
+            <p className="text-[10.5px] text-rose-600 whitespace-nowrap">đã ôn hôm nay</p>
           </div>
         </div>
 
-        {/* Scope Selector */}
+        {/* Scope Selector (2-line stacked pills so numbers never wrap awkwardly) */}
         <div className="grid grid-cols-4 gap-1 p-1 bg-pink-50/85 rounded-2xl border border-pink-200/80">
           {(
             [
-              { id: 'ALL', label: `Tất cả (${hsk1.length + hsk2.length + hsk3.length})` },
-              { id: 'HSK 1', label: `HSK 1 (${hsk1.length})` },
-              { id: 'HSK 2', label: `HSK 2 (${hsk2.length})` },
-              { id: 'HSK 3', label: `HSK 3 (${hsk3.length})` }
-            ] as { id: SrsScope; label: string }[]
+              { id: 'ALL', label: 'Tất cả', count: hsk1.length + hsk2.length + hsk3.length },
+              { id: 'HSK 1', label: 'HSK 1', count: hsk1.length },
+              { id: 'HSK 2', label: 'HSK 2', count: hsk2.length },
+              { id: 'HSK 3', label: 'HSK 3', count: hsk3.length }
+            ] as { id: SrsScope; label: string; count: number }[]
           ).map((s) => (
             <button
               key={s.id}
               onClick={() => setScope(s.id)}
-              className={`py-1.5 rounded-xl text-[11.5px] font-bold transition ${
+              className={`py-1.5 px-1 rounded-xl transition leading-tight flex flex-col items-center justify-center ${
                 scope === s.id
                   ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
                   : 'text-rose-600 hover:text-rose-950'
               }`}
             >
-              {s.label}
+              <span className="text-[11px] font-bold whitespace-nowrap">{s.label}</span>
+              <span className="text-[10px] opacity-85 whitespace-nowrap">{s.count} từ</span>
             </button>
           ))}
         </div>
 
         {/* 4 Metric Tiles */}
-        <div className="grid grid-cols-4 gap-2">
-          <div className="p-2.5 rounded-2xl bg-rose-50/90 border border-rose-500/35 text-center">
-            <p className="text-lg font-extrabold text-rose-700">{summary.due}</p>
-            <p className="text-[11.5px] text-rose-800">Đến hạn ôn</p>
+        <div className="grid grid-cols-4 gap-1.5">
+          <div className="p-2 rounded-2xl bg-rose-50/90 border border-rose-300/60 text-center">
+            <p className="text-base font-extrabold text-rose-700 leading-tight">{summary.due}</p>
+            <p className="text-[10.5px] font-semibold text-rose-800 whitespace-nowrap mt-0.5">Cần ôn</p>
           </div>
-          <div className="p-2.5 rounded-2xl bg-sky-50/90 border border-sky-500/35 text-center">
-            <p className="text-lg font-extrabold text-sky-700">{summary.newWords}</p>
-            <p className="text-[11.5px] text-sky-800">Từ mới</p>
+          <div className="p-2 rounded-2xl bg-sky-50/90 border border-sky-300/60 text-center">
+            <p className="text-base font-extrabold text-sky-700 leading-tight">{summary.newWords}</p>
+            <p className="text-[10.5px] font-semibold text-sky-800 whitespace-nowrap mt-0.5">Từ mới</p>
           </div>
-          <div className="p-2.5 rounded-2xl bg-amber-50/90 border border-amber-500/35 text-center">
-            <p className="text-lg font-extrabold text-amber-700">{summary.learning}</p>
-            <p className="text-[11.5px] text-amber-800">Đang nhớ</p>
+          <div className="p-2 rounded-2xl bg-amber-50/90 border border-amber-300/60 text-center">
+            <p className="text-base font-extrabold text-amber-700 leading-tight">{summary.learning}</p>
+            <p className="text-[10.5px] font-semibold text-amber-800 whitespace-nowrap mt-0.5">Đang nhớ</p>
           </div>
-          <div className="p-2.5 rounded-2xl bg-emerald-50/90 border border-emerald-500/35 text-center">
-            <p className="text-lg font-extrabold text-emerald-700">{summary.mastered}</p>
-            <p className="text-[11.5px] text-emerald-800">Thuộc sâu</p>
+          <div className="p-2 rounded-2xl bg-emerald-50/90 border border-emerald-300/60 text-center">
+            <p className="text-base font-extrabold text-emerald-700 leading-tight">{summary.mastered}</p>
+            <p className="text-[10.5px] font-semibold text-emerald-800 whitespace-nowrap mt-0.5">Thuộc sâu</p>
           </div>
         </div>
 

@@ -384,11 +384,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         </div>
 
         {lesson.chapterNumber && (
-          <div className="flex items-center justify-between text-xs px-0.5 gap-2">
+          <div className="flex items-center justify-between text-[11px] px-0.5 gap-2">
             <span className="font-bold text-rose-900 truncate">
               Ải {lesson.levelNumber} • Chương {lesson.chapterNumber}/4: {lesson.chapterTitle}
             </span>
-            <span className="text-rose-600 font-semibold shrink-0">{lesson.difficultyLabel}</span>
+            <span className="text-rose-600 font-semibold whitespace-nowrap shrink-0">{lesson.difficultyLabel}</span>
           </div>
         )}
       </div>
@@ -627,15 +627,15 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 {/* Opponent Question Card */}
                 <div className="w-full p-3.5 rounded-2xl bg-white/82 border border-sky-500/40 text-left space-y-1 shadow-lg">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-sky-700">
-                      <MessageCircle className="w-3.5 h-3.5" /> Đối phương hỏi bạn:
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-normal text-sky-700 whitespace-nowrap shrink-0">
+                      <MessageCircle className="w-3.5 h-3.5 shrink-0" /> Đối phương hỏi bạn:
                     </span>
                     <button
                       type="button"
                       onClick={() => speakChinese(currentExercise.questionHanzi || '', speakRate)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-700 text-[11.5px] font-bold active:scale-95"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-700 text-[11px] font-bold whitespace-nowrap shrink-0 active:scale-95"
                     >
-                      <Volume2 className="w-3.5 h-3.5" /> Nghe câu hỏi
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" /> Nghe câu hỏi
                     </button>
                   </div>
                   <p className="text-lg font-bold font-chinese text-rose-950 leading-snug">
@@ -878,7 +878,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </div>
 
               {/* 1-Tap Quick Tone Bar + Mode Switch */}
-              <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   {([1, 2, 3, 4] as const).map((tone) => {
                     const marks = ['ˉ', 'ˊ', 'ˇ', 'ˋ'];
@@ -890,7 +890,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                           setPinyinText((prev) => applyToneToLastSyllable(prev, tone));
                           pinyinInputRef.current?.focus();
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-pink-100/90 border border-pink-200/90 text-amber-700 font-mono text-xs font-bold active:scale-95 transition"
+                        className="px-2 py-1.5 rounded-xl bg-white/88 hover:bg-pink-100/90 border border-pink-200/90 text-amber-700 font-mono text-[11px] font-bold whitespace-nowrap active:scale-95 transition"
                         title={`Gắn thanh ${tone} vào âm vừa gõ`}
                       >
                         {tone} {marks[tone - 1]}
@@ -903,7 +903,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       setPinyinText((prev) => prev + 'ü');
                       pinyinInputRef.current?.focus();
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-pink-100/90 border border-pink-200/90 text-emerald-700 font-mono text-xs font-bold active:scale-95 transition"
+                    className="px-2 py-1.5 rounded-xl bg-white/88 hover:bg-pink-100/90 border border-pink-200/90 text-emerald-700 font-mono text-[11px] font-bold whitespace-nowrap active:scale-95 transition"
                     title="Chèn chữ ü"
                   >
                     ü
@@ -913,13 +913,13 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setStrictToneMode((v) => !v)}
-                  className={`px-2 py-1.5 rounded-xl border text-[11.5px] font-semibold transition ${
+                  className={`px-2 py-1.5 rounded-xl border text-[10.5px] font-bold whitespace-nowrap shrink-0 transition ${
                     strictToneMode
                       ? 'bg-amber-500/20 border-amber-500/50 text-amber-700'
-                      : 'bg-white/82 border-pink-200/80 text-rose-600'
+                      : 'bg-white/88 border-pink-200/80 text-rose-600'
                   }`}
                 >
-                  {strictToneMode ? 'Chấm đúng dấu' : 'Không cần dấu'}
+                  {strictToneMode ? 'Đúng dấu' : 'Bỏ dấu'}
                 </button>
               </div>
             </div>

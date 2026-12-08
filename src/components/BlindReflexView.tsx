@@ -288,11 +288,11 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
       {/* Control Panel */}
       <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold uppercase tracking-wider text-rose-700 bg-rose-500/20 border border-rose-500/35 px-2.5 py-0.5 rounded-full">
-            <Headphones className="w-3 h-3" /> Luyện Tai & Phản Xạ Không Nhìn Chữ
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-normal text-rose-700 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+            <Headphones className="w-3 h-3 shrink-0" /> Phản xạ không nhìn chữ
           </span>
-          <span className="text-xs font-extrabold text-amber-600">
+          <span className="text-[11px] font-extrabold text-amber-600 whitespace-nowrap shrink-0">
             🔥 Combo {combo} • {completedCount} câu
           </span>
         </div>
@@ -314,20 +314,20 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   setDrillMode(m.id);
                   setItemIndex(0);
                 }}
-                className={`py-1.5 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition ${
+                className={`py-1.5 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center justify-center gap-1 transition ${
                   drillMode === m.id
                     ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow'
                     : 'text-rose-600 hover:text-rose-950'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" /> {m.label}
+                <Icon className="w-3 h-3 shrink-0" /> {m.label}
               </button>
             );
           })}
         </div>
 
         {/* Month Filter + Speed Row */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1">
             {(
               [
@@ -343,9 +343,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   setMonthScope(sc.id);
                   setItemIndex(0);
                 }}
-                className={`px-2.5 py-1 rounded-xl text-[11.5px] font-bold border transition ${
+                className={`px-2 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap border transition ${
                   monthScope === sc.id
-                    ? 'bg-sky-500/25 border-sky-400 text-sky-800'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-800'
                     : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
                 }`}
               >
@@ -355,18 +355,18 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           </div>
 
           {/* Speed Pills */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             {([0.85, 1.0, 1.15] as const).map((sp) => (
               <button
                 key={sp}
                 onClick={() => setSpeed(sp)}
-                className={`px-2 py-1 rounded-xl text-[11.5px] font-bold border transition ${
+                className={`px-2 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap border transition ${
                   speed === sp
-                    ? 'bg-amber-500/25 border-amber-400 text-amber-800'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-800'
                     : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
                 }`}
               >
-                {sp}x
+                {sp === 1.0 ? '1x' : `${sp}x`}
               </button>
             ))}
             <button
@@ -374,7 +374,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 setShuffleSeed((s) => s + 1);
                 setItemIndex(0);
               }}
-              className="p-1.5 rounded-xl bg-white/85 text-rose-800 hover:text-rose-950"
+              className="p-1.5 rounded-xl bg-white/90 border border-pink-200/80 text-rose-700 hover:text-rose-950 shrink-0"
               title="Trộn câu mới"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -386,13 +386,13 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       {/* Main Blind Reflex Card */}
       {currentItem && (
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-rose-800">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-rose-800 truncate min-w-0">
               Ải {currentItem.levelNumber}: {currentItem.topicTitle}
             </span>
             {drillMode === 'qa' && !revealed && (
               <span
-                className={`inline-flex items-center gap-1 font-extrabold px-2.5 py-0.5 rounded-full border ${
+                className={`inline-flex items-center gap-1 font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${
                   countdown <= 3
                     ? 'bg-rose-500/25 text-rose-700 border-rose-500/50 animate-pulse'
                     : 'bg-amber-500/20 text-amber-700 border-amber-500/40'

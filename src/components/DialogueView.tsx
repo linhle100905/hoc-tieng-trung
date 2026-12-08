@@ -195,19 +195,19 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
         </button>
 
         <div className="text-center min-w-0">
-          <h3 className="text-sm font-bold text-rose-950 flex items-center gap-1.5 justify-center truncate">
+          <h3 className="text-[13px] font-bold text-rose-950 flex items-center gap-1 justify-center truncate">
             <span>{level.icon}</span> Ải {level.levelNumber}: {level.title}
           </h3>
-          <p className="text-xs text-rose-600">Đóng vai giao tiếp thực tế</p>
+          <p className="text-[11px] text-rose-600 whitespace-nowrap">Đóng vai giao tiếp thực tế</p>
         </div>
 
         <button
           onClick={handlePlayAll}
           disabled={isPlayingFull}
-          className="flex items-center gap-1 px-3 py-1.5 bg-pink-100 hover:bg-pink-200 text-rose-700 border border-pink-300 rounded-xl text-xs font-bold transition shrink-0"
+          className="flex items-center gap-1 px-2.5 py-1.5 bg-pink-100 hover:bg-pink-200 text-rose-700 border border-pink-300 rounded-xl text-[11px] font-bold whitespace-nowrap transition shrink-0"
           title="Nghe toàn bộ bài"
         >
-          <Play className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+          <Play className="w-3.5 h-3.5 fill-rose-500 text-rose-500 shrink-0" />
           <span>Nghe hết</span>
         </button>
       </div>
@@ -294,17 +294,17 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               "{currentTurn.hanzi}" ({currentTurn.pinyin})
             </p>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleStartSpeakingTurn}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-lg transition active:scale-95 ${
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs whitespace-nowrap shadow-lg transition active:scale-95 ${
                   isListeningMic
                     ? 'bg-red-500 text-white animate-pulse ring-4 ring-red-500/40'
                     : 'bg-gradient-to-r from-pink-400 to-rose-400 text-white hover:scale-105'
                 }`}
               >
-                <Mic className="w-4 h-4" />
-                {isListeningMic ? 'Đang nghe... (Chạm để dừng)' : 'Bấm Micro và đọc'}
+                <Mic className="w-4 h-4 shrink-0" />
+                {isListeningMic ? 'Đang nghe... (Chạm dừng)' : 'Bấm Micro và đọc'}
               </button>
 
               <button
@@ -312,7 +312,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                   recognizerRef.current?.stop();
                   handleSkipOrNext();
                 }}
-                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90"
+                className="px-3 py-2 text-xs text-rose-800 hover:text-rose-950 rounded-xl bg-white/85 border border-pink-200/90 whitespace-nowrap shrink-0"
               >
                 Bỏ qua →
               </button>

@@ -86,12 +86,12 @@ export const PinyinChartView: React.FC = () => {
       </div>
 
       {/* Mode Tabs: 4 Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 bg-white/82 border border-pink-200/80 rounded-2xl mb-3.5">
+      <div className="grid grid-cols-4 gap-1 p-1 bg-white/85 border border-pink-200/80 rounded-2xl mb-3.5 shadow-sm">
         <button
           onClick={() => setActiveTab('initials')}
-          className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
             activeTab === 'initials'
-              ? 'bg-rose-400 text-white shadow-md shadow-red-600/30'
+              ? 'bg-rose-400 text-white shadow-md shadow-pink-300/50'
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
@@ -100,9 +100,9 @@ export const PinyinChartView: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('finals')}
-          className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
             activeTab === 'finals'
-              ? 'bg-rose-400 text-white shadow-md shadow-red-600/30'
+              ? 'bg-rose-400 text-white shadow-md shadow-pink-300/50'
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
@@ -111,9 +111,9 @@ export const PinyinChartView: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('tones')}
-          className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
             activeTab === 'tones'
-              ? 'bg-rose-400 text-white shadow-md shadow-red-600/30'
+              ? 'bg-rose-400 text-white shadow-md shadow-pink-300/50'
               : 'text-rose-600 hover:text-rose-950'
           }`}
         >
@@ -125,13 +125,13 @@ export const PinyinChartView: React.FC = () => {
             setActiveTab('quiz');
             speakChinese(currentQ.soundTarget, 0.8);
           }}
-          className={`py-2 rounded-xl text-xs font-bold transition active:scale-95 flex items-center justify-center gap-1 ${
+          className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 flex items-center justify-center gap-0.5 ${
             activeTab === 'quiz'
-              ? 'bg-gradient-to-r from-amber-600 to-red-600 text-white shadow-md'
+              ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow-md'
               : 'text-amber-600 hover:text-rose-950'
           }`}
         >
-          <Headphones className="w-3.5 h-3.5" /> Luyện tai
+          <Headphones className="w-3 h-3 shrink-0" /> Luyện tai
         </button>
       </div>
 
@@ -238,10 +238,12 @@ export const PinyinChartView: React.FC = () => {
             {/* Redesigned crystal-clear Frosted White Tone Secret Card */}
             <div className="bg-white/92 backdrop-blur-md border-2 border-pink-200 p-4 rounded-3xl shadow-md shadow-pink-200/45 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-rose-700 bg-pink-100 border border-pink-200 px-3 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-700 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
                   💡 Bí quyết thanh điệu
                 </span>
-                <span className="text-xs font-semibold text-rose-500">Chạm từng thẻ để nghe</span>
+                <span className="text-[11px] font-semibold text-rose-500 whitespace-nowrap shrink-0">
+                  Chạm thẻ để nghe
+                </span>
               </div>
 
               <p className="text-xs font-medium text-rose-900 leading-relaxed">
@@ -284,9 +286,11 @@ export const PinyinChartView: React.FC = () => {
                     <span className="w-9 h-9 rounded-xl bg-rose-400/20 border border-red-500/40 text-rose-600 flex items-center justify-center font-bold font-mono text-xl">
                       {tone.mark}
                     </span>
-                    <div>
-                      <h4 className="text-sm font-bold text-rose-950">{tone.name}</h4>
-                      <p className="text-xs text-rose-600 font-mono">Đường biểu diễn: {tone.symbol} • Cao độ: {tone.pitch}</p>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-rose-950 leading-tight">{tone.name}</h4>
+                      <p className="text-[11px] text-rose-600 font-mono mt-0.5 leading-snug">
+                        Nét: {tone.symbol} • Cao độ: {tone.pitch}
+                      </p>
                     </div>
                   </div>
                   <button className="p-2 rounded-full bg-white/85 text-rose-800 hover:text-rose-950">

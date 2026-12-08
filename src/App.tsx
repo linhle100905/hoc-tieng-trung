@@ -315,43 +315,41 @@ export const App: React.FC = () => {
       <div className="h-full w-full bg-pink-50 text-rose-950 flex flex-col max-w-md relative shadow-2xl shadow-pink-300/40 overflow-hidden border-x border-pink-200/80 select-none">
         {/* TOP HEADER (Soft Blush Pink Glass — tách riêng khỏi ảnh nền) */}
         {!isFullScreenLesson && (
-          <header className="shrink-0 px-4 safe-area-header pb-2.5 bg-pink-50/95 backdrop-blur-md z-30 border-b border-pink-200/90 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              {/* Logo & Brand */}
+          <header className="shrink-0 px-3 safe-area-header pb-2.5 bg-pink-50/95 backdrop-blur-md z-30 border-b border-pink-200/90 shadow-sm">
+            <div className="flex items-center justify-between gap-1.5">
+              {/* Logo & Brand (xếp gọn 2 tầng để không bao giờ bị cắt chữ Ải 1/24) */}
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-400 to-rose-400 flex items-center justify-center font-bold text-base text-white shadow-md shadow-pink-300/50 shrink-0">
                   中
                 </div>
-                <div className="truncate">
-                  <div className="flex items-center gap-1.5">
-                    <h1 className="text-sm font-extrabold tracking-tight text-rose-950 whitespace-nowrap">
-                      Tiếng Trung
-                    </h1>
-                    <span className="text-[11.5px] bg-pink-100 text-rose-600 px-1.5 py-0.5 rounded-full font-mono font-bold border border-pink-200 shrink-0">
-                      Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
-                    </span>
-                  </div>
+                <div className="min-w-0 leading-tight">
+                  <h1 className="text-[13.5px] font-extrabold tracking-tight text-rose-950 whitespace-nowrap leading-tight">
+                    Tiếng Trung
+                  </h1>
+                  <span className="inline-block text-[10.5px] font-mono font-bold text-rose-500 whitespace-nowrap leading-tight">
+                    Ải {Math.min(unlockedLevel, TOTAL_LEVELS)}/{TOTAL_LEVELS}
+                  </span>
                 </div>
               </div>
 
               {/* Stats badges: Streak, XP, Account & Help */}
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <div
-                  className="flex items-center gap-1 bg-rose-50 border border-pink-200 px-2 py-1 rounded-xl text-rose-600 text-xs font-bold"
+                  className="flex items-center gap-1 bg-rose-50 border border-pink-200 px-2 py-1 rounded-xl text-rose-600 text-[11.5px] font-bold whitespace-nowrap"
                   title="Chuỗi ngày học liên tiếp"
                 >
-                  <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-400" />
+                  <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-400 shrink-0" />
                   <span>{streakDays}</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 px-2 py-1 rounded-xl text-pink-600 text-xs font-bold">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 px-2 py-1 rounded-xl text-pink-600 text-[11.5px] font-bold whitespace-nowrap">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{totalXp}</span>
                 </div>
 
                 <button
                   onClick={() => setShowAuthModal(true)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold border transition active:scale-95 ${
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-bold border transition active:scale-95 whitespace-nowrap ${
                     currentUser
                       ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white border-pink-300 shadow-sm'
                       : 'bg-white text-rose-600 border-pink-300 hover:bg-pink-50'
@@ -361,7 +359,7 @@ export const App: React.FC = () => {
                   {currentUser ? (
                     <>
                       <Cloud className="w-3.5 h-3.5 shrink-0" />
-                      <span className="max-w-[56px] truncate">{userDisplayName || 'Tôi'}</span>
+                      <span className="max-w-[60px] truncate">{userDisplayName || 'Tôi'}</span>
                     </>
                   ) : (
                     <>
@@ -373,7 +371,7 @@ export const App: React.FC = () => {
 
                 <button
                   onClick={() => setShowPwaTip(!showPwaTip)}
-                  className="p-1 text-rose-400 hover:text-rose-700"
+                  className="p-1 text-rose-400 hover:text-rose-700 shrink-0"
                   title="Hướng dẫn"
                 >
                   <HelpCircle className="w-4 h-4" />
@@ -414,13 +412,14 @@ export const App: React.FC = () => {
                           setSelectedHskLevel(lvl.id);
                           setWordIndex(0);
                         }}
-                        className={`py-1 rounded-lg text-xs font-bold transition ${
+                        className={`py-1 px-1 rounded-lg transition leading-tight flex flex-col items-center justify-center ${
                           selectedHskLevel === lvl.id
                             ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
                             : 'text-rose-600/80 hover:text-rose-950'
                         }`}
                       >
-                        {lvl.id} ({lvl.count})
+                        <span className="text-[11px] font-bold whitespace-nowrap">{lvl.id}</span>
+                        <span className="text-[10px] opacity-85 whitespace-nowrap">{lvl.count} từ</span>
                       </button>
                     ))}
                   </div>
@@ -440,23 +439,23 @@ export const App: React.FC = () => {
                   <div className="grid grid-cols-2 gap-1 p-0.5 bg-pink-50 rounded-xl border border-pink-200 shrink-0">
                     <button
                       onClick={() => setVocabSubMode('flashcard')}
-                      className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1 ${
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${
                         vocabSubMode === 'flashcard'
                           ? 'bg-rose-400 text-white'
                           : 'text-rose-600'
                       }`}
                     >
-                      <BookOpen className="w-3 h-3" /> Thẻ từ
+                      <BookOpen className="w-3 h-3 shrink-0" /> Thẻ từ
                     </button>
                     <button
                       onClick={() => setVocabSubMode('write')}
-                      className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1 ${
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${
                         vocabSubMode === 'write'
                           ? 'bg-pink-500 text-white'
                           : 'text-rose-600'
                       }`}
                     >
-                      <PenTool className="w-3 h-3" /> Tập viết
+                      <PenTool className="w-3 h-3 shrink-0" /> Tập viết
                     </button>
                   </div>
 
@@ -584,8 +583,8 @@ export const App: React.FC = () => {
 
               {currentTab === 'vocab' && (
                 <div className="my-auto pb-6">
-                  <p className="text-center text-xs font-bold text-rose-800 bg-white/85 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm">
-                    {selectedHskLevel} • Từ {wordIndex + 1}/{currentVocabList.length} • Tổng kho{' '}
+                  <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm whitespace-nowrap">
+                    {selectedHskLevel} • Từ {wordIndex + 1}/{currentVocabList.length} • Kho{' '}
                     {HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ
                   </p>
                   {vocabSubMode === 'flashcard' ? (
