@@ -1155,7 +1155,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 : 'bg-white/88 text-rose-400 cursor-not-allowed border border-pink-200/90'
             }`}
           >
-            {currentExercise.type === 'intro' ? t('Đã hiểu, Tiếp tục', '明白了，继续') : t('Kiểm tra', '检查')}
+            {currentExercise.type === 'intro' ? t('Tiếp tục', '继续') : t('Kiểm tra', '检查')}
           </button>
         )}
       </div>

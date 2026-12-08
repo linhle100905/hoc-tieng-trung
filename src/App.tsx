@@ -549,8 +549,8 @@ export const App: React.FC = () => {
           </div>
 
           <main
-            className={`relative z-10 h-full overflow-y-auto overflow-x-hidden smooth-scroll px-4 py-3 flex flex-col ${
-              isFullScreenLesson ? 'safe-area-header safe-area-bottom' : ''
+            className={`relative z-10 h-full overflow-hidden px-4 pt-2.5 pb-1 flex flex-col ${
+              isFullScreenLesson ? 'safe-area-header safe-area-bottom pb-2' : ''
             }`}
           >
           {activeInteractiveLesson ? (
@@ -588,7 +588,7 @@ export const App: React.FC = () => {
               onLevelCompleted={handleDialogueCompleted}
             />
           ) : (
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               {currentTab === 'roadmap' && (
                 <RoadmapView
                   unlockedLevel={unlockedLevel}
@@ -607,28 +607,30 @@ export const App: React.FC = () => {
               {currentTab === 'reflex' && <BlindReflexView onXpEarned={awardXp} />}
 
               {currentTab === 'vocab' && (
-                <div className="my-auto pb-6">
-                  <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm whitespace-nowrap">
-                    {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
-                    {t(
-                      `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
-                      `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col">
+                  <div className="my-auto py-2 pb-6">
+                    <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm whitespace-nowrap">
+                      {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
+                      {t(
+                        `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
+                        `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                      )}
+                    </p>
+                    {vocabSubMode === 'flashcard' ? (
+                      <Flashcard
+                        word={currentWord}
+                        onMastered={handleMastered}
+                        onNeedReview={handleNextWord}
+                      />
+                    ) : (
+                      <HanziWriterCard
+                        character={currentWord.hanzi}
+                        pinyin={currentWord.pinyin}
+                        hanViet={currentWord.hanViet}
+                        meaning={currentWord.meaning}
+                      />
                     )}
-                  </p>
-                  {vocabSubMode === 'flashcard' ? (
-                    <Flashcard
-                      word={currentWord}
-                      onMastered={handleMastered}
-                      onNeedReview={handleNextWord}
-                    />
-                  ) : (
-                    <HanziWriterCard
-                      character={currentWord.hanzi}
-                      pinyin={currentWord.pinyin}
-                      hanViet={currentWord.hanViet}
-                      meaning={currentWord.meaning}
-                    />
-                  )}
+                  </div>
                 </div>
               )}
 

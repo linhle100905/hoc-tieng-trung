@@ -239,7 +239,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   };
 
   const renderSubTabs = () => (
-    <div className="grid grid-cols-3 gap-1 p-1 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
+    <div className="shrink-0 grid grid-cols-3 gap-1 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
       <button
         onClick={() => setSubTab('reflex')}
         className={`py-2 px-1 rounded-xl text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1 transition ${
@@ -275,28 +275,32 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
   if (subTab === 'chat') {
     return (
-      <div className="flex flex-col space-y-3 pb-10">
+      <div className="h-full min-h-0 flex flex-col gap-2">
         {renderSubTabs()}
-        <AiChatView onXpEarned={onXpEarned} />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <AiChatView onXpEarned={onXpEarned} />
+        </div>
       </div>
     );
   }
 
   if (subTab === 'pinyin') {
     return (
-      <div className="flex flex-col space-y-3 pb-10">
+      <div className="h-full min-h-0 flex flex-col gap-2">
         {renderSubTabs()}
-        <PinyinChartView />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <PinyinChartView />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col space-y-3 pb-10">
+    <div className="h-full min-h-0 flex flex-col gap-2.5">
       {renderSubTabs()}
 
-      {/* Control Panel */}
-      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl space-y-2.5">
+      {/* Pinned Control Panel */}
+      <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-lg space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-normal text-rose-700 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
             <Headphones className="w-3 h-3 shrink-0" /> {t('Phản xạ không nhìn chữ', '盲听反应训练')}
@@ -392,7 +396,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         </div>
       </div>
 
-      {/* Main Blind Reflex Card */}
+      {/* Scrollable Main Blind Reflex Card */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pb-8">
       {currentItem && (
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
           <div className="flex items-center justify-between gap-2 text-xs">
@@ -591,6 +596,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 };

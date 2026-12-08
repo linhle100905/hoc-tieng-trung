@@ -195,9 +195,9 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
   const hasGeminiKey = Boolean(localStorage.getItem(GEMINI_KEY_STORAGE)?.trim());
 
   return (
-    <div className="flex flex-col space-y-2.5 pb-6">
-      {/* Top Scenario & Controls Card */}
-      <div className="bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-md shadow-pink-200/35 space-y-2.5">
+    <div className="h-full min-h-0 flex flex-col gap-2 pb-1.5">
+      {/* Pinned Top Scenario & Controls Card */}
+      <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-md shadow-pink-200/35 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xl shrink-0">{activeScenario.partnerAvatar}</span>
@@ -270,8 +270,8 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         </div>
       </div>
 
-      {/* Chat Messages Container (cao thoáng như WeChat thật, không có gợi ý đáp án) */}
-      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 min-h-[340px] max-h-[56dvh] overflow-y-auto smooth-scroll">
+      {/* Scrollable Chat Messages Container (cao thoáng như WeChat thật, không có gợi ý đáp án) */}
+      <div className="flex-1 min-h-0 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 overflow-y-auto smooth-scroll">
         {messages.map((msg) => {
           const isAi = msg.role === 'ai';
           return (
@@ -341,8 +341,8 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         </div>
       )}
 
-      {/* Voice + Pinyin Typing Input Bar */}
-      <div className="bg-white/92 backdrop-blur-md border border-pink-200 rounded-2xl p-2 shadow-md flex items-center gap-2">
+      {/* Pinned Voice + Pinyin Typing Input Bar */}
+      <div className="shrink-0 bg-white/92 backdrop-blur-md border border-pink-200 rounded-2xl p-2 shadow-md flex items-center gap-2">
         <button
           onClick={handleToggleMic}
           className={`p-3 rounded-xl shrink-0 transition active:scale-95 ${

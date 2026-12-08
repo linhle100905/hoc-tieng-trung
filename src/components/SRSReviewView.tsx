@@ -158,41 +158,45 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   // Classic Quiz sub-tab
   if (activeSubTab === 'quiz') {
     return (
-      <div className="flex flex-col space-y-3 pb-10">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl">
-          <button
-            onClick={() => setActiveSubTab('srs')}
-            className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
-          >
-            <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
-          </button>
-          <button
-            onClick={() => setActiveSubTab('quiz')}
-            className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
-          >
-            <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-4 gap-1 p-1 bg-white/85 rounded-2xl border border-pink-200/80">
-          {(['ALL', 'HSK 1', 'HSK 2', 'HSK 3'] as SrsScope[]).map((s) => (
+      <div className="h-full min-h-0 flex flex-col gap-2.5">
+        <div className="shrink-0 space-y-2">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
             <button
-              key={s}
-              onClick={() => setScope(s)}
-              className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
-                scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
-              }`}
+              onClick={() => setActiveSubTab('srs')}
+              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
             >
-              {s === 'ALL' ? t('Tất cả', '全部') : s}
+              <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
             </button>
-          ))}
+            <button
+              onClick={() => setActiveSubTab('quiz')}
+              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+            >
+              <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1 p-1 bg-white/90 rounded-2xl border border-pink-200/80 shadow-sm">
+            {(['ALL', 'HSK 1', 'HSK 2', 'HSK 3'] as SrsScope[]).map((s) => (
+              <button
+                key={s}
+                onClick={() => setScope(s)}
+                className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
+                  scope === s ? 'bg-rose-400 text-white' : 'text-rose-600'
+                }`}
+              >
+                {s === 'ALL' ? t('Tất cả', '全部') : s}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <QuizView
-          key={scope}
-          vocabList={scopedWords}
-          onScoreEarned={onXpEarned}
-        />
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pb-8">
+          <QuizView
+            key={scope}
+            vocabList={scopedWords}
+            onScoreEarned={onXpEarned}
+          />
+        </div>
       </div>
     );
   }
@@ -235,9 +239,9 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     const cardState = store[currentWord.id];
 
     return (
-      <div className="flex flex-col space-y-3 pb-10 animate-fade-in">
-        {/* Session Header */}
-        <div className="flex items-center justify-between bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5">
+      <div className="h-full min-h-0 flex flex-col gap-2.5 animate-fade-in">
+        {/* Pinned Session Header */}
+        <div className="shrink-0 flex items-center justify-between bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 shadow-sm">
           <button
             onClick={() => setInSession(false)}
             className="text-xs font-bold text-rose-800 hover:text-rose-950"
@@ -254,7 +258,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           </div>
         </div>
 
-        {/* Main SRS Card */}
+        {/* Scrollable Main SRS Card */}
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pb-8">
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-2xl space-y-4">
           {cardMode === 'flashcard' ? (
             <div className="text-center space-y-2 py-2">
@@ -401,15 +406,16 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             </div>
           )}
         </div>
+        </div>
       </div>
     );
   }
 
   // SRS Dashboard View
   return (
-    <div className="flex flex-col space-y-3 pb-10">
-      {/* Sub-tabs: SRS vs Quick Quiz */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl">
+    <div className="h-full min-h-0 flex flex-col gap-2.5">
+      {/* Pinned Sub-tabs: SRS vs Quick Quiz */}
+      <div className="shrink-0 grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
         <button
           onClick={() => setActiveSubTab('srs')}
           className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
@@ -424,7 +430,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         </button>
       </div>
 
-      {/* SRS Stats Card */}
+      {/* Scrollable SRS Stats Card */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pb-8">
       <div className="bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -545,6 +552,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
             <RotateCcw className="w-3 h-3" /> {t('Đặt lại lịch SRS', '重置 SRS 记录')}
           </button>
         )}
+      </div>
       </div>
     </div>
   );

@@ -326,16 +326,16 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
     monthFilter === 'all' ? MONTH_PHASES : MONTH_PHASES.filter((p) => p.month === monthFilter);
 
   return (
-    <div className="relative pt-2 pb-12 px-1 flex flex-col items-center">
-      {/* Roadmap Title & 90-Day Progress Banner */}
-      <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 mb-4 shadow-lg shadow-pink-200/40">
+    <div className="relative h-full min-h-0 flex flex-col">
+      {/* Pinned Roadmap Title & 90-Day Progress Banner */}
+      <div className="shrink-0 w-full bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 mb-2.5 shadow-lg shadow-pink-200/40">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-normal text-rose-600 bg-pink-100 border border-pink-200 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
             <Calendar className="w-3 h-3 shrink-0" /> {t('Lộ trình 90 ngày', '90天口语路线')}
           </span>
           <button
             onClick={toggleFreeExplore}
-            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border transition active:scale-95 whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition active:scale-95 whitespace-nowrap shrink-0 ${
               freeExplore
                 ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
                 : 'bg-pink-50 text-rose-600 border-pink-200 hover:bg-pink-100'
@@ -347,27 +347,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           </button>
         </div>
 
-        <h2 className="text-lg font-extrabold text-rose-950 mt-2">
-          {t('24 Ải Thực Chiến • 96 Chương', '24 个实战关卡 • 96 章节')}
-        </h2>
-        <p className="text-xs text-rose-700/85 mt-0.5">
-          {t(
-            'Học từ → Tập nói Micro → Chọn nghĩa → Gõ Pinyin & Phản xạ đối đáp (48 câu nói / ải)',
-            '学词汇 → 开口跟读 → 选词义 → 拼音打字与对话反应（每关 48 句口语）'
-          )}
-        </p>
-
-        {/* Overall Progress Bar */}
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-rose-800/80 font-medium">
-              {t('Tiến độ 3 tháng:', '3个月学习进度：')}{' '}
+        {/* Compact Overall Progress Bar */}
+        <div className="mt-2">
+          <div className="flex items-center justify-between text-[11.5px] mb-1">
+            <span className="text-rose-900 font-bold">
+              {t('24 Ải •', '24关 •')}{' '}
               <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong>{' '}
               {t('chương', '章节')}
             </span>
             <span className="font-extrabold text-rose-500">{progressPct}%</span>
           </div>
-          <div className="w-full h-2.5 bg-pink-100 rounded-full overflow-hidden border border-pink-200/80">
+          <div className="w-full h-2 bg-pink-100 rounded-full overflow-hidden border border-pink-200/80">
             <div
               className="h-full bg-gradient-to-r from-pink-400 via-rose-400 to-rose-500 transition-all duration-500 rounded-full"
               style={{ width: `${Math.max(progressPct, 3)}%` }}
@@ -376,7 +366,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </div>
 
         {/* Month Filter Pills */}
-        <div className="grid grid-cols-4 gap-1 mt-3 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
+        <div className="grid grid-cols-4 gap-1 mt-2 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
           {(
             [
               { id: 'all', label: t('Tất cả', '全部') },
@@ -400,8 +390,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </div>
       </div>
 
-      {/* Winding Roadmap Grouped by 3 Monthly Phases */}
-      <div className="w-full space-y-6">
+      {/* Scrollable Winding Roadmap Grouped by 3 Monthly Phases */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll w-full space-y-6 pb-10 px-1">
         {visiblePhases.map((phase) => {
           const phaseLevels = CONVERSATION_LEVELS.filter(
             (lvl) => lvl.levelNumber >= phase.range[0] && lvl.levelNumber <= phase.range[1]

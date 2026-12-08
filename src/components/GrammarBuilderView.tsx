@@ -163,20 +163,21 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   // =========================================================================
   if (activeLesson) {
     return (
-      <div className="flex flex-col space-y-3 pb-8 animate-fade-in">
-        {/* Top bar */}
-        <div className="flex items-center justify-between gap-2">
+      <div className="h-full min-h-0 flex flex-col gap-2.5 animate-fade-in">
+        {/* Pinned Top bar */}
+        <div className="shrink-0 flex items-center justify-between gap-2 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-2.5 py-2 shadow-sm">
           <button
             onClick={() => setActiveLesson(null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/82 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" /> {t('Danh sách', '返回列表')}
           </button>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-700 border border-amber-500/40">
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/35 whitespace-nowrap">
             {t(`Bài ${activeLesson.id}/20`, `第 ${activeLesson.id}/20 课`)} • {activeLesson.level}
           </span>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-3 pb-8">
         {/* Grammar Formula Card */}
         <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl space-y-2.5">
           <h3 className="text-base font-extrabold text-rose-950">{activeLesson.title}</h3>
@@ -442,6 +443,7 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
             </div>
           </div>
         ) : null}
+        </div>
       </div>
     );
   }
@@ -450,29 +452,23 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   // GRAMMAR LESSON LIST VIEW
   // =========================================================================
   return (
-    <div className="flex flex-col space-y-3 pb-10">
-      {/* Header Banner */}
-      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl">
+    <div className="h-full min-h-0 flex flex-col gap-2.5">
+      {/* Pinned Header Banner */}
+      <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-normal text-amber-700 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-normal text-amber-700 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
             <BookOpen className="w-3 h-3 shrink-0" /> {t('20 Cấu Trúc Cốt Lõi', '20个核心语法句型')}
           </span>
           <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-emerald-600 whitespace-nowrap shrink-0">
             <Sparkles className="w-3.5 h-3.5 shrink-0" /> {completedIds.length}/20 {t('bài', '课')}
           </span>
         </div>
-        <h2 className="text-lg font-extrabold text-rose-950 mt-2">
+        <h2 className="text-base font-extrabold text-rose-950 mt-1.5 leading-snug">
           {t('Ngữ Pháp Ghép Câu & Nhắn Tin', '语法组句与打字实战')}
         </h2>
-        <p className="text-xs text-rose-800 mt-0.5">
-          {t(
-            'Nắm chắc 20 cấu trúc này giúp bạn tự đặt hàng nghìn câu nói & nhắn Pinyin không bị "đứng hình".',
-            '掌握这 20 个高频句型，轻松举一反三、流利开口与微信打字。'
-          )}
-        </p>
 
         {/* Filter Pills */}
-        <div className="grid grid-cols-4 gap-1 mt-3 p-1 bg-pink-50/85 rounded-2xl border border-pink-200/80">
+        <div className="grid grid-cols-4 gap-1 mt-2.5 p-1 bg-pink-50/85 rounded-2xl border border-pink-200/80">
           {(['ALL', 'HSK 1', 'HSK 2', 'HSK 3'] as const).map((lvl) => (
             <button
               key={lvl}
@@ -489,8 +485,8 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
         </div>
       </div>
 
-      {/* Lesson Cards */}
-      <div className="space-y-2.5">
+      {/* Scrollable Lesson Cards */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-2.5 pb-8">
         {filteredLessons.map((lesson) => {
           const isDone = completedIds.includes(lesson.id);
           const lvlColor =

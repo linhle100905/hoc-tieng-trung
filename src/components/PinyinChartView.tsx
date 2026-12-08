@@ -74,22 +74,19 @@ export const PinyinChartView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full py-2">
-      {/* Title */}
-      <div className="text-center mb-3 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg">
-        <span className="text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
-          {t('Nền móng phát âm', '发音基础')}
-        </span>
-        <h2 className="text-xl font-bold text-rose-950 mt-1.5 flex items-center justify-center gap-1.5">
-          <Music className="w-5 h-5 text-rose-600" /> {t('Bảng Ngữ Âm Pinyin', '汉语拼音表')}
+    <div className="flex flex-col h-full min-h-0">
+      {/* Pinned Compact Title + 4 Mode Tabs */}
+      <div className="shrink-0 text-center mb-2 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3 py-2 shadow-md">
+        <h2 className="text-base font-bold text-rose-950 flex items-center justify-center gap-1.5">
+          <Music className="w-4 h-4 text-rose-600" /> {t('Bảng Ngữ Âm Pinyin', '汉语拼音表')}
         </h2>
-        <p className="text-xs text-rose-600 mt-0.5">
+        <p className="text-[11px] text-rose-600 mt-0.5">
           {t('Chạm vào bất kỳ âm nào để nghe người bản xứ đọc mẫu', '点击任意拼音听标准发音')}
         </p>
       </div>
 
-      {/* Mode Tabs: 4 Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 bg-white/85 border border-pink-200/80 rounded-2xl mb-3.5 shadow-sm">
+      {/* Pinned Mode Tabs: 4 Tabs */}
+      <div className="shrink-0 grid grid-cols-4 gap-1 p-1 bg-white/90 border border-pink-200/80 rounded-2xl mb-2.5 shadow-sm">
         <button
           onClick={() => setActiveTab('initials')}
           className={`py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
@@ -137,8 +134,8 @@ export const PinyinChartView: React.FC = () => {
         </button>
       </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+      {/* Scrollable Content Area */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-4 pb-8">
         {/* 1. INITIALS (THANH MẪU) */}
         {activeTab === 'initials' && (
           <div className="space-y-4">
