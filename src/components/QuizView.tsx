@@ -117,27 +117,29 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
 
   if (quizFinished) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 bg-white/90 backdrop-blur-md rounded-3xl border border-pink-200 text-center shadow-xl shadow-pink-200/40">
-        <div className="w-20 h-20 bg-pink-100 border-2 border-pink-300 rounded-full flex items-center justify-center mb-4">
-          <Trophy className="w-10 h-10 text-rose-500 animate-bounce" />
+      <div className="flex flex-col items-center bg-white/90 backdrop-blur-md rounded-3xl border border-pink-200 text-center shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-y-auto smooth-scroll p-6">
+        <div className="my-auto flex flex-col items-center w-full">
+          <div className="w-20 h-20 bg-pink-100 border-2 border-pink-300 rounded-full flex items-center justify-center mb-4">
+            <Trophy className="w-10 h-10 text-rose-500 animate-bounce" />
+          </div>
+          <h2 className="text-2xl font-bold text-rose-950">{t('Xuất Sắc!', '太棒了！')}</h2>
+          <p className="text-sm text-rose-700 mt-1">
+            {t('Bạn trả lời đúng', '本次测验答对')}{' '}
+            <strong className="text-rose-900">{correctCount}/{totalQuestions}</strong>{' '}
+            {t('câu trong phiên luyện tập này.', '题。')}
+          </p>
+          <div className="my-5 p-4 bg-pink-50 rounded-2xl border border-pink-200 w-full max-w-xs">
+            <span className="text-xs text-rose-500">{t('Điểm số đạt được:', '获得经验值：')}</span>
+            <p className="text-4xl font-extrabold text-rose-500 mt-1">+{score} XP</p>
+          </div>
+          <button
+            onClick={handleRestart}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-sm shadow-md transition active:scale-95"
+          >
+            <RotateCcw className="w-4 h-4" />
+            {t('Luyện tập lại', '再测一次')}
+          </button>
         </div>
-        <h2 className="text-2xl font-bold text-rose-950">{t('Xuất Sắc!', '太棒了！')}</h2>
-        <p className="text-sm text-rose-700 mt-1">
-          {t('Bạn trả lời đúng', '本次测验答对')}{' '}
-          <strong className="text-rose-900">{correctCount}/{totalQuestions}</strong>{' '}
-          {t('câu trong phiên luyện tập này.', '题。')}
-        </p>
-        <div className="my-5 p-4 bg-pink-50 rounded-2xl border border-pink-200 w-full max-w-xs">
-          <span className="text-xs text-rose-500">{t('Điểm số đạt được:', '获得经验值：')}</span>
-          <p className="text-4xl font-extrabold text-rose-500 mt-1">+{score} XP</p>
-        </div>
-        <button
-          onClick={handleRestart}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-sm shadow-md transition active:scale-95"
-        >
-          <RotateCcw className="w-4 h-4" />
-          {t('Luyện tập lại', '再测一次')}
-        </button>
       </div>
     );
   }
@@ -150,50 +152,53 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
   const isUserCorrect = selectedOptionId === currentWord.id;
 
   return (
-    <div className="flex flex-col items-center bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
-      {/* Progress header */}
-      <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-4">
-        <span>
-          {t(`Câu hỏi ${currentIndex + 1}/${totalQuestions}`, `第 ${currentIndex + 1}/${totalQuestions} 题`)}
-        </span>
-        <span className="text-rose-600 font-bold flex items-center gap-1">
-          <Sparkles className="w-3.5 h-3.5" /> +{score} XP
-        </span>
-      </div>
-
-      {/* Target Question */}
-      <div className="w-full bg-pink-50/90 rounded-2xl p-5 border border-pink-200 text-center mb-5">
-        <p className="text-xs text-rose-500 mb-1">
-          {t('Chữ Hán này có nghĩa là gì?', '这个汉字是什么意思？')}
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <h1 className="text-5xl font-chinese font-bold text-rose-950 tracking-wider">
-            {currentWord.hanzi}
-          </h1>
-          <button
-            type="button"
-            onClick={() => speakChinese(currentWord.hanzi)}
-            className="p-2 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
-            title="Nghe âm"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
+    <div className="flex flex-col bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-3xl p-4 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-hidden">
+      {/* Pinned Top: Progress header & Target Question */}
+      <div className="shrink-0">
+        <div className="w-full flex items-center justify-between text-xs text-rose-500 font-semibold mb-2.5">
+          <span>
+            {t(`Câu hỏi ${currentIndex + 1}/${totalQuestions}`, `第 ${currentIndex + 1}/${totalQuestions} 题`)}
+          </span>
+          <span className="text-rose-600 font-bold flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5" /> +{score} XP
+          </span>
         </div>
-        <p className="text-base text-rose-500 font-mono font-semibold mt-1">
-          {currentWord.pinyin}
-        </p>
-        {(() => {
-          const pos = getWordPos(currentWord.hanzi, currentWord.category);
-          return pos ? (
-            <span className={`inline-block mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${pos.badgeClass}`}>
-              {getPosLabel(pos, lang)}
-            </span>
-          ) : null;
-        })()}
+
+        <div className="w-full bg-pink-50/90 rounded-2xl p-3.5 border border-pink-200 text-center mb-3">
+          <p className="text-[11.5px] text-rose-500 mb-1">
+            {t('Chữ Hán này có nghĩa là gì?', '这个汉字是什么意思？')}
+          </p>
+          <div className="flex items-center justify-center gap-2.5">
+            <h1 className="text-4xl font-chinese font-bold text-rose-950 tracking-wider leading-tight">
+              {currentWord.hanzi}
+            </h1>
+            <button
+              type="button"
+              onClick={() => speakChinese(currentWord.hanzi)}
+              className="p-2 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
+              title="Nghe âm"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center justify-center gap-2 mt-1 flex-wrap">
+            <p className="text-sm text-rose-500 font-mono font-semibold">
+              {currentWord.pinyin}
+            </p>
+            {(() => {
+              const pos = getWordPos(currentWord.hanzi, currentWord.category);
+              return pos ? (
+                <span className={`inline-block text-[10.5px] font-extrabold px-2 py-0.5 rounded-full border ${pos.badgeClass}`}>
+                  {getPosLabel(pos, lang)}
+                </span>
+              ) : null;
+            })()}
+          </div>
+        </div>
       </div>
 
-      {/* Options List */}
-      <div className="w-full space-y-2.5">
+      {/* Scrollable Middle: Options List & Feedback */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-2 pr-0.5 py-0.5">
         {options.map((option) => {
           const isSelected = selectedOptionId === option.id;
           const isCorrect = option.id === currentWord.id;
@@ -221,7 +226,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
               type="button"
               onClick={() => handleSelectOption(option.id)}
               disabled={isChecked}
-              className={`w-full p-3.5 rounded-2xl border text-left text-sm transition-all duration-150 flex items-center justify-between active:scale-[0.98] ${btnClass}`}
+              className={`w-full p-3 rounded-2xl border text-left text-sm transition-all duration-150 flex items-center justify-between active:scale-[0.98] ${btnClass}`}
             >
               <span className="font-semibold block">{option.meaning}</span>
 
@@ -239,57 +244,59 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
             </button>
           );
         })}
+
+        {/* Feedback banner after checking */}
+        {isChecked && (
+          <div
+            className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-semibold text-center animate-fade-in ${
+              isUserCorrect
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-rose-50 border-rose-300 text-rose-800'
+            }`}
+          >
+            {isUserCorrect ? (
+              <span>🎉 {t('Chính xác! +10 XP', '回答正确！+10 XP')}</span>
+            ) : (
+              <span>
+                {t('Chưa đúng rồi! Đáp án đúng là:', '答错了！正确答案是：')}{' '}
+                <strong>{currentWord.meaning}</strong>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Feedback banner after checking */}
-      {isChecked && (
-        <div
-          className={`mt-4 w-full px-3.5 py-2.5 rounded-2xl border text-xs font-semibold text-center animate-fade-in ${
-            isUserCorrect
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              : 'bg-rose-50 border-rose-300 text-rose-800'
-          }`}
-        >
-          {isUserCorrect ? (
-            <span>🎉 {t('Chính xác! +10 XP', '回答正确！+10 XP')}</span>
-          ) : (
-            <span>
-              {t('Chưa đúng rồi! Đáp án đúng là:', '答错了！正确答案是：')}{' '}
-              <strong>{currentWord.meaning}</strong>
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Action Button: Check Answer -> Next Question */}
-      {!isChecked ? (
-        <button
-          type="button"
-          onClick={handleCheckAnswer}
-          disabled={selectedOptionId === null}
-          className={`mt-5 w-full py-3.5 font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 ${
-            selectedOptionId !== null
-              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
-              : 'bg-pink-100 text-rose-300 border border-pink-200 cursor-not-allowed shadow-none'
-          }`}
-        >
-          {t('Kiểm tra đáp án', '检查答案')}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={handleNext}
-          className="mt-4 w-full py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in flex items-center justify-center gap-1.5"
-        >
-          {currentIndex < totalQuestions - 1 ? (
-            <>
-              {t('Câu tiếp theo', '下一题')} <ArrowRight className="w-4 h-4" />
-            </>
-          ) : (
-            <>{t('Xem kết quả 🏆', '查看结果 🏆')}</>
-          )}
-        </button>
-      )}
+      {/* Pinned Bottom: Check Answer -> Next Question */}
+      <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
+        {!isChecked ? (
+          <button
+            type="button"
+            onClick={handleCheckAnswer}
+            disabled={selectedOptionId === null}
+            className={`w-full py-3 font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 ${
+              selectedOptionId !== null
+                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
+                : 'bg-pink-100 text-rose-300 border border-pink-200 cursor-not-allowed shadow-none'
+            }`}
+          >
+            {t('Kiểm tra đáp án', '检查答案')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleNext}
+            className="w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold rounded-2xl text-sm shadow-md transition active:scale-95 animate-fade-in flex items-center justify-center gap-1.5"
+          >
+            {currentIndex < totalQuestions - 1 ? (
+              <>
+                {t('Câu tiếp theo', '下一题')} <ArrowRight className="w-4 h-4" />
+              </>
+            ) : (
+              <>{t('Xem kết quả 🏆', '查看结果 🏆')}</>
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 };

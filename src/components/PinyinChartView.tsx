@@ -131,7 +131,125 @@ export const PinyinChartView: React.FC = () => {
         </button>
       </div>
 
-      {/* Scrollable Content Area */}
+      {/* Content Area */}
+      {activeTab === 'quiz' ? (
+        /* 4. TONE QUIZ (Khung cố định, chỉ cuộn bên trong thẻ) */
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
+          <div className="h-full min-h-0 flex flex-col bg-white/86 border border-pink-200/90 rounded-3xl p-4 text-center shadow-xl overflow-hidden animate-fade-in">
+            {/* Pinned Top */}
+            <div className="shrink-0 space-y-2 pb-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
+                  {t(`Câu ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length}`, `第 ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length} 题`)}
+                </span>
+                <span className="text-xs font-bold text-emerald-600">
+                  {t('Điểm:', '得分：')} +{quizScore} XP
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-rose-950">
+                {t('Bạn đang nghe thanh điệu số mấy?', '你听到的是第几声？')}
+              </h3>
+            </div>
+
+            {/* Scrollable Middle */}
+            <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col pr-0.5">
+              <div className="my-auto w-full space-y-3 py-1">
+                {/* Big Audio Play Button */}
+                <div className="py-1">
+                  <button
+                    onClick={() => speakChinese(currentQ.soundTarget, 0.8)}
+                    className="w-20 h-20 rounded-full bg-gradient-to-tr from-pink-400 to-rose-400 hover:from-rose-500 hover:to-pink-500 text-white shadow-xl shadow-pink-400/30 flex items-center justify-center mx-auto transition active:scale-95"
+                  >
+                    <Volume2 className="w-10 h-10" />
+                  </button>
+                  <p className="text-xs text-rose-600 mt-1.5">
+                    {t('Chạm vào loa để phát âm thanh', '点击喇叭播放语音')}
+                  </p>
+                </div>
+
+                {/* 4 Tone Buttons */}
+                <div className="grid grid-cols-2 gap-2.5 text-left">
+                  {[
+                    { num: 1, name: t('Thanh 1 (—)', '第一声 (—)'), desc: t('Cao & phẳng (55)', '高平调 (55)') },
+                    { num: 2, name: t('Thanh 2 (／)', '第二声 (／)'), desc: t('Đi lên cao (35)', '高升调 (35)') },
+                    { num: 3, name: t('Thanh 3 (∨)', '第三声 (∨)'), desc: t('Trầm & lượn (214)', '降升调 (214)') },
+                    { num: 4, name: t('Thanh 4 (＼)', '第四声 (＼)'), desc: t('Rơi dứt khoát (51)', '全降调 (51)') }
+                  ].map((btn) => {
+                    const isSelected = selectedTone === btn.num;
+                    const isCorrect = currentQ.correctTone === btn.num;
+
+                    let btnStyle = 'bg-white/90 border-pink-200 text-rose-900 hover:bg-pink-50';
+                    if (selectedTone !== null) {
+                      if (isCorrect) {
+                        btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-bold';
+                      } else if (isSelected) {
+                        btnStyle = 'bg-rose-100 border-rose-400 text-rose-800';
+                      } else {
+                        btnStyle = 'opacity-45 bg-pink-50 border-pink-200 text-rose-400';
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={btn.num}
+                        onClick={() => handleSelectTone(btn.num as any)}
+                        disabled={selectedTone !== null}
+                        className={`p-3 rounded-2xl border transition active:scale-95 flex flex-col justify-between ${btnStyle}`}
+                      >
+                        <span className="text-sm font-bold">{btn.name}</span>
+                        <span className="text-[11.5px] text-rose-600 mt-0.5">{btn.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Result feedback */}
+                {selectedTone !== null && (
+                  <div className="p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 text-center animate-fade-in space-y-1.5">
+                    <div className="flex items-center justify-center gap-1.5">
+                      {selectedTone === currentQ.correctTone ? (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                          <span className="text-sm font-bold text-emerald-600">
+                            {t('Chính xác tuyệt đối!', '完全正确！')}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-5 h-5 text-rose-400" />
+                          <span className="text-sm font-bold text-rose-400">
+                            {t(
+                              `Chưa đúng! Đáp án là Thanh ${currentQ.correctTone}`,
+                              `答错了！正确答案是第 ${currentQ.correctTone} 声`
+                            )}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="text-xs text-rose-800">
+                      {t('Âm vừa phát là:', '刚才的发音是：')}{' '}
+                      <strong className="text-amber-700 font-mono text-sm">{currentQ.pinyinDisplay}</strong> ({currentQ.soundTarget}) — <em>"{currentQ.meaning}"</em>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Pinned Bottom Next Button */}
+            {selectedTone !== null && (
+              <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
+                <button
+                  onClick={handleNextQuestion}
+                  className="w-full py-3 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-2xl text-xs shadow-lg transition active:scale-95"
+                >
+                  {t('Câu tiếp theo ➜', '下一题 ➜')}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-4 pb-8">
         {/* 1. INITIALS (THANH MẪU) */}
         {activeTab === 'initials' && (
@@ -307,114 +425,8 @@ export const PinyinChartView: React.FC = () => {
             ))}
           </div>
         )}
-
-        {/* 4. TONE QUIZ (LUYỆN TAI NGHE PHÂN BIỆT 4 THANH ĐIỆU) */}
-        {activeTab === 'quiz' && (
-          <div className="bg-white/82 border border-pink-200/80 rounded-3xl p-5 text-center shadow-xl space-y-4 animate-fade-in">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
-                {t(`Câu ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length}`, `第 ${currentQuestionIndex + 1}/${TONE_QUESTIONS.length} 题`)}
-              </span>
-              <span className="text-xs font-bold text-emerald-600">
-                {t('Điểm:', '得分：')} +{quizScore} XP
-              </span>
-            </div>
-
-            <div>
-              <h3 className="text-base font-bold text-rose-950">
-                {t('Bạn đang nghe thanh điệu số mấy?', '你听到的是第几声？')}
-              </h3>
-            </div>
-
-            {/* Big Audio Play Button */}
-            <div className="py-2">
-              <button
-                onClick={() => speakChinese(currentQ.soundTarget, 0.8)}
-                className="w-20 h-20 rounded-full bg-gradient-to-tr from-pink-400 to-rose-400 hover:from-rose-500 hover:to-pink-500 text-white shadow-xl shadow-pink-400/30 flex items-center justify-center mx-auto transition active:scale-95"
-              >
-                <Volume2 className="w-10 h-10" />
-              </button>
-              <p className="text-xs text-rose-600 mt-2">
-                {t('Chạm vào loa để phát âm thanh', '点击喇叭播放语音')}
-              </p>
-            </div>
-
-            {/* 4 Tone Buttons */}
-            <div className="grid grid-cols-2 gap-2.5 text-left">
-              {[
-                { num: 1, name: t('Thanh 1 (—)', '第一声 (—)'), desc: t('Cao & phẳng (55)', '高平调 (55)') },
-                { num: 2, name: t('Thanh 2 (／)', '第二声 (／)'), desc: t('Đi lên cao (35)', '高升调 (35)') },
-                { num: 3, name: t('Thanh 3 (∨)', '第三声 (∨)'), desc: t('Trầm & lượn (214)', '降升调 (214)') },
-                { num: 4, name: t('Thanh 4 (＼)', '第四声 (＼)'), desc: t('Rơi dứt khoát (51)', '全降调 (51)') }
-              ].map((btn) => {
-                const isSelected = selectedTone === btn.num;
-                const isCorrect = currentQ.correctTone === btn.num;
-
-                let btnStyle = 'bg-white/90 border-pink-200 text-rose-900 hover:bg-pink-50';
-                if (selectedTone !== null) {
-                  if (isCorrect) {
-                    btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-bold';
-                  } else if (isSelected) {
-                    btnStyle = 'bg-rose-100 border-rose-400 text-rose-800';
-                  } else {
-                    btnStyle = 'opacity-45 bg-pink-50 border-pink-200 text-rose-400';
-                  }
-                }
-
-                return (
-                  <button
-                    key={btn.num}
-                    onClick={() => handleSelectTone(btn.num as any)}
-                    disabled={selectedTone !== null}
-                    className={`p-3 rounded-2xl border transition active:scale-95 flex flex-col justify-between ${btnStyle}`}
-                  >
-                    <span className="text-sm font-bold">{btn.name}</span>
-                    <span className="text-[11.5px] text-rose-600 mt-0.5">{btn.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Result feedback & Next Button */}
-            {selectedTone !== null && (
-              <div className="p-3.5 rounded-2xl bg-pink-50/85 border border-pink-200/80 text-center animate-fade-in space-y-2">
-                <div className="flex items-center justify-center gap-1.5">
-                  {selectedTone === currentQ.correctTone ? (
-                    <>
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                      <span className="text-sm font-bold text-emerald-600">
-                        {t('Chính xác tuyệt đối!', '完全正确！')}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-5 h-5 text-rose-400" />
-                      <span className="text-sm font-bold text-rose-400">
-                        {t(
-                          `Chưa đúng! Đáp án là Thanh ${currentQ.correctTone}`,
-                          `答错了！正确答案是第 ${currentQ.correctTone} 声`
-                        )}
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                <div className="text-xs text-rose-800">
-                  {t('Âm vừa phát là:', '刚才的发音是：')}{' '}
-                  <strong className="text-amber-700 font-mono text-sm">{currentQ.pinyinDisplay}</strong> ({currentQ.soundTarget}) — <em>"{currentQ.meaning}"</em>
-                </div>
-
-                <button
-                  onClick={handleNextQuestion}
-                  className="w-full py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold rounded-xl text-xs shadow-lg transition active:scale-95"
-                >
-                  {t('Câu tiếp theo ➜', '下一题 ➜')}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </div>
+      )}
     </div>
   );
 };

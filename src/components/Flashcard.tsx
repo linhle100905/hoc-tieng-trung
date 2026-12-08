@@ -29,17 +29,17 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto perspective-1000">
+    <div className="w-full max-w-sm mx-auto h-full min-h-0 flex flex-col perspective-1000">
       <div
         onClick={handleFlip}
-        className={`relative min-h-[320px] w-full rounded-3xl p-4 transition-all duration-500 cursor-pointer shadow-xl shadow-pink-200/50 backdrop-blur-md border ${
+        className={`relative flex-1 min-h-0 w-full rounded-3xl p-4 transition-colors duration-300 cursor-pointer shadow-xl shadow-pink-200/50 backdrop-blur-md border overflow-hidden ${
           isFlipped
             ? 'bg-white/88 border-pink-300'
             : 'bg-white/85 border-pink-200/90'
-        } flex flex-col justify-between`}
+        } flex flex-col`}
       >
-        {/* Top Badges */}
-        <div className="flex items-center justify-between gap-2">
+        {/* Pinned Top Badges */}
+        <div className="shrink-0 flex items-center justify-between gap-2 pb-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-normal bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-0.5 rounded-full truncate whitespace-nowrap">
               {pos && word.category.toLowerCase() === pos.labelVi.toLowerCase()
@@ -66,93 +66,91 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
           </button>
         </div>
 
-        {/* Card Main Body */}
-        {!isFlipped ? (
-          /* FRONT SIDE */
-          <div className="flex flex-col items-center justify-center my-3 text-center">
-            <h1 className="text-6xl font-chinese font-bold text-rose-950 tracking-widest leading-none">
-              {word.hanzi}
-            </h1>
+        {/* Scrollable Card Main Body (Chỉ trượt bên trong khung thẻ) */}
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col pr-0.5">
+          {!isFlipped ? (
+            /* FRONT SIDE */
+            <div className="my-auto flex flex-col items-center justify-center py-2 text-center">
+              <h1 className="text-6xl font-chinese font-bold text-rose-950 tracking-widest leading-none">
+                {word.hanzi}
+              </h1>
 
-            <p className="text-2xl font-bold text-rose-500 mt-2 font-mono">
-              {word.pinyin}
-            </p>
+              <p className="text-2xl font-bold text-rose-500 mt-2 font-mono">
+                {word.pinyin}
+              </p>
 
-            <div className="mt-2.5 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
-              <Sparkles className="w-3.5 h-3.5 text-rose-400" />
-              <span className="text-xs font-semibold text-rose-700">
-                {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
-              </span>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">
+                <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+                <span className="text-xs font-semibold text-rose-700">
+                  {t('Hán Việt:', '汉越音：')} <strong className="text-rose-950 uppercase">{word.hanViet}</strong>
+                </span>
+              </div>
+
+              <p className="text-xs text-rose-400 mt-3.5 flex items-center gap-1.5">
+                <Rotate3D className="w-3.5 h-3.5 text-rose-400" />
+                {t('Chạm vào thẻ để xem nghĩa & ví dụ', '点击卡片查看词义与例句')}
+              </p>
             </div>
-
-            <p className="text-xs text-rose-400 mt-3.5 flex items-center gap-1.5">
-              <Rotate3D className="w-3.5 h-3.5 text-rose-400" />
-              {t('Chạm vào thẻ để xem nghĩa & ví dụ', '点击卡片查看词义与例句')}
-            </p>
-          </div>
-        ) : (
-          /* BACK SIDE */
-          <div className="flex flex-col justify-center my-2 text-left space-y-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
+          ) : (
+            /* BACK SIDE */
+            <div className="my-auto flex flex-col justify-center py-1 text-left space-y-2.5">
+              <div>
                 <span className="text-xs text-rose-400 uppercase font-semibold">
                   {t('Nghĩa tiếng Việt', '越南语释义')}
                 </span>
+                <h3 className="text-xl font-bold text-rose-600 mt-0.5 leading-snug">{word.meaning}</h3>
                 {pos && (
-                  <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${pos.badgeClass}`}>
-                    {getPosLabel(pos, lang)}
-                  </span>
+                  <p className="text-[11px] text-rose-700/85 mt-1 leading-snug">
+                    📌 {getPosTip(pos, lang)}
+                  </p>
                 )}
               </div>
-              <h3 className="text-2xl font-bold text-rose-600 mt-0.5">{word.meaning}</h3>
-              {pos && (
-                <p className="text-[11px] text-rose-700/85 mt-1 leading-snug">
-                  📌 {getPosTip(pos, lang)}
-                </p>
+
+              {word.radical && (
+                <div className="bg-pink-50/90 p-2.5 rounded-xl border border-pink-200/80">
+                  <span className="text-xs text-rose-500 flex items-center gap-1 font-semibold">
+                    <BookOpen className="w-3 h-3 text-rose-500" /> {t('Bộ thủ', '部首')}
+                  </span>
+                  <p className="text-xs text-rose-900 mt-0.5">{word.radical}</p>
+                </div>
+              )}
+
+              {word.tips && (
+                <div className="bg-rose-50/90 p-2.5 rounded-xl border border-pink-200">
+                  <span className="text-xs text-rose-600 flex items-center gap-1 font-semibold">
+                    <Lightbulb className="w-3 h-3 text-rose-500" /> {t('Mẹo ghi nhớ', '记忆技巧')}
+                  </span>
+                  <p className="text-xs text-rose-900 mt-0.5 leading-relaxed">{word.tips}</p>
+                </div>
+              )}
+
+              {word.exampleHanzi && (
+                <div className="bg-pink-50/90 p-3 rounded-xl border border-pink-200 flex items-start justify-between">
+                  <div>
+                    <p className="text-xs text-rose-400">{t('Ví dụ minh họa:', '例句：')}</p>
+                    <p className="text-sm font-chinese font-semibold text-rose-950 mt-0.5">
+                      {word.exampleHanzi}
+                    </p>
+                    <p className="text-xs font-mono text-rose-500">{word.examplePinyin}</p>
+                    <p className="text-xs text-rose-800 mt-0.5">{word.exampleMeaning}</p>
+                  </div>
+                  <button
+                    onClick={(e) => handleAudio(e, word.exampleHanzi)}
+                    className="p-1.5 text-rose-400 hover:text-rose-600 transition shrink-0"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                </div>
               )}
             </div>
+          )}
+        </div>
 
-            {word.radical && (
-              <div className="bg-pink-50/90 p-2.5 rounded-xl border border-pink-200/80">
-                <span className="text-xs text-rose-500 flex items-center gap-1 font-semibold">
-                  <BookOpen className="w-3 h-3 text-rose-500" /> {t('Bộ thủ', '部首')}
-                </span>
-                <p className="text-xs text-rose-900 mt-0.5">{word.radical}</p>
-              </div>
-            )}
-
-            {word.tips && (
-              <div className="bg-rose-50/90 p-2.5 rounded-xl border border-pink-200">
-                <span className="text-xs text-rose-600 flex items-center gap-1 font-semibold">
-                  <Lightbulb className="w-3 h-3 text-rose-500" /> {t('Mẹo ghi nhớ', '记忆技巧')}
-                </span>
-                <p className="text-xs text-rose-900 mt-0.5 leading-relaxed">{word.tips}</p>
-              </div>
-            )}
-
-            {word.exampleHanzi && (
-              <div className="bg-pink-50/90 p-3 rounded-xl border border-pink-200 flex items-start justify-between">
-                <div>
-                  <p className="text-xs text-rose-400">{t('Ví dụ minh họa:', '例句：')}</p>
-                  <p className="text-sm font-chinese font-semibold text-rose-950 mt-0.5">
-                    {word.exampleHanzi}
-                  </p>
-                  <p className="text-xs font-mono text-rose-500">{word.examplePinyin}</p>
-                  <p className="text-xs text-rose-800 mt-0.5">{word.exampleMeaning}</p>
-                </div>
-                <button
-                  onClick={(e) => handleAudio(e, word.exampleHanzi)}
-                  className="p-1.5 text-rose-400 hover:text-rose-600 transition"
-                >
-                  <Volume2 className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Bottom Review Action Buttons */}
-        <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-pink-200/80" onClick={(e) => e.stopPropagation()}>
+        {/* Pinned Bottom Review Action Buttons */}
+        <div
+          className="shrink-0 grid grid-cols-2 gap-2.5 pt-2.5 mt-1 border-t border-pink-200/80"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             onClick={() => onNeedReview(word.id)}
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-700 text-xs font-semibold transition active:scale-95"

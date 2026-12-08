@@ -606,16 +606,16 @@ export const App: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Scrollable Vocab Card Area */}
-                  <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col">
-                    <div className="my-auto py-0.5 pb-1.5">
-                      <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-0.5 w-fit mx-auto mb-1.5 shadow-sm whitespace-nowrap">
-                        {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
-                        {t(
-                          `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
-                          `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
-                        )}
-                      </p>
+                  {/* Fixed-Frame Vocab Card Area (chỉ cuộn bên trong thẻ) */}
+                  <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-1">
+                    <p className="shrink-0 text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-0.5 w-fit mx-auto mb-1.5 shadow-sm whitespace-nowrap">
+                      {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
+                      {t(
+                        `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
+                        `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                      )}
+                    </p>
+                    <div className="flex-1 min-h-0 flex flex-col">
                       {vocabSubMode === 'flashcard' ? (
                         <Flashcard
                           word={currentWord}

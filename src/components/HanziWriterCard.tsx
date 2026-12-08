@@ -117,9 +117,9 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto">
-      {/* Header Info */}
-      <div className="text-center mb-2">
+    <div className="flex flex-col items-center bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-xl shadow-pink-200/40 w-full max-w-sm mx-auto h-full min-h-0 overflow-hidden">
+      {/* Pinned Header Info */}
+      <div className="shrink-0 text-center mb-2 w-full">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <span className="text-2xl font-bold text-rose-500">{pinyin}</span>
           {pos && (
@@ -131,109 +131,116 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
             {t('Hán Việt:', '汉越音：')} {hanViet}
           </span>
         </div>
-        <p className="text-sm text-rose-800 mt-0.5">{meaning}</p>
+        <p className="text-sm text-rose-800 mt-0.5 truncate">{meaning}</p>
       </div>
 
-      {/* Multi-character selector */}
-      {charList.length > 1 && (
-        <div className="flex items-center justify-center gap-2 mb-3 bg-pink-50/90 px-3 py-1.5 rounded-2xl border border-pink-200">
-          <span className="text-xs text-rose-600 font-medium">{t('Chọn chữ tập viết:', '选择要练习的汉字：')}</span>
-          <div className="flex gap-1.5">
-            {charList.map((ch, idx) => (
-              <button
-                key={idx}
-                onClick={() => setSelectedCharIndex(idx)}
-                className={`w-8 h-8 rounded-xl text-base font-chinese font-bold transition active:scale-95 flex items-center justify-center ${
-                  selectedCharIndex === idx
-                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm scale-105'
-                    : 'bg-white text-rose-700 border border-pink-200 hover:bg-pink-100'
-                }`}
-              >
-                {ch}
-              </button>
-            ))}
+      {/* Scrollable Middle Area (Chọn chữ + Ô tập viết) */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll w-full flex flex-col items-center">
+        <div className="my-auto flex flex-col items-center py-0.5">
+          {/* Multi-character selector */}
+          {charList.length > 1 && (
+            <div className="flex items-center justify-center gap-2 mb-2 bg-pink-50/90 px-3 py-1.5 rounded-2xl border border-pink-200">
+              <span className="text-xs text-rose-600 font-medium">{t('Chọn chữ tập viết:', '选择要练习的汉字：')}</span>
+              <div className="flex gap-1.5">
+                {charList.map((ch, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setSelectedCharIndex(idx)}
+                    className={`w-8 h-8 rounded-xl text-base font-chinese font-bold transition active:scale-95 flex items-center justify-center ${
+                      selectedCharIndex === idx
+                        ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm scale-105'
+                        : 'bg-white text-rose-700 border border-pink-200 hover:bg-pink-100'
+                    }`}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Grid Drawing Canvas Area */}
+          <div className="relative p-2 bg-pink-50/90 rounded-2xl border-2 border-pink-200 shadow-inner flex items-center justify-center">
+            {/* Mi character grid lines background */}
+            <div className="absolute inset-0 pointer-events-none opacity-45">
+              <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <line x1="0" y1="0" x2="100%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+                <line x1="100%" y1="0" x2="0" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+                <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
+                <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#f472b6" strokeDasharray="4" />
+              </svg>
+            </div>
+
+            {/* HanziWriter target element */}
+            <div ref={containerRef} className="cursor-crosshair relative z-10" />
+
+            {/* Completion Toast Overlay */}
+            {quizComplete && (
+              <div className="absolute inset-0 bg-white/92 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center z-20 animate-fade-in p-4 text-center">
+                <CheckCircle2 className="w-12 h-12 text-emerald-500 mb-2 animate-bounce" />
+                <h3 className="text-lg font-bold text-rose-950 font-chinese">
+                  {t(`Chữ "${activeChar}" hoàn thành!`, `“${activeChar}” 书写完成！`)}
+                </h3>
+                <p className="text-xs text-rose-700 mt-1">
+                  {mistakes === 0
+                    ? t('Tuyệt đỉnh! Viết chuẩn không sai nét nào.', '太棒了！一笔未错，笔顺完美！')
+                    : t(`Rất tốt! Bạn sai ${mistakes} nét.`, `不错！共错了 ${mistakes} 笔。`)}
+                </p>
+                <button
+                  onClick={handleStartQuiz}
+                  className="mt-3 px-4 py-1.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-xl text-xs font-bold transition active:scale-95"
+                >
+                  {t('Viết lại', '再写一遍')}
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Grid Drawing Canvas Area */}
-      <div className="relative p-2 bg-pink-50/90 rounded-2xl border-2 border-pink-200 shadow-inner flex items-center justify-center">
-        {/* Mi character grid lines background */}
-        <div className="absolute inset-0 pointer-events-none opacity-45">
-          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <line x1="0" y1="0" x2="100%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
-            <line x1="100%" y1="0" x2="0" y2="100%" stroke="#f472b6" strokeDasharray="4" />
-            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#f472b6" strokeDasharray="4" />
-            <line x1="0" y1="50%" x2="100%" y2="50%" stroke="#f472b6" strokeDasharray="4" />
-          </svg>
+      {/* Pinned Control Buttons */}
+      <div className="shrink-0 w-full pt-2">
+        <div className="flex items-center gap-2 w-full">
+          <button
+            onClick={handleAnimate}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
+              mode === 'view'
+                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
+                : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
+            }`}
+          >
+            <Play className="w-4 h-4 fill-current" />
+            {t('Xem mẫu', '看笔顺')}
+          </button>
+
+          <button
+            onClick={handleStartQuiz}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
+              mode === 'quiz'
+                ? 'bg-gradient-to-r from-rose-400 to-pink-500 text-white'
+                : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
+            }`}
+          >
+            <PenTool className="w-4 h-4" />
+            {t('Tập viết', '动手写')}
+          </button>
+
+          <button
+            onClick={handleReset}
+            className="p-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-600 transition active:scale-95"
+            title={t('Vẽ lại', '重播 / 重写')}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* HanziWriter target element */}
-        <div ref={containerRef} className="cursor-crosshair relative z-10" />
-
-        {/* Completion Toast Overlay */}
-        {quizComplete && (
-          <div className="absolute inset-0 bg-white/92 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center z-20 animate-fade-in p-4 text-center">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mb-2 animate-bounce" />
-            <h3 className="text-lg font-bold text-rose-950 font-chinese">
-              {t(`Chữ "${activeChar}" hoàn thành!`, `“${activeChar}” 书写完成！`)}
-            </h3>
-            <p className="text-xs text-rose-700 mt-1">
-              {mistakes === 0
-                ? t('Tuyệt đỉnh! Viết chuẩn không sai nét nào.', '太棒了！一笔未错，笔顺完美！')
-                : t(`Rất tốt! Bạn sai ${mistakes} nét.`, `不错！共错了 ${mistakes} 笔。`)}
-            </p>
-            <button
-              onClick={handleStartQuiz}
-              className="mt-3 px-4 py-1.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-xl text-xs font-bold transition active:scale-95"
-            >
-              {t('Viết lại', '再写一遍')}
-            </button>
-          </div>
-        )}
+        {/* Instructions */}
+        <p className="text-[11px] text-rose-500 mt-1.5 text-center">
+          {mode === 'quiz'
+            ? t('👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận', '👆 用手指按正确笔顺逐笔书写')
+            : t('👀 Quan sát thứ tự các nét bút thuận và hướng vẽ', '👀 观察汉字笔顺动画和笔画走向')}
+        </p>
       </div>
-
-      {/* Control Buttons */}
-      <div className="flex items-center gap-2 mt-2.5 w-full">
-        <button
-          onClick={handleAnimate}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
-            mode === 'view'
-              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
-              : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
-          }`}
-        >
-          <Play className="w-4 h-4 fill-current" />
-          {t('Xem mẫu', '看笔顺')}
-        </button>
-
-        <button
-          onClick={handleStartQuiz}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
-            mode === 'quiz'
-              ? 'bg-gradient-to-r from-rose-400 to-pink-500 text-white'
-              : 'bg-pink-50 text-rose-600 border border-pink-200 hover:bg-pink-100'
-          }`}
-        >
-          <PenTool className="w-4 h-4" />
-          {t('Tập viết', '动手写')}
-        </button>
-
-        <button
-          onClick={handleReset}
-          className="p-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-rose-600 transition active:scale-95"
-          title={t('Vẽ lại', '重播 / 重写')}
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Instructions */}
-      <p className="text-xs text-rose-500 mt-2 text-center">
-        {mode === 'quiz'
-          ? t('👆 Dùng ngón tay vẽ từng nét theo thứ tự bút thuận', '👆 用手指按正确笔顺逐笔书写')
-          : t('👀 Quan sát thứ tự các nét bút thuận và hướng vẽ', '👀 观察汉字笔顺动画和笔画走向')}
-      </p>
     </div>
   );
 };
