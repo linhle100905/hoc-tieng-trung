@@ -24,7 +24,6 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Timer,
   Music,
   RefreshCw,
   AlertCircle
@@ -67,7 +66,6 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [typedText, setTypedText] = useState('');
   const [result, setResult] = useState<'idle' | 'pass' | 'fail'>('idle');
   const [micError, setMicError] = useState('');
-  const [countdown, setCountdown] = useState<number>(10);
   const [combo, setCombo] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
 
@@ -141,7 +139,6 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     setTypedText('');
     setResult('idle');
     setMicError('');
-    setCountdown(10);
 
     return () => {
       recognizerRef.current?.stop();
@@ -150,15 +147,6 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       }
     };
   }, [subTab, currentItem]);
-
-  // 10-second reflex countdown in Blind Q&A mode (chỉ bắt đầu đếm ngược sau khi đã bấm loa nghe câu hỏi)
-  useEffect(() => {
-    if (subTab !== 'reflex' || drillMode !== 'qa' || !hasPlayedAudio || result !== 'idle' || revealed) return;
-    if (countdown <= 0) return;
-
-    const tmr = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearTimeout(tmr);
-  }, [subTab, drillMode, hasPlayedAudio, result, revealed, countdown]);
 
   const handlePlayPrompt = () => {
     if (!currentItem) return;
@@ -316,7 +304,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           {(
             [
               { id: 'shadowing', label: t('Nghe & Nhại', '盲听跟读'), icon: Mic },
-              { id: 'qa', label: t('Hỏi–Đáp 10s', '10秒问答'), icon: MessageCircle },
+              { id: 'qa', label: t('Hỏi–Đáp', '情景问答'), icon: MessageCircle },
               { id: 'dictation', label: t('Nghe→Gõ', '盲听打字'), icon: Keyboard }
             ] as { id: DrillMode; label: string; icon: React.ComponentType<{ className?: string }> }[]
           ).map((m) => {
@@ -404,17 +392,6 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             <span className="font-bold text-rose-800 truncate min-w-0">
               {t(`Ải ${currentItem.levelNumber}`, `第${currentItem.levelNumber}关`)}: {currentItem.topicTitle}
             </span>
-            {drillMode === 'qa' && !revealed && (
-              <span
-                className={`inline-flex items-center gap-1 font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${
-                  hasPlayedAudio && countdown <= 3
-                    ? 'bg-rose-500/25 text-rose-700 border-rose-500/50 animate-pulse'
-                    : 'bg-amber-500/20 text-amber-700 border-amber-500/40'
-                }`}
-              >
-                <Timer className="w-3.5 h-3.5" /> {hasPlayedAudio ? `${countdown}s` : t('Chờ bấm loa', '点击播放')}
-              </span>
-            )}
           </div>
 
           {/* Big Audio Button (Blind Mode Core — chỉ phát khi nhấn vào loa) */}
@@ -443,8 +420,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   )
                 : drillMode === 'qa'
                 ? t(
-                    'Nghe câu hỏi (che chữ) và bật phản xạ trả lời trong 10 giây!',
-                    '听清问题并在 10 秒内快速口语回答！'
+                    'Nghe câu hỏi (che chữ) rồi bấm Micro bật phản xạ trả lời!',
+                    '听清问题后按麦克风开口回答！'
                   )
                 : t(
                     'Nghe câu không nhìn chữ rồi gõ Pinyin ra chữ Hán!',
