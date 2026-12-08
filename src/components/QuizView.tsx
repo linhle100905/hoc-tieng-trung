@@ -164,25 +164,25 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
           </span>
         </div>
 
-        <div className="w-full bg-pink-50/90 rounded-2xl px-3 py-2.5 border border-pink-200 text-center mb-2">
-          <p className="text-[11px] text-rose-500 mb-0.5">
+        <div className="w-full bg-pink-50/90 rounded-2xl px-3 py-3 border border-pink-200 text-center mb-2">
+          <p className="text-[11.5px] text-rose-500 mb-0.5">
             {t('Chữ Hán này có nghĩa là gì?', '这个汉字是什么意思？')}
           </p>
           <div className="flex items-center justify-center gap-2">
-            <h1 className="text-3xl sm:text-4xl font-chinese font-bold text-rose-950 tracking-wider leading-tight">
+            <h1 className="text-4xl font-chinese font-bold text-rose-950 tracking-wider leading-tight">
               {currentWord.hanzi}
             </h1>
             <button
               type="button"
               onClick={() => speakChinese(currentWord.hanzi)}
-              className="p-1.5 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
+              className="p-2 rounded-full bg-pink-100 text-rose-500 hover:bg-pink-200 transition active:scale-95"
               title="Nghe âm"
             >
               <Volume2 className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center justify-center gap-2 mt-0.5 flex-wrap">
-            <p className="text-[13.5px] text-rose-500 font-mono font-semibold">
+          <div className="flex items-center justify-center gap-2 mt-1 flex-wrap">
+            <p className="text-sm text-rose-500 font-mono font-semibold">
               {currentWord.pinyin}
             </p>
             {(() => {
@@ -197,58 +197,60 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
         </div>
       </div>
 
-      {/* Middle Options List: fits comfortably without scrolling on mobile */}
-      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-1.5 pr-0.5">
-        {options.map((option) => {
-          const isSelected = selectedOptionId === option.id;
-          const isCorrect = option.id === currentWord.id;
+      {/* Middle Options List: fills the white card evenly without scrolling */}
+      <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col gap-2 py-0.5 pr-0.5">
+        <div className="flex-1 min-h-0 flex flex-col gap-2">
+          {options.map((option) => {
+            const isSelected = selectedOptionId === option.id;
+            const isCorrect = option.id === currentWord.id;
 
-          let btnClass = 'bg-white/95 border-pink-200 text-rose-950 hover:bg-pink-50';
+            let btnClass = 'bg-white/95 border-pink-200 text-rose-950 hover:bg-pink-50';
 
-          if (!isChecked) {
-            if (isSelected) {
-              btnClass =
-                'bg-pink-100/95 border-2 border-rose-400 text-rose-950 shadow-sm ring-1 ring-pink-200/70';
-            }
-          } else {
-            if (isCorrect) {
-              btnClass = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-900 font-bold';
-            } else if (isSelected && !isCorrect) {
-              btnClass = 'bg-rose-100 border-2 border-rose-400 text-rose-900';
+            if (!isChecked) {
+              if (isSelected) {
+                btnClass =
+                  'bg-pink-100/95 border-2 border-rose-400 text-rose-950 shadow-sm ring-1 ring-pink-200/70';
+              }
             } else {
-              btnClass = 'bg-white/60 border-pink-100 text-rose-400 opacity-60';
+              if (isCorrect) {
+                btnClass = 'bg-emerald-50 border-2 border-emerald-400 text-emerald-900 font-bold';
+              } else if (isSelected && !isCorrect) {
+                btnClass = 'bg-rose-100 border-2 border-rose-400 text-rose-900';
+              } else {
+                btnClass = 'bg-white/60 border-pink-100 text-rose-400 opacity-60';
+              }
             }
-          }
 
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => handleSelectOption(option.id)}
-              disabled={isChecked}
-              className={`w-full px-3 py-2 rounded-xl border text-left text-[13.5px] leading-snug transition-all duration-150 flex items-center justify-between gap-2 active:scale-[0.98] ${btnClass}`}
-            >
-              <span className="font-semibold block">{option.meaning}</span>
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => handleSelectOption(option.id)}
+                disabled={isChecked}
+                className={`w-full flex-1 min-h-[38px] px-3.5 py-1.5 rounded-2xl border text-left text-sm leading-snug transition-all duration-150 flex items-center justify-between gap-2 active:scale-[0.98] ${btnClass}`}
+              >
+                <span className="font-semibold block">{option.meaning}</span>
 
-              {!isChecked && isSelected && (
-                <span className="w-5 h-5 rounded-full bg-rose-400 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                  ✓
-                </span>
-              )}
-              {isChecked && isCorrect && (
-                <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-              )}
-              {isChecked && isSelected && !isCorrect && (
-                <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
-              )}
-            </button>
-          );
-        })}
+                {!isChecked && isSelected && (
+                  <span className="w-5 h-5 rounded-full bg-rose-400 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    ✓
+                  </span>
+                )}
+                {isChecked && isCorrect && (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                )}
+                {isChecked && isSelected && !isCorrect && (
+                  <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Feedback banner after checking */}
         {isChecked && (
           <div
-            className={`w-full px-3 py-1.5 rounded-xl border text-xs font-semibold text-center animate-fade-in ${
+            className={`shrink-0 w-full px-3 py-2 rounded-2xl border text-xs font-semibold text-center animate-fade-in ${
               isUserCorrect
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                 : 'bg-rose-50 border-rose-300 text-rose-800'
@@ -267,7 +269,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ vocabList, onScoreEarned }) 
       </div>
 
       {/* Pinned Bottom: Check Answer -> Next Question */}
-      <div className="shrink-0 pt-2 mt-1 border-t border-pink-200/70">
+      <div className="shrink-0 pt-2.5 mt-1 border-t border-pink-200/70">
         {!isChecked ? (
           <button
             type="button"
