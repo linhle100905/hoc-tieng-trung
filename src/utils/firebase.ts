@@ -17,7 +17,16 @@ import {
   onSnapshot,
   Unsubscribe
 } from 'firebase/firestore';
-import { SrsStore, loadSrsStore, saveSrsStore, getTodayKey } from './srs';
+import {
+  SrsStore,
+  StreakData,
+  loadSrsStore,
+  saveSrsStore,
+  getTodayKey,
+  getStreakData,
+  evaluateStreakData,
+  saveStreakData
+} from './srs';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyA-imGhVAJ3h_kzZSH-datgB0yOjo5bWh4',
@@ -47,6 +56,11 @@ export interface CloudProgress {
   totalXp: number;
   streakDays: number;
   lastStudyDate: string;
+  lostStreak?: number;
+  lostDate?: string;
+  todayDate?: string;
+  todayXp?: number;
+  studyHistory?: string[];
   updatedAt: number;
 }
 
@@ -102,8 +116,6 @@ export function readLocalProgressSnapshot(displayName = '', username = ''): Clou
   let completedChaptersByLevel: Record<number, number[]> = {};
   let masteredWordIds: number[] = [];
   let completedGrammarIds: number[] = [];
-  let streakDays = 1;
-  let lastStudyDate = getTodayKey();
 
   try {
     completedChaptersByLevel = JSON.parse(localStorage.getItem('completed_chapters') || '{}');
@@ -120,16 +132,8 @@ export function readLocalProgressSnapshot(displayName = '', username = ''): Clou
   } catch {
     completedGrammarIds = [];
   }
-  try {
-    const rawStreak = localStorage.getItem('chinese_streak_v1');
-    if (rawStreak) {
-      const parsed = JSON.parse(rawStreak);
-      streakDays = parsed.streak || 1;
-      lastStudyDate = parsed.lastDate || getTodayKey();
-    }
-  } catch {
-    // default
-  }
+
+  const streakData = getStreakData();
 
   return {
     displayName,
@@ -140,8 +144,13 @@ export function readLocalProgressSnapshot(displayName = '', username = ''): Clou
     completedGrammarIds,
     srsStore: loadSrsStore(),
     totalXp: parseInt(localStorage.getItem('user_xp') || '0', 10) || 0,
-    streakDays,
-    lastStudyDate,
+    streakDays: streakData.streak,
+    lastStudyDate: streakData.lastDate,
+    lostStreak: streakData.lostStreak,
+    lostDate: streakData.lostDate,
+    todayDate: streakData.todayDate,
+    todayXp: streakData.todayXp,
+    studyHistory: streakData.history,
     updatedAt: Date.now()
   };
 }
@@ -153,10 +162,18 @@ export function writeLocalProgressSnapshot(data: CloudProgress): void {
     localStorage.setItem('mastered_words', JSON.stringify(data.masteredWordIds || []));
     localStorage.setItem('completed_grammar_ids', JSON.stringify(data.completedGrammarIds || []));
     localStorage.setItem('user_xp', String(data.totalXp || 0));
-    localStorage.setItem(
-      'chinese_streak_v1',
-      JSON.stringify({ streak: data.streakDays || 1, lastDate: data.lastStudyDate || getTodayKey() })
-    );
+
+    const evaluatedStreak: StreakData = evaluateStreakData({
+      streak: data.streakDays ?? 0,
+      lastDate: data.lastStudyDate || '',
+      lostStreak: data.lostStreak || 0,
+      lostDate: data.lostDate || '',
+      todayDate: data.todayDate || getTodayKey(),
+      todayXp: data.todayXp || 0,
+      history: data.studyHistory || []
+    });
+    saveStreakData(evaluatedStreak);
+
     saveSrsStore(data.srsStore || {});
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_EVENT, { detail: data }));
   } catch {
@@ -188,8 +205,46 @@ export function mergeCloudAndLocalProgress(local: CloudProgress, cloud: CloudPro
     }
   }
 
-  const useLocalStreak = (local.lastStudyDate || '') > (cloud.lastStudyDate || '');
-  const sameDate = (local.lastStudyDate || '') === (cloud.lastStudyDate || '');
+  const today = getTodayKey();
+  const localEval = evaluateStreakData({
+    streak: local.streakDays,
+    lastDate: local.lastStudyDate,
+    lostStreak: local.lostStreak,
+    lostDate: local.lostDate,
+    todayDate: local.todayDate,
+    todayXp: local.todayXp,
+    history: local.studyHistory
+  }, today);
+
+  const cloudEval = evaluateStreakData({
+    streak: cloud.streakDays,
+    lastDate: cloud.lastStudyDate,
+    lostStreak: cloud.lostStreak,
+    lostDate: cloud.lostDate,
+    todayDate: cloud.todayDate,
+    todayXp: cloud.todayXp,
+    history: cloud.studyHistory
+  }, today);
+
+  const useLocalStreak = localEval.lastDate > cloudEval.lastDate;
+  const sameDate = localEval.lastDate === cloudEval.lastDate;
+  const mergedStreak = sameDate
+    ? Math.max(localEval.streak, cloudEval.streak)
+    : useLocalStreak
+    ? localEval.streak
+    : cloudEval.streak;
+  const mergedLastDate = useLocalStreak ? localEval.lastDate : cloudEval.lastDate || localEval.lastDate;
+
+  let mergedLostStreak = Math.max(localEval.lostStreak, cloudEval.lostStreak);
+  let mergedLostDate = localEval.lostStreak >= cloudEval.lostStreak ? localEval.lostDate : cloudEval.lostDate;
+  if (mergedStreak >= mergedLostStreak) {
+    mergedLostStreak = 0;
+    mergedLostDate = '';
+  }
+
+  const mergedHistory = Array.from(new Set([...localEval.history, ...cloudEval.history]))
+    .sort()
+    .slice(-60);
 
   return {
     displayName: cloud.displayName || local.displayName,
@@ -200,12 +255,13 @@ export function mergeCloudAndLocalProgress(local: CloudProgress, cloud: CloudPro
     completedGrammarIds: mergedGrammar,
     srsStore: mergedSrs,
     totalXp: Math.max(local.totalXp || 0, cloud.totalXp || 0),
-    streakDays: sameDate
-      ? Math.max(local.streakDays || 1, cloud.streakDays || 1)
-      : useLocalStreak
-      ? local.streakDays
-      : cloud.streakDays,
-    lastStudyDate: useLocalStreak ? local.lastStudyDate : cloud.lastStudyDate || local.lastStudyDate,
+    streakDays: mergedStreak,
+    lastStudyDate: mergedLastDate,
+    lostStreak: mergedLostStreak,
+    lostDate: mergedLostDate,
+    todayDate: today,
+    todayXp: Math.max(localEval.todayXp, cloudEval.todayXp),
+    studyHistory: mergedHistory,
     updatedAt: Date.now()
   };
 }

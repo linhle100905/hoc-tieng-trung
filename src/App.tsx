@@ -14,8 +14,19 @@ import { VocabDictionaryModal } from './components/VocabDictionaryModal';
 import { GrammarBuilderView } from './components/GrammarBuilderView';
 import { SRSReviewView } from './components/SRSReviewView';
 import { BlindReflexView } from './components/BlindReflexView';
+import confetti from 'canvas-confetti';
 import { AuthModal } from './components/AuthModal';
-import { getStreakDays, touchDailyStreak } from './utils/srs';
+import { StreakModal } from './components/StreakModal';
+import { soundFx } from './utils/soundFx';
+import {
+  StreakData,
+  evaluateStreakData,
+  getStreakData,
+  getTodayKey,
+  restoreLostStreak,
+  saveStreakData,
+  touchDailyStreak
+} from './utils/srs';
 import { useLanguage } from './utils/i18n';
 import {
   auth,
@@ -94,7 +105,9 @@ export const App: React.FC = () => {
     return saved ? parseInt(saved, 10) : 0;
   });
 
-  const [streakDays, setStreakDays] = useState<number>(() => getStreakDays());
+  const [streakData, setStreakData] = useState<StreakData>(() => getStreakData());
+  const streakDays = streakData.streak;
+  const [showStreakModal, setShowStreakModal] = useState(false);
   const [showPwaTip, setShowPwaTip] = useState(false);
   const [showDictionary, setShowDictionary] = useState(false);
 
@@ -172,7 +185,7 @@ export const App: React.FC = () => {
             setCompletedChaptersByLevel(cloud.completedChaptersByLevel || {});
             setMasteredWordIds(cloud.masteredWordIds || []);
             setTotalXp(cloud.totalXp || 0);
-            setStreakDays(cloud.streakDays || 1);
+            setStreakData(getStreakData());
             if (cloud.displayName) setUserDisplayName(cloud.displayName);
             setSyncStatus('synced');
             setSyncError('');
@@ -197,7 +210,8 @@ export const App: React.FC = () => {
           setCompletedChaptersByLevel({});
           setMasteredWordIds([]);
           setTotalXp(0);
-          setStreakDays(1);
+          saveStreakData(evaluateStreakData(null));
+          setStreakData(getStreakData());
         } else if (!sessionStorage.getItem('dismissed_auth_modal')) {
           setShowAuthModal(true);
         }
@@ -233,7 +247,22 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     scheduleCloudPush();
-  }, [unlockedLevel, completedChaptersByLevel, masteredWordIds, totalXp, streakDays, currentUser]);
+  }, [unlockedLevel, completedChaptersByLevel, masteredWordIds, totalXp, streakData, currentUser]);
+
+  // Re-evaluate streak when returning to the app (catches midnight/day rollover on PWA)
+  useEffect(() => {
+    const syncStreakOnResume = () => {
+      if (document.visibilityState === 'visible') {
+        setStreakData(getStreakData());
+      }
+    };
+    window.addEventListener('focus', syncStreakOnResume);
+    document.addEventListener('visibilitychange', syncStreakOnResume);
+    return () => {
+      window.removeEventListener('focus', syncStreakOnResume);
+      document.removeEventListener('visibilitychange', syncStreakOnResume);
+    };
+  }, []);
 
   useEffect(() => {
     const onLocalSubChange = () => scheduleCloudPush();
@@ -249,7 +278,24 @@ export const App: React.FC = () => {
 
   const awardXp = (points: number) => {
     setTotalXp((prev) => prev + points);
-    setStreakDays(touchDailyStreak());
+    setStreakData(touchDailyStreak(points));
+  };
+
+  const handleRestoreStreak = (method: 'study' | 'xp') => {
+    const res = restoreLostStreak(method, totalXp);
+    if (!res.ok) return;
+    if (res.xpSpent > 0) {
+      setTotalXp((prev) => Math.max(0, prev - res.xpSpent));
+    }
+    setStreakData(res.data);
+    soundFx.playLevelUp();
+    confetti({
+      particleCount: 70,
+      spread: 65,
+      origin: { y: 0.55 },
+      colors: ['#fb7185', '#f472b6', '#fbbf24', '#34d399']
+    });
+    window.dispatchEvent(new Event('tiengtrung-local-change'));
   };
 
   const handleNextWord = () => {
@@ -272,6 +318,8 @@ export const App: React.FC = () => {
     if (!masteredWordIds.includes(id)) {
       setMasteredWordIds((prev) => [...prev, id]);
       awardXp(15);
+    } else {
+      setStreakData(touchDailyStreak(0));
     }
     handleNextWord();
   };
@@ -336,13 +384,48 @@ export const App: React.FC = () => {
 
               {/* Stats badges: Streak, XP, Language Switch, Account & Help */}
               <div className="flex items-center gap-1 shrink-0">
-                <div
-                  className="flex items-center gap-0.5 bg-rose-50 border border-pink-200 px-1.5 py-1 rounded-xl text-rose-600 text-[11px] font-bold whitespace-nowrap"
-                  title={t('Chuỗi ngày học liên tiếp', '连续学习天数')}
-                >
-                  <Flame className="w-3 h-3 text-rose-500 fill-rose-400 shrink-0" />
-                  <span>{streakDays}</span>
-                </div>
+                {(() => {
+                  const studiedToday = streakData.lastDate === getTodayKey() && streakData.streak > 0;
+                  const hasLostStreak = streakData.lostStreak > 0;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setShowStreakModal(true)}
+                      className={`relative flex items-center gap-0.5 px-1.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition active:scale-95 border ${
+                        hasLostStreak
+                          ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
+                          : studiedToday
+                          ? 'bg-rose-50 border-pink-200 text-rose-600 hover:bg-rose-100'
+                          : 'bg-white/80 border-pink-200/80 text-rose-400 hover:bg-rose-50'
+                      }`}
+                      title={
+                        hasLostStreak
+                          ? t(
+                              `Mất chuỗi ${streakData.lostStreak} ngày — Nhấn để khôi phục`,
+                              `已断签 ${streakData.lostStreak} 天 — 点击恢复`
+                            )
+                          : t('Chuỗi ngày học liên tiếp (nhấn để xem chi tiết)', '连续学习天数（点击查看详情）')
+                      }
+                    >
+                      <Flame
+                        className={`w-3 h-3 shrink-0 ${
+                          hasLostStreak
+                            ? 'text-amber-500 fill-amber-300'
+                            : studiedToday
+                            ? 'text-rose-500 fill-rose-400'
+                            : 'text-rose-300 fill-rose-100'
+                        }`}
+                      />
+                      <span>{streakDays}</span>
+                      {hasLostStreak && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-rose-500 ml-0.5 animate-pulse"
+                          aria-label={t('Có thể khôi phục chuỗi', '可恢复连胜')}
+                        />
+                      )}
+                    </button>
+                  );
+                })()}
 
                 <div className="flex items-center gap-0.5 bg-pink-50 border border-pink-200 px-1.5 py-1 rounded-xl text-pink-600 text-[11px] font-bold whitespace-nowrap">
                   <Sparkles className="w-3 h-3 shrink-0" />
@@ -723,6 +806,15 @@ export const App: React.FC = () => {
           masteredIds={masteredWordIds}
           currentHskLevel={selectedHskLevel}
           onSelectWord={(newIdx) => setWordIndex(newIdx)}
+        />
+
+        {/* Daily Streak & Recovery Modal */}
+        <StreakModal
+          isOpen={showStreakModal}
+          onClose={() => setShowStreakModal(false)}
+          streakData={streakData}
+          totalXp={totalXp}
+          onRestore={handleRestoreStreak}
         />
 
         {/* Account Login / Register / Cloud Sync Modal */}
