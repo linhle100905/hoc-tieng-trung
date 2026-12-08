@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   CHAT_SCENARIOS,
   ChatScenario,
-  ChatSuggestion,
   GEMINI_KEY_STORAGE,
   generateAiChatReply
 } from '../utils/aiChatEngine';
@@ -19,7 +18,6 @@ import {
   Eye,
   EyeOff,
   RotateCcw,
-  Sparkles,
   Settings,
   X,
   CheckCircle2,
@@ -52,9 +50,6 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
       vietnamese: CHAT_SCENARIOS[0].opening.vietnamese
     }
   ]);
-  const [suggestions, setSuggestions] = useState<ChatSuggestion[]>(
-    CHAT_SCENARIOS[0].opening.suggestions
-  );
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [hideHints, setHideHints] = useState(false);
@@ -95,7 +90,6 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         vietnamese: sc.opening.vietnamese
       }
     ]);
-    setSuggestions(sc.opening.suggestions);
     setInputText('');
     setMicError('');
     speakChinese(sc.opening.hanzi, speed === 0.85 ? 0.85 : 1.0);
@@ -137,7 +131,6 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
     };
 
     setMessages((prev) => [...prev, aiMsg]);
-    setSuggestions(reply.suggestions || []);
     setIsSending(false);
     speakChinese(reply.replyHanzi, speed === 0.85 ? 0.85 : 1.0);
   };
@@ -266,8 +259,8 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         </div>
       </div>
 
-      {/* Chat Messages Container */}
-      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 min-h-[260px] max-h-[42dvh] overflow-y-auto smooth-scroll">
+      {/* Chat Messages Container (cao thoáng như WeChat thật, không có gợi ý đáp án) */}
+      <div className="bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 min-h-[340px] max-h-[56dvh] overflow-y-auto smooth-scroll">
         {messages.map((msg) => {
           const isAi = msg.role === 'ai';
           return (
@@ -329,42 +322,6 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         )}
         <div ref={endRef} />
       </div>
-
-      {/* Quick Reply Suggestions */}
-      {suggestions.length > 0 && (
-        <div className="bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl p-2.5 shadow-sm space-y-1.5">
-          <p className="text-xs font-bold text-rose-600 flex items-center gap-1 px-1">
-            <Sparkles className="w-3.5 h-3.5" /> Gợi ý câu đáp (chạm để gửi hoặc tập đọc theo):
-          </p>
-          <div className="space-y-1.5">
-            {suggestions.map((sug, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-pink-50/90 border border-pink-200/80"
-              >
-                <button
-                  onClick={() => handleSend(sug.hanzi)}
-                  className="flex-1 text-left min-w-0 active:scale-[0.99]"
-                >
-                  <p className="text-sm font-chinese font-bold text-rose-950 truncate">{sug.hanzi}</p>
-                  {!hideHints && (
-                    <p className="text-xs text-rose-600 truncate">
-                      {sug.pinyin} • {sug.meaning}
-                    </p>
-                  )}
-                </button>
-                <button
-                  onClick={() => speakChinese(sug.hanzi, 0.9)}
-                  className="p-1.5 rounded-lg bg-white border border-pink-200 text-rose-500 shrink-0"
-                  title="Nghe thử gợi ý"
-                >
-                  <Volume2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {micError && (
         <div className="p-2.5 rounded-2xl bg-amber-50/95 border border-amber-300 text-xs text-amber-800 flex items-start gap-2">
