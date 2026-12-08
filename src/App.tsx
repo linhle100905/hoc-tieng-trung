@@ -14,6 +14,7 @@ import { VocabDictionaryModal } from './components/VocabDictionaryModal';
 import { GrammarBuilderView } from './components/GrammarBuilderView';
 import { SRSReviewView } from './components/SRSReviewView';
 import { BlindReflexView } from './components/BlindReflexView';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import confetti from 'canvas-confetti';
 import { AuthModal } from './components/AuthModal';
 import { StreakModal } from './components/StreakModal';
@@ -46,6 +47,7 @@ import {
   Menu,
   ChevronDown,
   Check,
+  X,
   HelpCircle,
   Search,
   Puzzle,
@@ -154,6 +156,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     setShowVocabMenu(false);
   }, [currentTab, selectedHskLevel, vocabSubMode]);
+
+  useEffect(() => {
+    setShowPwaTip(false);
+  }, [currentTab, showAuthModal, showStreakModal]);
 
   useEffect(() => {
     localStorage.setItem('unlocked_level', unlockedLevel.toString());
@@ -498,32 +504,54 @@ export const App: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => setShowPwaTip(!showPwaTip)}
-                  className="p-0.5 text-rose-400 hover:text-rose-700 shrink-0"
+                  type="button"
+                  onClick={() => setShowPwaTip((v) => !v)}
+                  className={`p-1 rounded-full transition active:scale-95 shrink-0 ${
+                    showPwaTip
+                      ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm'
+                      : 'text-rose-400 hover:text-rose-700 hover:bg-pink-100/70'
+                  }`}
                   title={t('Hướng dẫn', '使用指南')}
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
               </div>
             </div>
+          </header>
+        )}
 
-            {/* PWA Install, Study Tip & 4-Step Hanzi Reading Guide Banner */}
-            {showPwaTip && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-pink-50/95 border border-pink-200 text-xs text-rose-950 animate-fade-in space-y-2 shadow-sm max-h-[65dvh] overflow-y-auto smooth-scroll">
-                <div className="space-y-1">
-                  <p className="font-bold text-rose-600">
+        {/* MAIN CONTENT REGION: ảnh nền chỉ nằm trọn trong vùng giữa (không tính Header & Menu dưới) và được đẩy lên cao */}
+        <div className="relative flex-1 min-h-0 overflow-hidden">
+          {/* PWA Install, Study Tip & 4-Step Hanzi Reading Guide Overlay (nổi đè, giữ nguyên vị trí & làm mờ nền bên dưới) */}
+          {showPwaTip && (
+            <>
+              <div
+                onClick={() => setShowPwaTip(false)}
+                className="absolute inset-0 z-40 bg-pink-50/80 backdrop-blur-[2px] animate-fade-in"
+              />
+              <div className="absolute top-2.5 left-2.5 right-2.5 z-[45] p-3.5 rounded-2xl bg-white border-2 border-pink-300 text-xs text-rose-950 animate-fade-in space-y-2.5 shadow-2xl shadow-rose-900/20 max-h-[84%] overflow-y-auto smooth-scroll">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold text-rose-600 leading-snug">
                     🎯 {t(
                       'Công thức 45 phút/ngày đạt giao tiếp & nhắn Pinyin trong 3 tháng:',
                       '每天 45 分钟，3 个月掌握中文口语与拼音打字：'
                     )}
                   </p>
-                  <p className="text-xs text-rose-800 leading-relaxed">
-                    {t(
-                      '15p Lộ trình (24 ải + Ôn ải) → 10p Ngữ pháp ghép câu → 10p Ôn SRS (SM-2) → 10p Phản xạ mù chữ.',
-                      '15分钟 路线闯关(24关+总复习) → 10分钟 语法造句 → 10分钟 间隔复习(SRS) → 10分钟 盲听反应。'
-                    )}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowPwaTip(false)}
+                    className="p-1 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-600 shrink-0 transition active:scale-95"
+                    aria-label={t('Đóng hướng dẫn', '关闭指南')}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
+                <p className="text-xs text-rose-800 leading-relaxed">
+                  {t(
+                    '15p Lộ trình (24 ải + Ôn ải) → 10p Ngữ pháp ghép câu → 10p Ôn SRS (SM-2) → 10p Phản xạ mù chữ.',
+                    '15分钟 路线闯关(24关+总复习) → 10分钟 语法造句 → 10分钟 间隔复习(SRS) → 10分钟 盲听反应。'
+                  )}
+                </p>
 
                 <div className="border-t border-pink-200 pt-2 space-y-1">
                   <p className="font-bold text-rose-600">
@@ -571,12 +599,8 @@ export const App: React.FC = () => {
                   )}
                 </p>
               </div>
-            )}
-          </header>
-        )}
-
-        {/* MAIN CONTENT REGION: ảnh nền chỉ nằm trọn trong vùng giữa (không tính Header & Menu dưới) và được đẩy lên cao */}
-        <div className="relative flex-1 min-h-0 overflow-hidden">
+            </>
+          )}
           <div className="absolute inset-0 pointer-events-none overflow-hidden bg-pink-50">
             <img
               src="/bg-hinh.jpg"
@@ -963,6 +987,9 @@ export const App: React.FC = () => {
           }}
           onProfileUpdated={(newName) => setUserDisplayName(newName)}
         />
+
+        {/* Global Scroll-to-Top Button matching scrollbar color */}
+        <ScrollToTopButton />
       </div>
     </div>
   );
