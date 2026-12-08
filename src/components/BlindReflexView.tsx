@@ -196,7 +196,14 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         setSpokenText(transcript);
         if (isFinal) {
           setIsListening(false);
-          if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
+          if (drillMode === 'qa') {
+            const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
+            if (chineseChars.length >= 2) {
+              handlePass();
+            } else {
+              handleFail();
+            }
+          } else if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
             handlePass();
           } else {
             handleFail();
@@ -433,31 +440,34 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           {/* Blind Mask / Revealed Transcript */}
           {!revealed ? (
             <div className="p-3.5 rounded-2xl bg-rose-50/90 border border-pink-200/80 text-center space-y-2">
-              {drillMode === 'qa' ? (
-                <>
-                  <p className="text-[11.5px] uppercase font-bold text-amber-600">
-                    {t('Ý định bạn cần trả lời bằng tiếng Trung:', '请用中文回答以下意思：')}
-                  </p>
-                  <p className="text-base font-bold text-rose-950">“{currentItem.targetMeaning}”</p>
-                </>
-              ) : (
-                <p className="text-xs text-rose-600 italic">
-                  🔒 {t('Chữ Hán & Pinyin đang được che để rèn phản xạ tai thật', '汉字与拼音已隐藏，专注锻炼真实听力反应')}
-                </p>
-              )}
+              <p className="text-xs text-rose-600 italic">
+                🔒{' '}
+                {drillMode === 'qa'
+                  ? t(
+                      'Câu hỏi đang được che — hãy bấm loa nghe kỹ rồi tự trả lời tự nhiên bằng tiếng Trung',
+                      '问题已隐藏 — 请点击喇叭听清问题，再用中文自由回答'
+                    )
+                  : t(
+                      'Chữ Hán & Pinyin đang được che để rèn phản xạ tai thật',
+                      '汉字与拼音已隐藏，专注锻炼真实听力反应'
+                    )}
+              </p>
 
               <button
                 onClick={() => setRevealed(true)}
                 className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:text-sky-700 pt-1"
               >
-                <Eye className="w-3.5 h-3.5" /> {t('Bí quá? Hé xem chữ Hán & Pinyin', '听不清？查看汉字与拼音')}
+                <Eye className="w-3.5 h-3.5" />{' '}
+                {drillMode === 'qa'
+                  ? t('Nghe chưa rõ? Xem câu hỏi gốc', '没听清？查看原问题')
+                  : t('Bí quá? Hé xem chữ Hán & Pinyin', '听不清？查看汉字与拼音')}
               </button>
             </div>
           ) : (
             <div className="p-3.5 rounded-2xl bg-rose-50/90 border border-sky-500/40 space-y-2 animate-fade-in">
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-bold uppercase text-sky-700">
-                  {drillMode === 'qa' ? t('Câu hỏi & Đáp án mẫu', '问题与参考回答') : t('Nội dung câu gốc', '原句内容')}
+                  {drillMode === 'qa' ? t('Câu hỏi gốc', '原问题') : t('Nội dung câu gốc', '原句内容')}
                 </span>
                 <button
                   onClick={() => setRevealed(false)}
@@ -467,27 +477,35 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </button>
               </div>
 
-              {drillMode === 'qa' && (
-                <div className="pb-2 border-b border-pink-200/80">
-                  <p className="text-[11.5px] text-rose-600">{t('Đối phương hỏi:', '对方问：')}</p>
-                  <p className="text-sm font-bold font-chinese text-rose-900">{currentItem.promptHanzi}</p>
-                  <p className="text-xs text-rose-600">{currentItem.promptPinyin} — {currentItem.promptMeaning}</p>
+              {drillMode === 'qa' ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-lg font-bold font-chinese text-rose-950">{currentItem.promptHanzi}</p>
+                    <p className="text-xs text-amber-700">{currentItem.promptPinyin}</p>
+                    <p className="text-xs text-rose-800 mt-0.5">{currentItem.promptMeaning}</p>
+                  </div>
+                  <button
+                    onClick={() => speakChinese(currentItem.promptHanzi, speed)}
+                    className="p-2.5 rounded-xl bg-sky-500/20 text-sky-700 shrink-0"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-lg font-bold font-chinese text-rose-950">{currentItem.targetHanzi}</p>
+                    <p className="text-xs text-amber-700">{currentItem.targetPinyin}</p>
+                    <p className="text-xs text-rose-800 mt-0.5">{currentItem.targetMeaning}</p>
+                  </div>
+                  <button
+                    onClick={() => speakChinese(currentItem.targetHanzi, speed)}
+                    className="p-2.5 rounded-xl bg-sky-500/20 text-sky-700 shrink-0"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                  </button>
                 </div>
               )}
-
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-lg font-bold font-chinese text-rose-950">{currentItem.targetHanzi}</p>
-                  <p className="text-xs text-amber-700">{currentItem.targetPinyin}</p>
-                  <p className="text-xs text-rose-800 mt-0.5">{currentItem.targetMeaning}</p>
-                </div>
-                <button
-                  onClick={() => speakChinese(currentItem.targetHanzi, speed)}
-                  className="p-2.5 rounded-xl bg-sky-500/20 text-sky-700 shrink-0"
-                >
-                  <Volume2 className="w-5 h-5" />
-                </button>
-              </div>
             </div>
           )}
 
