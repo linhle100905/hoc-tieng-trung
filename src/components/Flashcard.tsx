@@ -42,7 +42,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-normal bg-pink-100 text-rose-600 border border-pink-200 px-2.5 py-0.5 rounded-full truncate whitespace-nowrap">
-              {word.level} • {word.category}
+              {pos && word.category.toLowerCase() === pos.labelVi.toLowerCase()
+                ? word.level
+                : `${word.level} • ${word.category}`}
             </span>
             {pos && (
               <span

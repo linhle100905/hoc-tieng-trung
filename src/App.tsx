@@ -416,117 +416,6 @@ export const App: React.FC = () => {
                 </p>
               </div>
             )}
-
-            {/* HSK 1 - 2 - 3 Switcher & Sub-mode bar (When in Vocab tab) */}
-            {currentTab === 'vocab' && (
-              <div className="mt-2.5 space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-pink-50/90 rounded-xl border border-pink-200 flex-1">
-                    {(
-                      [
-                        { id: 'HSK 1', count: HSK1_VOCAB.length },
-                        { id: 'HSK 2', count: HSK2_VOCAB.length },
-                        { id: 'HSK 3', count: HSK3_VOCAB.length }
-                      ] as { id: HskLevelType; count: number }[]
-                    ).map((lvl) => (
-                      <button
-                        key={lvl.id}
-                        onClick={() => {
-                          setSelectedHskLevel(lvl.id);
-                          setWordIndex(0);
-                        }}
-                        className={`py-1 px-1 rounded-lg transition leading-tight flex flex-col items-center justify-center ${
-                          selectedHskLevel === lvl.id
-                            ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
-                            : 'text-rose-600/80 hover:text-rose-950'
-                        }`}
-                      >
-                        <span className="text-[11px] font-bold whitespace-nowrap">{lvl.id}</span>
-                        <span className="text-[10px] opacity-85 whitespace-nowrap">
-                          {lvl.count} {t('từ', '词')}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    onClick={() => setShowDictionary(true)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 border border-pink-300 text-rose-700 hover:bg-rose-200 text-xs font-bold transition active:scale-95 shrink-0 whitespace-nowrap"
-                    title={t('Tra cứu từ điển', '查词典')}
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                    <span>{t('Tra từ', '查词')}</span>
-                  </button>
-                </div>
-
-                {/* Flashcard vs Hanzi Writing sub-toggle + Quick word picker */}
-                <div className="flex items-center gap-1.5">
-                  <div className="grid grid-cols-2 gap-1 p-0.5 bg-pink-50 rounded-xl border border-pink-200 shrink-0">
-                    <button
-                      onClick={() => setVocabSubMode('flashcard')}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${
-                        vocabSubMode === 'flashcard'
-                          ? 'bg-rose-400 text-white'
-                          : 'text-rose-600'
-                      }`}
-                    >
-                      <BookOpen className="w-3 h-3 shrink-0" /> {t('Thẻ từ', '词卡')}
-                    </button>
-                    <button
-                      onClick={() => setVocabSubMode('write')}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${
-                        vocabSubMode === 'write'
-                          ? 'bg-pink-500 text-white'
-                          : 'text-rose-600'
-                      }`}
-                    >
-                      <PenTool className="w-3 h-3 shrink-0" /> {t('Tập viết', '练字')}
-                    </button>
-                  </div>
-
-                  <div className="flex-1 min-w-0 flex items-center justify-between bg-pink-50/90 p-1 rounded-xl border border-pink-200">
-                    <button
-                      onClick={handlePrevWord}
-                      className="p-1 rounded-lg bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
-                      title="Từ trước"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1.5">
-                      {windowedWords.map(({ word: w, actualIndex }) => {
-                        const isCurrent = actualIndex === wordIndex;
-                        const isMastered = masteredWordIds.includes(w.id);
-                        return (
-                          <button
-                            key={w.id}
-                            onClick={() => setWordIndex(actualIndex)}
-                            className={`px-2 py-0.5 rounded-lg text-xs font-chinese transition-all whitespace-nowrap flex items-center gap-0.5 ${
-                              isCurrent
-                                ? 'bg-rose-500 text-white font-bold shadow'
-                                : isMastered
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
-                                : 'bg-white text-rose-900 border border-pink-100'
-                            }`}
-                          >
-                            {w.hanzi}
-                            {isMastered && <CheckCircle className="w-2.5 h-2.5 text-emerald-500" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <button
-                      onClick={handleNextWord}
-                      className="p-1 rounded-lg bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
-                      title="Từ tiếp theo"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </header>
         )}
 
@@ -607,29 +496,141 @@ export const App: React.FC = () => {
               {currentTab === 'reflex' && <BlindReflexView onXpEarned={awardXp} />}
 
               {currentTab === 'vocab' && (
-                <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col">
-                  <div className="my-auto py-2 pb-6">
-                    <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-3 shadow-sm whitespace-nowrap">
-                      {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
-                      {t(
-                        `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
-                        `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                <div className="h-full min-h-0 flex flex-col gap-2.5">
+                  {/* Pinned Frosted Rounded-3xl Control Card (Đồng bộ giao diện bo góc với Lộ trình, Ngữ pháp, Phản xạ, Ôn SRS) */}
+                  <div className="shrink-0 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3 shadow-lg shadow-pink-200/40 space-y-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="grid grid-cols-3 gap-1 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80 flex-1">
+                        {(
+                          [
+                            { id: 'HSK 1', count: HSK1_VOCAB.length },
+                            { id: 'HSK 2', count: HSK2_VOCAB.length },
+                            { id: 'HSK 3', count: HSK3_VOCAB.length }
+                          ] as { id: HskLevelType; count: number }[]
+                        ).map((lvl) => (
+                          <button
+                            key={lvl.id}
+                            onClick={() => {
+                              setSelectedHskLevel(lvl.id);
+                              setWordIndex(0);
+                            }}
+                            className={`py-1 px-1 rounded-xl transition leading-tight flex flex-col items-center justify-center ${
+                              selectedHskLevel === lvl.id
+                                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                                : 'text-rose-600/80 hover:text-rose-950'
+                            }`}
+                          >
+                            <span className="text-[11px] font-bold whitespace-nowrap">{lvl.id}</span>
+                            <span className="text-[10px] opacity-85 whitespace-nowrap">
+                              {lvl.count} {t('từ', '词')}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={() => setShowDictionary(true)}
+                        className="flex items-center gap-1 px-3 py-2 rounded-2xl bg-pink-50 border border-pink-200 text-rose-700 hover:bg-pink-100 text-xs font-bold transition active:scale-95 shrink-0 whitespace-nowrap"
+                        title={t('Tra cứu từ điển', '查词典')}
+                      >
+                        <Search className="w-3.5 h-3.5 text-rose-500" />
+                        <span>{t('Tra từ', '查词')}</span>
+                      </button>
+                    </div>
+
+                    {/* Flashcard vs Hanzi Writing sub-toggle + Quick word picker */}
+                    <div className="flex items-center gap-1.5">
+                      <div className="grid grid-cols-2 gap-1 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80 shrink-0">
+                        <button
+                          onClick={() => setVocabSubMode('flashcard')}
+                          className={`px-2 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center gap-1 transition ${
+                            vocabSubMode === 'flashcard'
+                              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                              : 'text-rose-600'
+                          }`}
+                        >
+                          <BookOpen className="w-3 h-3 shrink-0" /> {t('Thẻ từ', '词卡')}
+                        </button>
+                        <button
+                          onClick={() => setVocabSubMode('write')}
+                          className={`px-2 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center gap-1 transition ${
+                            vocabSubMode === 'write'
+                              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
+                              : 'text-rose-600'
+                          }`}
+                        >
+                          <PenTool className="w-3 h-3 shrink-0" /> {t('Tập viết', '练字')}
+                        </button>
+                      </div>
+
+                      <div className="flex-1 min-w-0 flex items-center justify-between bg-pink-50/90 p-1 rounded-2xl border border-pink-200/80">
+                        <button
+                          onClick={handlePrevWord}
+                          className="p-1 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
+                          title={t('Từ trước', '上一个词')}
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1.5">
+                          {windowedWords.map(({ word: w, actualIndex }) => {
+                            const isCurrent = actualIndex === wordIndex;
+                            const isMastered = masteredWordIds.includes(w.id);
+                            return (
+                              <button
+                                key={w.id}
+                                onClick={() => setWordIndex(actualIndex)}
+                                className={`px-2 py-0.5 rounded-xl text-xs font-chinese transition-all whitespace-nowrap flex items-center gap-0.5 ${
+                                  isCurrent
+                                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold shadow-sm'
+                                    : isMastered
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                                    : 'bg-white text-rose-900 border border-pink-100'
+                                }`}
+                              >
+                                {w.hanzi}
+                                {isMastered && <CheckCircle className="w-2.5 h-2.5 text-emerald-500" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          onClick={handleNextWord}
+                          className="p-1 rounded-xl bg-white hover:bg-pink-100 text-rose-600 transition active:scale-95 shrink-0"
+                          title={t('Từ tiếp theo', '下一个词')}
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Scrollable Vocab Card Area */}
+                  <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col">
+                    <div className="my-auto py-1 pb-6">
+                      <p className="text-center text-[11px] font-bold text-rose-800 bg-white/88 backdrop-blur-sm border border-pink-200 rounded-full px-3 py-1 w-fit mx-auto mb-2.5 shadow-sm whitespace-nowrap">
+                        {selectedHskLevel} • {t('Từ', '第')} {wordIndex + 1}/{currentVocabList.length} •{' '}
+                        {t(
+                          `Kho ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} từ`,
+                          `词库 ${HSK1_VOCAB.length + HSK2_VOCAB.length + HSK3_VOCAB.length} 词`
+                        )}
+                      </p>
+                      {vocabSubMode === 'flashcard' ? (
+                        <Flashcard
+                          word={currentWord}
+                          onMastered={handleMastered}
+                          onNeedReview={handleNextWord}
+                        />
+                      ) : (
+                        <HanziWriterCard
+                          character={currentWord.hanzi}
+                          pinyin={currentWord.pinyin}
+                          hanViet={currentWord.hanViet}
+                          meaning={currentWord.meaning}
+                        />
                       )}
-                    </p>
-                    {vocabSubMode === 'flashcard' ? (
-                      <Flashcard
-                        word={currentWord}
-                        onMastered={handleMastered}
-                        onNeedReview={handleNextWord}
-                      />
-                    ) : (
-                      <HanziWriterCard
-                        character={currentWord.hanzi}
-                        pinyin={currentWord.pinyin}
-                        hanViet={currentWord.hanViet}
-                        meaning={currentWord.meaning}
-                      />
-                    )}
+                    </div>
                   </div>
                 </div>
               )}
