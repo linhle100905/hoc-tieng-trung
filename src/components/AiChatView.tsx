@@ -8,7 +8,10 @@ import {
 import {
   speakChinese,
   ChineseSpeechRecognizer,
-  isSpeechRecognitionSupported
+  isSpeechRecognitionSupported,
+  SpeechSpeed,
+  getNextSpeechSpeed,
+  formatSpeedLabel
 } from '../utils/speech';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateScenarioLabel, translatePartnerName } from '../utils/i18n';
@@ -55,7 +58,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [hideHints, setHideHints] = useState(false);
-  const [speed, setSpeed] = useState<0.4 | 0.5 | 0.6 | 0.7>(0.7);
+  const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
   const [isListening, setIsListening] = useState(false);
   const [micError, setMicError] = useState('');
 
@@ -217,13 +220,11 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
               {hideHints ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>
             <button
-              onClick={() =>
-                setSpeed((s) => (s === 0.4 ? 0.5 : s === 0.5 ? 0.6 : s === 0.6 ? 0.7 : 0.4))
-              }
+              onClick={() => setSpeed((s) => getNextSpeechSpeed(s))}
               className="px-2 py-1.5 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-700"
-              title={t('Đổi tốc độ đọc (0.4x – 0.7x)', '切换语速 (0.4x – 0.7x)')}
+              title={t('Đổi tốc độ đọc (0.3x – 1.5x)', '切换语速 (0.3x – 1.5x)')}
             >
-              {speed}x
+              {formatSpeedLabel(speed)}
             </button>
             <button
               onClick={() => switchScenario(activeScenario)}

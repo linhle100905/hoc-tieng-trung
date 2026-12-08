@@ -428,3 +428,16 @@ export class ChineseSpeechRecognizer {
     ensurePlaybackAudioSession();
   }
 }
+
+export const SPEECH_SPEEDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5] as const;
+export type SpeechSpeed = (typeof SPEECH_SPEEDS)[number];
+
+export function getNextSpeechSpeed(current: SpeechSpeed): SpeechSpeed {
+  const idx = SPEECH_SPEEDS.indexOf(current);
+  if (idx === -1) return 0.7;
+  return SPEECH_SPEEDS[(idx + 1) % SPEECH_SPEEDS.length];
+}
+
+export function formatSpeedLabel(speed: number): string {
+  return speed === 1 ? '1.0x' : `${speed}x`;
+}

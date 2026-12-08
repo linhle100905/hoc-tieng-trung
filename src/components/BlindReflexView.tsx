@@ -4,7 +4,10 @@ import {
   speakChinese,
   ChineseSpeechRecognizer,
   isSpeechRecognitionSupported,
-  evaluateChineseSpeech
+  evaluateChineseSpeech,
+  SPEECH_SPEEDS,
+  SpeechSpeed,
+  formatSpeedLabel
 } from '../utils/speech';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
@@ -54,7 +57,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [subTab, setSubTab] = useState<ReflexSubTab>('reflex');
   const [drillMode, setDrillMode] = useState<DrillMode>('shadowing');
   const [monthScope, setMonthScope] = useState<MonthScope>('all');
-  const [speed, setSpeed] = useState<0.4 | 0.5 | 0.6 | 0.7>(0.7);
+  const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
 
   const [itemIndex, setItemIndex] = useState(0);
   const [shuffleSeed, setShuffleSeed] = useState(1);
@@ -329,7 +332,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           })}
         </div>
 
-        {/* Month Filter + Speed Row */}
+        {/* Month Filter + Shuffle Row */}
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1">
             {(
@@ -346,7 +349,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   setMonthScope(sc.id);
                   setItemIndex(0);
                 }}
-                className={`px-2 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap border transition ${
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap border transition ${
                   monthScope === sc.id
                     ? 'bg-sky-500/20 border-sky-400 text-sky-800'
                     : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
@@ -357,32 +360,33 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             ))}
           </div>
 
-          {/* Speed Pills: 0.4x - 0.7x */}
-          <div className="flex items-center gap-1 shrink-0">
-            {([0.4, 0.5, 0.6, 0.7] as const).map((sp) => (
-              <button
-                key={sp}
-                onClick={() => setSpeed(sp)}
-                className={`px-1.5 py-1 rounded-xl text-[10.5px] font-bold whitespace-nowrap border transition ${
-                  speed === sp
-                    ? 'bg-amber-500/20 border-amber-400 text-amber-800'
-                    : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
-                }`}
-              >
-                {sp}x
-              </button>
-            ))}
+          <button
+            onClick={() => {
+              setShuffleSeed((s) => s + 1);
+              setItemIndex(0);
+            }}
+            className="p-1.5 rounded-xl bg-white/90 border border-pink-200/80 text-rose-700 hover:text-rose-950 shrink-0"
+            title={t('Trộn câu mới', '换一批题目')}
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Speed Pills: 0.3x -> 1.5x */}
+        <div className="grid grid-cols-9 gap-1">
+          {SPEECH_SPEEDS.map((sp) => (
             <button
-              onClick={() => {
-                setShuffleSeed((s) => s + 1);
-                setItemIndex(0);
-              }}
-              className="p-1.5 rounded-xl bg-white/90 border border-pink-200/80 text-rose-700 hover:text-rose-950 shrink-0"
-              title={t('Trộn câu mới', '换一批题目')}
+              key={sp}
+              onClick={() => setSpeed(sp)}
+              className={`py-1 rounded-lg text-[10px] font-bold whitespace-nowrap border transition text-center ${
+                speed === sp
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-800'
+                  : 'bg-pink-50/85 border-pink-200/80 text-rose-600'
+              }`}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              {formatSpeedLabel(sp)}
             </button>
-          </div>
+          ))}
         </div>
       </div>
 
@@ -414,7 +418,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 >
                   <Volume2 className="w-8 h-8 text-white" />
                   <span className="text-[10.5px] font-extrabold text-white/95 leading-none mt-0.5">
-                    {speed}x
+                    {formatSpeedLabel(speed)}
                   </span>
                 </button>
 
