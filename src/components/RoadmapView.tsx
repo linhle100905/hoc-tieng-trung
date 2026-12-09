@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   ChevronRight,
   Calendar,
-  Target,
   Headphones,
   PenTool,
   Puzzle,
@@ -107,7 +106,6 @@ interface PhaseZigzagPathProps {
   getCompletedChapters: (levelNumber: number) => number[];
   completedLevelReviews: number[];
   onSelectLevel: (level: LearningLevel) => void;
-  onStartLevelReview: (level: LearningLevel) => void;
 }
 
 const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
@@ -116,8 +114,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
   freeExplore,
   getCompletedChapters,
   completedLevelReviews,
-  onSelectLevel,
-  onStartLevelReview
+  onSelectLevel
 }) => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -133,13 +130,10 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
 
       for (const lvl of phaseLevels) {
         const lvlKey = `lvl-${lvl.levelNumber}`;
-        const revKey = `rev-${lvl.levelNumber}`;
         const chCount = (ALL_LEVEL_CHAPTERS[lvl.levelNumber] || []).length || (lvl.levelNumber === 0 ? 4 : 6);
         const completedChapters = getCompletedChapters(lvl.levelNumber);
         const isChaptersDone = completedChapters.length >= chCount || (lvl.levelNumber > 0 && lvl.levelNumber < unlockedLevel);
         const isLevelUnlocked = freeExplore || lvl.levelNumber === 0 || lvl.levelNumber <= unlockedLevel;
-        const isReviewDone = completedLevelReviews.includes(lvl.levelNumber);
-        const isReviewUnlocked = freeExplore || isChaptersDone;
 
         const lvlBtn = buttonRefs.current[lvlKey];
         if (lvlBtn) {
@@ -150,18 +144,6 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
             nodeKey: lvlKey,
             isCompleted: isChaptersDone,
             isUnlocked: isLevelUnlocked
-          });
-        }
-
-        const revBtn = buttonRefs.current[revKey];
-        if (revBtn) {
-          const bRect = revBtn.getBoundingClientRect();
-          measured.push({
-            x: bRect.left - cRect.left + bRect.width / 2,
-            y: bRect.top - cRect.top + bRect.height / 2,
-            nodeKey: revKey,
-            isCompleted: isReviewDone || (lvl.levelNumber > 0 && lvl.levelNumber < unlockedLevel),
-            isUnlocked: isReviewUnlocked
           });
         }
       }
@@ -262,13 +244,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
         const isCurrent = (level.levelNumber === unlockedLevel || (level.levelNumber === 0 && !isChaptersDone && unlockedLevel === 1)) && !isChaptersDone;
 
         const isReviewDone = completedLevelReviews.includes(level.levelNumber);
-        const isReviewUnlocked = freeExplore || isChaptersDone;
-        const isReviewCurrent = isChaptersDone && !isReviewDone && level.levelNumber === unlockedLevel;
-
-        const lvlNodeIdx = idx * 2;
-        const revNodeIdx = idx * 2 + 1;
-        const lvlOffsetClass = lvlNodeIdx % 2 === 0 ? '-translate-x-12' : 'translate-x-12';
-        const revOffsetClass = revNodeIdx % 2 === 0 ? '-translate-x-12' : 'translate-x-12';
+        const lvlOffsetClass = idx % 2 === 0 ? '-translate-x-12' : 'translate-x-12';
 
         return (
           <React.Fragment key={level.id}>
@@ -337,60 +313,13 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                 {isUnlocked && (
                   <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-500">
                     {completedChapters.length}/{totalChCount} {t('chương', '章节')}
+                    {isReviewDone
+                      ? ' • 🏆 ✓'
+                      : isChaptersDone
+                      ? ` • 🏆 ${t('Cần ôn', '待总复习')}`
+                      : ''}
                   </span>
                 )}
-              </div>
-            </div>
-
-            {/* Post-Level Comprehensive Review Node (48 câu tổng hợp ngay sau Ải) */}
-            <div className={`relative z-10 flex flex-col items-center transition-all duration-300 ${revOffsetClass}`}>
-              <button
-                ref={(el) => {
-                  buttonRefs.current[`rev-${level.levelNumber}`] = el;
-                }}
-                onClick={() => {
-                  if (isReviewUnlocked) {
-                    onStartLevelReview(level);
-                  }
-                }}
-                className={`relative w-16 h-16 rounded-full flex flex-col items-center justify-center transition-all duration-300 shadow-lg active:scale-95 border-4 ${
-                  isReviewCurrent
-                    ? 'bg-gradient-to-tr from-amber-400 to-rose-400 border-white ring-4 ring-amber-300/60 scale-110 shadow-amber-300/50'
-                    : isReviewDone
-                    ? 'bg-gradient-to-tr from-emerald-400 to-teal-500 border-white shadow-emerald-200/60'
-                    : isReviewUnlocked
-                    ? 'bg-gradient-to-tr from-amber-300 to-pink-400 border-white/95 shadow-pink-200/50'
-                    : 'bg-white/85 border-pink-200 text-pink-300 cursor-not-allowed shadow-pink-100/50'
-                }`}
-              >
-                {isReviewUnlocked ? (
-                  <Target className="w-7 h-7 text-white drop-shadow-sm" />
-                ) : (
-                  <Lock className="w-5 h-5 text-pink-300" />
-                )}
-
-                {isReviewDone && (
-                  <div className="absolute -top-1 -right-1 bg-emerald-500 text-white p-0.5 rounded-full shadow">
-                    <CheckCircle2 className="w-3.5 h-3.5 fill-emerald-500 text-white" />
-                  </div>
-                )}
-
-                {isReviewCurrent && (
-                  <div className="absolute -top-2.5 bg-amber-500 text-white text-[10.5px] font-extrabold px-2 py-0.5 rounded-full shadow animate-bounce whitespace-nowrap">
-                    {t('Ôn ngay!', '去复习!')}
-                  </div>
-                )}
-              </button>
-
-              <div className="text-center mt-2 max-w-[148px] bg-white/85 backdrop-blur-md border border-pink-200/80 px-2.5 py-1 rounded-xl shadow-sm">
-                <p className={`text-[11px] font-extrabold leading-tight ${isReviewUnlocked ? 'text-rose-900' : 'text-rose-300'}`}>
-                  {t(`Ôn Ải ${level.levelNumber}`, `第${level.levelNumber}关复习`)}
-                </p>
-                <span className={`text-[10px] font-semibold ${isReviewDone ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {isReviewDone
-                    ? t('✓ Đã hoàn thành', '✓ 已完成')
-                    : t('48 câu tổng hợp', '48题综合复习')}
-                </span>
               </div>
             </div>
           </React.Fragment>
@@ -903,7 +832,6 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 getCompletedChapters={getCompletedChapters}
                 completedLevelReviews={completedLevelReviews}
                 onSelectLevel={(lvl) => openLevelPreview(lvl)}
-                onStartLevelReview={(lvl) => onStartLevelReview(lvl)}
               />
             </div>
           );
