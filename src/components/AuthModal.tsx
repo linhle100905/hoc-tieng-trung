@@ -270,10 +270,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="grid grid-cols-3 gap-2">
             <div className="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center">
               <p className="text-base font-extrabold text-rose-600 whitespace-nowrap">
-                {t(`Ải ${Math.min(stats.unlockedLevel, 24)}`, `第${Math.min(stats.unlockedLevel, 24)}关`)}
+                {t(`Ải ${Math.min(stats.unlockedLevel, 28)}`, `第${Math.min(stats.unlockedLevel, 28)}关`)}
               </p>
               <p className="text-[11px] text-rose-600/80 whitespace-nowrap">
-                {stats.completedChaptersCount}/96 {t('chương', '章节')}
+                {stats.completedChaptersCount}/172 {t('chương', '章节')}
               </p>
             </div>
             <div className="p-2.5 rounded-2xl bg-pink-50 border border-pink-200 text-center">

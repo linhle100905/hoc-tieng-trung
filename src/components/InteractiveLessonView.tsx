@@ -327,10 +327,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     (currentExercise.type === 'pinyinToHanzi' && hanziInputText.trim().length > 0) ||
     (currentExercise.type === 'speak' && checkStatus !== 'idle');
 
+  const totalChCount = totalChaptersCount ?? (lesson.levelNumber === 0 ? 4 : 6);
+
   if (isFinished) {
     const rewardXp = lesson.xpReward || 25;
     const isLevelReview = lesson.lessonKind === 'levelReview';
-    const totalChCount = totalChaptersCount ?? (lesson.levelNumber === 0 ? 4 : 6);
     const isAllDone = (completedChaptersCount ?? totalChCount) >= totalChCount;
     return (
       <div className="flex flex-col items-center justify-center p-6 bg-white/82 rounded-3xl border border-pink-200/80 text-center shadow-2xl my-auto animate-fade-in pt-[max(48px,env(safe-area-inset-top,48px))] pb-[max(36px,env(safe-area-inset-bottom,36px))]">
@@ -472,10 +473,15 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         ) : lesson.chapterNumber ? (
           <div className="flex items-center justify-between text-[11px] px-0.5 gap-2">
             <span className="font-bold text-rose-900 truncate">
-              {t(`Ải ${lesson.levelNumber} • Chương ${lesson.chapterNumber}/4`, `第${lesson.levelNumber}关 • 第${lesson.chapterNumber}/4章`)}: {lesson.chapterTitle}
+              {t(
+                `Ải ${lesson.levelNumber} • Chương ${lesson.chapterNumber}/${totalChCount}`,
+                `第${lesson.levelNumber}关 • 第${lesson.chapterNumber}/${totalChCount}章`
+              )}
             </span>
             <span className="text-rose-600 font-semibold whitespace-nowrap shrink-0">
-              {translateDifficultyLabel(lesson.difficultyLabel, lang)}
+              {lesson.subUnitId
+                ? t(`Phần ${lesson.subUnitId} • ${lesson.exercises.length} câu`, `第${lesson.subUnitId}节 • ${lesson.exercises.length}题`)
+                : translateDifficultyLabel(lesson.difficultyLabel, lang)}
             </span>
           </div>
         ) : null}
@@ -630,15 +636,6 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       {opt.subText && (
                         <span className="text-xs text-rose-600">{opt.subText}</span>
                       )}
-                    </div>
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11.5px] font-bold ${
-                        isSelected
-                          ? 'bg-amber-400 text-white border-amber-400'
-                          : 'border-pink-300/80 text-rose-600'
-                      }`}
-                    >
-                      {opt.id.toUpperCase()}
                     </div>
                   </button>
                 );

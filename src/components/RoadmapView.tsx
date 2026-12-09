@@ -115,9 +115,10 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
       for (const lvl of phaseLevels) {
         const lvlKey = `lvl-${lvl.levelNumber}`;
         const revKey = `rev-${lvl.levelNumber}`;
+        const chCount = (ALL_LEVEL_CHAPTERS[lvl.levelNumber] || []).length || (lvl.levelNumber === 0 ? 4 : 6);
         const completedChapters = getCompletedChapters(lvl.levelNumber);
-        const isChaptersDone = completedChapters.length >= 4 || lvl.levelNumber < unlockedLevel;
-        const isLevelUnlocked = freeExplore || lvl.levelNumber <= unlockedLevel;
+        const isChaptersDone = completedChapters.length >= chCount || (lvl.levelNumber > 0 && lvl.levelNumber < unlockedLevel);
+        const isLevelUnlocked = freeExplore || lvl.levelNumber === 0 || lvl.levelNumber <= unlockedLevel;
         const isReviewDone = completedLevelReviews.includes(lvl.levelNumber);
         const isReviewUnlocked = freeExplore || isChaptersDone;
 
@@ -140,7 +141,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
             x: bRect.left - cRect.left + bRect.width / 2,
             y: bRect.top - cRect.top + bRect.height / 2,
             nodeKey: revKey,
-            isCompleted: isReviewDone || lvl.levelNumber < unlockedLevel,
+            isCompleted: isReviewDone || (lvl.levelNumber > 0 && lvl.levelNumber < unlockedLevel),
             isUnlocked: isReviewUnlocked
           });
         }
@@ -662,10 +663,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 
                     {/* Expandable SubUnits List (1.1, 1.2, ...) */}
                     {isExpanded && (
-                      <div className="px-2.5 pb-2.5 pt-1 space-y-1.5 border-t border-pink-200/70 bg-white/80">
-                        <p className="text-[11px] text-rose-700/85 px-1 pb-0.5 leading-snug">
-                          {ch.description}
-                        </p>
+                      <div className="px-2.5 pb-2.5 pt-1.5 space-y-1.5 border-t border-pink-200/70 bg-white/80">
                         {ch.subUnits.map((su) => {
                           const isSuDone = isChDone || completedSubs.includes(su.subUnitId);
                           const isNextSu = isNextCh && !isSuDone && su.subUnitId === nextRecommendedSub;
