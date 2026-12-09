@@ -225,28 +225,33 @@ function buildHanziTileScrambleFromClean(
   distractorCount = 1
 ): Exercise {
   const cleanBlocks = item.hanziBlocks.filter((b) => !/^[，、？！。,.?!]$/.test(b));
-  const extraBlocks: string[] = [];
+  const targetPairs = cleanBlocks.map((hanzi, i) => ({
+    hanzi,
+    pinyin: item.pinyinBlocks[i] || ''
+  }));
+  const extraPairs: { hanzi: string; pinyin: string }[] = [];
 
   if (distractorCount > 0) {
     for (const other of rotateList(allCleanItems, seed + 3)) {
       if (other.hanzi === item.hanzi) continue;
-      for (const blk of other.hanziBlocks) {
+      const otherClean = other.hanziBlocks.filter((b) => !/^[，、？！。,.?!]$/.test(b));
+      for (let i = 0; i < otherClean.length; i++) {
+        const blk = otherClean[i];
         if (
-          !/^[，、？！。,.?!]$/.test(blk) &&
           !cleanBlocks.includes(blk) &&
-          !extraBlocks.includes(blk)
+          !extraPairs.some((p) => p.hanzi === blk)
         ) {
-          extraBlocks.push(blk);
-          if (extraBlocks.length >= distractorCount) break;
+          extraPairs.push({ hanzi: blk, pinyin: other.pinyinBlocks[i] || '' });
+          if (extraPairs.length >= distractorCount) break;
         }
       }
-      if (extraBlocks.length >= distractorCount) break;
+      if (extraPairs.length >= distractorCount) break;
     }
   }
 
-  const combined = [...cleanBlocks, ...extraBlocks];
+  const combined = [...targetPairs, ...extraPairs];
   const scrambled = [...combined].sort(
-    (a, b) => ((a.charCodeAt(0) * 13 + seed) % 37) - ((b.charCodeAt(0) * 13 + seed) % 37)
+    (a, b) => ((a.hanzi.charCodeAt(0) * 13 + seed) % 37) - ((b.hanzi.charCodeAt(0) * 13 + seed) % 37)
   );
 
   return {
@@ -255,7 +260,8 @@ function buildHanziTileScrambleFromClean(
     prompt: 'Nghe Loa và ghép các thẻ chữ thành câu chuẩn:',
     targetVietnamese: item.meaning,
     correctOrder: cleanBlocks,
-    scrambleWords: scrambled,
+    scrambleWords: scrambled.map((x) => x.hanzi),
+    scramblePinyins: scrambled.map((x) => x.pinyin),
     audioText: item.hanzi
   };
 }
@@ -914,15 +920,13 @@ function createLevel0Chapters(): LessonChapter[] {
   void firstScrambles;
 
   const starterScrambleRows = [
-    { hanzi: '我很好', blocks: ['我', '很', '好'], meaning: 'Tôi rất tốt / khỏe.' },
-    { hanzi: '你好吗', blocks: ['你', '好', '吗'], meaning: 'Bạn khỏe không?' },
-    { hanzi: '我喝水', blocks: ['我', '喝', '水'], meaning: 'Tôi uống nước.' },
-    { hanzi: '我去看', blocks: ['我', '去', '看'], meaning: 'Tôi đi xem.' },
-    { hanzi: '我有一个', blocks: ['我', '有', '一', '个'], meaning: 'Tôi có một cái.' },
-    { hanzi: '她写汉字', blocks: ['她', '写', '字'], meaning: 'Cô ấy viết chữ.' }
+    { hanzi: '我很好', blocks: ['我', '很', '好'], pinyins: ['wǒ', 'hěn', 'hǎo'], meaning: 'Tôi rất tốt / khỏe.' },
+    { hanzi: '你好吗', blocks: ['你', '好', '吗'], pinyins: ['nǐ', 'hǎo', 'ma'], meaning: 'Bạn khỏe không?' },
+    { hanzi: '我喝水', blocks: ['我', '喝', '水'], pinyins: ['wǒ', 'hē', 'shuǐ'], meaning: 'Tôi uống nước.' },
+    { hanzi: '我去看', blocks: ['我', '去', '看'], pinyins: ['wǒ', 'qù', 'kàn'], meaning: 'Tôi đi xem.' },
+    { hanzi: '我有一个', blocks: ['我', '有', '一', '个'], pinyins: ['wǒ', 'yǒu', 'yī', 'gè'], meaning: 'Tôi có một cái.' },
+    { hanzi: '他不吃', blocks: ['他', '不', '吃'], pinyins: ['tā', 'bù', 'chī'], meaning: 'Anh ấy không ăn.' }
   ];
-  // Check '字' is in starter chars? No, '字' is in L2! Use '她写大字' -> avoid '字'! Use '他不吃' ('他', '不', '吃')!
-  starterScrambleRows[5] = { hanzi: '他不吃', blocks: ['他', '不', '吃'], meaning: 'Anh ấy không ăn.' };
 
   const su0_8 = makeSubUnit(
     0, lvlTitle, 4, 'Số đếm & Chữ vỡ lòng nền tảng', '0.8',
@@ -945,14 +949,20 @@ function createLevel0Chapters(): LessonChapter[] {
       ...(['我', '是', '有', '去'] as const).map((ch, idx) =>
         makeWriteExercise(ch, ['wǒ', 'shì', 'yǒu', 'qù'][idx], '', `Tập viết chữ "${ch}"`)
       ),
-      ...starterScrambleRows.map((row, idx) => ({
-        id: 0, type: 'scramble' as const,
-        prompt: 'Nghe Loa và ghép câu tiếng Trung đầu tiên:',
-        targetVietnamese: row.meaning,
-        correctOrder: row.blocks,
-        scrambleWords: [...row.blocks].sort((a, b) => (a.charCodeAt(0) + idx) % 3 - 1),
-        audioText: row.hanzi
-      })),
+      ...starterScrambleRows.map((row, idx) => {
+        const pairs = row.blocks
+          .map((hanzi, i) => ({ hanzi, pinyin: row.pinyins[i] || '' }))
+          .sort((a, b) => ((a.hanzi.charCodeAt(0) + idx) % 3) - 1);
+        return {
+          id: 0, type: 'scramble' as const,
+          prompt: 'Nghe Loa và ghép câu tiếng Trung đầu tiên:',
+          targetVietnamese: row.meaning,
+          correctOrder: row.blocks,
+          scrambleWords: pairs.map((x) => x.hanzi),
+          scramblePinyins: pairs.map((x) => x.pinyin),
+          audioText: row.hanzi
+        };
+      }),
       // Lặp 2 câu lõi đầu tiên qua Micro
       makeSpeakExercise('我很好', 'wǒ hěn hǎo', 'Tôi rất tốt / khỏe', 'sentence', 'Chốt Ải 0 — Nói câu đầu tiên thật tự tin:'),
       makeSpeakExercise('你好吗', 'nǐ hǎo ma', 'Bạn khỏe không?', 'sentence', 'Chốt Ải 0 — Hỏi thăm thật tự nhiên:')

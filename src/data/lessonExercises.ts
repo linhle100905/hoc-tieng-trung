@@ -21,6 +21,7 @@ export interface Exercise {
   tips?: string;
   options?: { id: string; text: string; subText?: string; isCorrect: boolean }[];
   scrambleWords?: string[];
+  scramblePinyins?: string[];
   correctOrder?: string[];
   dialogueSpeaker?: string;
   dialogueContext?: string;

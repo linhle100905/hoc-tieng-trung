@@ -38,7 +38,35 @@ import {
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateDifficultyLabel } from '../utils/i18n';
 import { getWordPos, getPosLabel, getPosTip } from '../utils/posTagger';
+import { HSK1_VOCAB } from '../data/hsk1';
+import { HSK2_VOCAB } from '../data/hsk2';
+import { HSK3_VOCAB } from '../data/hsk3';
 import confetti from 'canvas-confetti';
+
+let hanziPinyinMapCache: Map<string, string> | null = null;
+function getTilePinyin(word: string, explicitPinyin?: string): string {
+  if (!/[\u4e00-\u9fa5]/.test(word)) return '';
+  if (explicitPinyin && explicitPinyin.trim()) return explicitPinyin.trim();
+  if (!hanziPinyinMapCache) {
+    hanziPinyinMapCache = new Map<string, string>([
+      ['的', 'de'], ['吗', 'ma'], ['呢', 'ne'], ['吧', 'ba'], ['了', 'le'], ['呀', 'ya'],
+      ['早', 'zǎo'], ['吃', 'chī'], ['喝', 'hē'], ['水', 'shuǐ'], ['茶', 'chá'], ['看', 'kàn'],
+      ['去', 'qù'], ['来', 'lái'], ['不', 'bù'], ['没', 'méi'], ['很', 'hěn'], ['个', 'gè'],
+      ['一', 'yī'], ['二', 'èr'], ['两', 'liǎng'], ['三', 'sān'], ['四', 'sì'], ['五', 'wǔ'],
+      ['六', 'liù'], ['七', 'qī'], ['八', 'bā'], ['九', 'jiǔ'], ['十', 'shí']
+    ]);
+    for (const v of [...HSK1_VOCAB, ...HSK2_VOCAB, ...HSK3_VOCAB]) {
+      if (v.hanzi && v.pinyin && !hanziPinyinMapCache.has(v.hanzi)) {
+        hanziPinyinMapCache.set(v.hanzi, v.pinyin);
+      }
+    }
+  }
+  const direct = hanziPinyinMapCache.get(word);
+  if (direct) return direct;
+  const chars = Array.from(word).filter((c) => /[\u4e00-\u9fa5]/.test(c));
+  const parts = chars.map((c) => hanziPinyinMapCache!.get(c) || '');
+  return parts.every(Boolean) ? parts.join(' ') : '';
+}
 
 interface InteractiveLessonViewProps {
   lesson: InteractiveLesson;
@@ -70,8 +98,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   
   // For Scramble (Word builder)
-  const [selectedWordChips, setSelectedWordChips] = useState<string[]>([]);
-  const [availableWordChips, setAvailableWordChips] = useState<{ id: number; text: string; used: boolean }[]>([]);
+  const [selectedWordChips, setSelectedWordChips] = useState<{ chipId: number; text: string; pinyin: string }[]>([]);
+  const [availableWordChips, setAvailableWordChips] = useState<{ id: number; text: string; pinyin: string; used: boolean }[]>([]);
 
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
@@ -139,6 +167,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         currentExercise.scrambleWords.map((w, index) => ({
           id: index,
           text: w,
+          pinyin: getTilePinyin(w, currentExercise.scramblePinyins?.[index]),
           used: false
         }))
       );
@@ -154,11 +183,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   };
 
   // Word chip clicked in Scramble
-  const handleChipClick = (chip: { id: number; text: string; used: boolean }) => {
+  const handleChipClick = (chip: { id: number; text: string; pinyin: string; used: boolean }) => {
     if (checkStatus !== 'idle') return;
     if (chip.used) return;
 
-    setSelectedWordChips([...selectedWordChips, chip.text]);
+    setSelectedWordChips([...selectedWordChips, { chipId: chip.id, text: chip.text, pinyin: chip.pinyin }]);
     setAvailableWordChips(
       availableWordChips.map((c) => (c.id === chip.id ? { ...c, used: true } : c))
     );
@@ -167,19 +196,12 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   // Remove word chip from answer zone
   const handleRemoveChip = (indexToRemove: number) => {
     if (checkStatus !== 'idle') return;
-    const removedText = selectedWordChips[indexToRemove];
+    const removed = selectedWordChips[indexToRemove];
     const newSelected = selectedWordChips.filter((_, idx) => idx !== indexToRemove);
     setSelectedWordChips(newSelected);
 
-    let unmarked = false;
     setAvailableWordChips(
-      availableWordChips.map((c) => {
-        if (!unmarked && c.used && c.text === removedText) {
-          unmarked = true;
-          return { ...c, used: false };
-        }
-        return c;
-      })
+      availableWordChips.map((c) => (c.id === removed.chipId ? { ...c, used: false } : c))
     );
   };
 
@@ -260,7 +282,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         soundFx.playWrong();
       }
     } else if (currentExercise.type === 'scramble') {
-      const answer = selectedWordChips.join('');
+      const answer = selectedWordChips.map((c) => c.text).join('');
       const correct = currentExercise.correctOrder?.join('') || '';
       if (answer === correct) {
         setCheckStatus('correct');
@@ -674,13 +696,18 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   Chạm vào các thẻ từ bên dưới để ghép vào đây...
                 </span>
               ) : (
-                selectedWordChips.map((word, idx) => (
+                selectedWordChips.map((chip, idx) => (
                   <button
-                    key={idx}
+                    key={`${chip.chipId}-${idx}`}
                     onClick={() => handleRemoveChip(idx)}
-                    className="px-3.5 py-2 bg-gradient-to-r from-pink-400 to-rose-400 border border-pink-300 text-white rounded-xl font-chinese font-bold text-lg shadow-md active:scale-95 transition"
+                    className="px-3.5 py-1.5 bg-gradient-to-r from-pink-400 to-rose-400 border border-pink-300 text-white rounded-xl shadow-md active:scale-95 transition text-center"
                   >
-                    {word}
+                    <span className="block font-chinese font-bold text-lg leading-tight">{chip.text}</span>
+                    {chip.pinyin && (
+                      <span className="block font-sans text-[11px] font-medium text-pink-50/95 mt-0.5 leading-none">
+                        {chip.pinyin}
+                      </span>
+                    )}
                   </button>
                 ))
               )}
@@ -695,13 +722,18 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                     key={chip.id}
                     onClick={() => handleChipClick(chip)}
                     disabled={chip.used || checkStatus !== 'idle'}
-                    className={`px-3.5 py-2 rounded-2xl font-chinese font-bold text-lg border transition-all active:scale-95 shadow-md ${
+                    className={`px-3.5 py-1.5 rounded-2xl border transition-all active:scale-95 shadow-md text-center ${
                       chip.used
                         ? 'bg-white/82 border-pink-200/80 text-slate-700 opacity-40 cursor-not-allowed'
                         : 'bg-white/85 hover:bg-pink-100/90 border-pink-300/80 text-rose-950 hover:border-amber-400'
                     }`}
                   >
-                    {chip.text}
+                    <span className="block font-chinese font-bold text-lg leading-tight">{chip.text}</span>
+                    {chip.pinyin && (
+                      <span className="block font-sans text-[11px] font-medium text-rose-700/90 mt-0.5 leading-none">
+                        {chip.pinyin}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
