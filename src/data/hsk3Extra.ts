@@ -191,7 +191,7 @@ const HSK3_EXTRA_ROWS: CompactVocabTuple[] = [
   ['普遍', 'pǔbiàn', 'Phổ biến', 'Phổ biến, rộng rãi', 'Tính từ', '移动支付在中国非常普遍。', 'Yídòng zhīfù zài Zhōngguó fēicháng pǔbiàn.', 'Thanh toán di động cực kỳ phổ biến ở TQ.'],
   ['普通话', 'Pǔtōnghuà', 'Phổ thông thoại', 'Tiếng phổ thông Trung Quốc', 'Học tập', '你的普通话说得真标准！', 'Nǐ de Pǔtōnghuà shuō de zhēn biāozhǔn!', 'Tiếng phổ thông của bạn chuẩn thật đấy!'],
   ['其次', 'qícì', 'Kỳ thứ', 'Thứ hai là, kế tiếp là', 'Liên từ', '首先练发音，其次背常用句。', 'Shǒuxiān liàn fāyīn, qícì bèi chángyòngjù.', 'Đầu tiên luyện phát âm, tiếp theo học câu thông dụng.'],
-  ['其实', 'qíshí', 'Kỳ thực', 'Thực ra thì', 'Phó từ', '其实汉语语法并不复杂。', 'Qíshí Hànyǔ yǔfǎ bìng bù fùzá.', 'Thực ra ngữ pháp tiếng Hán không phức tạp đâu.'],
+  ['其实', 'qíshí', 'Kỳ thực', 'Thực ra thì', 'Phó từ', '其实汉语语法并不复杂。', 'Qíshí Hànyǔ yǔfǎ bìng bú fùzá.', 'Thực ra ngữ pháp tiếng Hán không phức tạp đâu.'],
   ['其他', 'qítā', 'Kỳ tha', 'Cái khác, những thứ khác', 'Đại từ', '除了这个，还有其他颜色吗？', 'Chúle zhège, hái yǒu qítā yánsè ma?', 'Ngoài cái này còn màu khác không?'],
   ['奇怪', 'qíguài', 'Kỳ quái', 'Kỳ lạ, lạ lùng', 'Tính từ', '奇怪，我的钥匙放哪儿了？', 'Qíguài, wǒ de yàoshi fàng nǎr le?', 'Lạ nhỉ, chìa khóa của tôi để đâu rồi?'],
   ['气候', 'qìhòu', 'Khí hậu', 'Khí hậu', 'Thiên nhiên', '大叻的气候一年四季都很舒服。', 'Dàlè de qìhòu yìnián sìjì dōu hěn shūfu.', 'Khí hậu Đà Lạt bốn mùa đều dễ chịu.'],

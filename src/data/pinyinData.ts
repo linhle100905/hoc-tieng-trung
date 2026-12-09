@@ -57,14 +57,14 @@ export const PINYIN_INITIALS: PinyinCategory[] = [
       { pinyin: "zh", vietnameseGuide: "Uốn lưỡi cong lên đọc như 'tr' (không bật hơi)", exampleWord: "中国 (Zhōngguó)", exampleMeaning: "Trung Quốc" },
       { pinyin: "ch", vietnameseGuide: "Uốn cong lưỡi và bật luồng hơi thật mạnh ra ngoài", exampleWord: "吃 (chī)", exampleMeaning: "Ăn" },
       { pinyin: "sh", vietnameseGuide: "Uốn cong lưỡi đọc như 's' mạnh (sao/sông)", exampleWord: "是 (shì)", exampleMeaning: "Là, phải" },
-      { pinyin: "r", vietnameseGuide: "Uốn lưỡi rung nhẹ, gần giống âm 'r' tiếng Việt", exampleWord: "人 (rén)", exampleMeaning: "Con người" }
+      { pinyin: "r", vietnameseGuide: "Uốn lưỡi giữ cố định gần ngạc cứng (không rung lưỡi như tiếng Việt)", exampleWord: "人 (rén)", exampleMeaning: "Con người" }
     ]
   },
   {
     title: "6. Âm đầu lưỡi trước (Z, C, S)",
     description: "Đầu lưỡi áp mặt trong răng cửa trên",
     items: [
-      { pinyin: "z", vietnameseGuide: "Đọc như 'ch' dẹp môi, không bật hơi", exampleWord: "再见 (zàijiàn)", exampleMeaning: "Tạm biệt" },
+      { pinyin: "z", vietnameseGuide: "Đầu lưỡi thẳng chạm mặt trong răng cửa trên, đọc như 'dz' (không bật hơi)", exampleWord: "再见 (zàijiàn)", exampleMeaning: "Tạm biệt" },
       { pinyin: "c", vietnameseGuide: "Đầu lưỡi chạm răng và bật xì hơi mạnh", exampleWord: "菜 (cài)", exampleMeaning: "Món ăn" },
       { pinyin: "s", vietnameseGuide: "Răng khép nhẹ đọc xì như 'x' tiếng Việt", exampleWord: "四 (sì)", exampleMeaning: "Số 4" }
     ]
@@ -85,11 +85,11 @@ export const PINYIN_FINALS: PinyinCategory[] = [
     description: "Nền tảng của toàn bộ hệ thống phát âm tiếng Hán",
     items: [
       { pinyin: "a", vietnameseGuide: "Mở rộng khẩu hình đọc như 'a'", exampleWord: "大 (dà)", exampleMeaning: "To lớn" },
-      { pinyin: "o", vietnameseGuide: "Tròn môi đọc như 'ô'", exampleWord: "我 (wǒ)", exampleMeaning: "Tôi" },
-      { pinyin: "e", vietnameseGuide: "Đọc như âm 'ơ' hoặc 'ưa'", exampleWord: "喝 (hē)", exampleMeaning: "Uống" },
+      { pinyin: "o", vietnameseGuide: "Tròn môi lướt nhẹ thành 'uô' khi đi sau b/p/m/f (bō ~ buô, wǒ ~ uổ)", exampleWord: "我 (wǒ)", exampleMeaning: "Tôi" },
+      { pinyin: "e", vietnameseGuide: "Mở miệng vừa, đọc sâu từ cuống họng giữa 'ơ' và 'ưa'", exampleWord: "喝 (hē)", exampleMeaning: "Uống" },
       { pinyin: "i", vietnameseGuide: "Mỉm cười dẹp môi đọc như 'i'", exampleWord: "你 (nǐ)", exampleMeaning: "Bạn" },
       { pinyin: "u", vietnameseGuide: "Tròn môi chúm lại đọc như 'u'", exampleWord: "不 (bù)", exampleMeaning: "Không" },
-      { pinyin: "ü", vietnameseGuide: "Tròn môi thổi sáo phát âm 'uy' (giữ nguyên môi)", exampleWord: "去 (qù)", exampleMeaning: "Đi" }
+      { pinyin: "ü", vietnameseGuide: "Chu môi tròn thổi sáo đọc 'uy' (sau j/q/x/y bỏ 2 chấm thành u)", exampleWord: "去 (qù)", exampleMeaning: "Đi" }
     ]
   },
   {
@@ -118,7 +118,7 @@ export const PINYIN_FINALS: PinyinCategory[] = [
       { pinyin: "an", vietnameseGuide: "Đọc như 'an'", exampleWord: "饭 (fàn)", exampleMeaning: "Cơm" },
       { pinyin: "en", vietnameseGuide: "Đọc như 'ơn'", exampleWord: "很 (hěn)", exampleMeaning: "Rất" },
       { pinyin: "in", vietnameseGuide: "Đọc như 'in'", exampleWord: "斤 (jīn)", exampleMeaning: "Cân (500g)" },
-      { pinyin: "un", vietnameseGuide: "Đọc như 'uân'", exampleWord: "问 (wèn)", exampleMeaning: "Hỏi" },
+      { pinyin: "un", vietnameseGuide: "Viết tắt của uen, đọc lướt 'uân'", exampleWord: "问 (wèn)", exampleMeaning: "Hỏi" },
       { pinyin: "ün", vietnameseGuide: "Tròn môi đọc như 'uyn'", exampleWord: "云 (yún)", exampleMeaning: "Mây" },
       { pinyin: "ian", vietnameseGuide: "Đọc như 'i-en'", exampleWord: "钱 (qián)", exampleMeaning: "Tiền" },
       { pinyin: "uan", vietnameseGuide: "Đọc như 'oan'", exampleWord: "关 (guān)", exampleMeaning: "Đóng" },

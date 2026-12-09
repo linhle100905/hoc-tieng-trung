@@ -230,14 +230,28 @@ export function analyzePronunciation(
 
   const hasMismatch = hasSpoken && syllables.some((s) => s.matched === false);
 
-  // Detect consecutive 3rd tones (tone sandhi: 3 + 3 -> 2 + 3)
+  // Detect native Mandarin tone sandhi: 3 + 3 -> 2 + 3, 不 + 4 -> bú, 一 + tone -> yí/yì
   let toneSandhiNoteVi: string | undefined;
   let toneSandhiNoteZh: string | undefined;
   for (let i = 0; i < syllables.length - 1; i++) {
-    if (syllables[i].tone === 3 && syllables[i + 1].tone === 3) {
-      const pairHanzi = `${syllables[i].char}${syllables[i + 1].char}`;
-      toneSandhiNoteVi = `Biến điệu Thanh 3 ở "${pairHanzi}": chữ đầu (${syllables[i].char}) đọc nhẹ thành thanh 2 (kéo lên), chữ sau giữ thanh 3 trầm.`;
+    const cur = syllables[i];
+    const next = syllables[i + 1];
+    if (cur.tone === 3 && next.tone === 3) {
+      const pairHanzi = `${cur.char}${next.char}`;
+      toneSandhiNoteVi = `Biến điệu chuẩn bản xứ ở "${pairHanzi}": hai thanh 3 đi liền → chữ đầu (${cur.char}) đọc lên giọng thành thanh 2, chữ sau giữ thanh 3 trầm.`;
       toneSandhiNoteZh = `三声变调 “${pairHanzi}”：前字读近二声，后字保持三声。`;
+      break;
+    }
+    if (cur.char === '不' && next.tone === 4) {
+      toneSandhiNoteVi = `Biến điệu chuẩn bản xứ ở "不${next.char}": trước thanh 4 (${next.pinyin}), chữ "不" phải đọc lên giọng thành "bú"!`;
+      toneSandhiNoteZh = `“不”字变调：在第四声（${next.pinyin}）前需读成第二声 bú！`;
+      break;
+    }
+    if (cur.char === '一' && next.tone >= 1 && next.tone <= 4 && (i === 0 || syllables[i - 1].char !== '第')) {
+      const targetToneDesc = next.tone === 4 ? 'yí (thanh 2)' : 'yì (thanh 4)';
+      const targetToneZh = next.tone === 4 ? '第二声 yí' : '第四声 yì';
+      toneSandhiNoteVi = `Biến điệu chuẩn bản xứ ở "一${next.char}": trước "${next.pinyin}", chữ "一" đọc thành ${targetToneDesc}.`;
+      toneSandhiNoteZh = `“一”字变调：在（${next.pinyin}）前读作${targetToneZh}。`;
       break;
     }
   }
@@ -346,6 +360,27 @@ export function analyzePronunciation(
         titleZh: `单韵母 e “${s.char}” (${s.pinyin})`,
         detailVi: `Mở miệng vừa phải đọc sâu trong họng giữa "ưa" và "ơ" (không đọc tròn thành "ê").`,
         detailZh: `“e” 音口半开、舌位靠后，接近“呃/鹅”的韵腹。`
+      });
+    } else if (s.final === 'o' && ['b', 'p', 'm', 'f', 'w'].includes(s.initial)) {
+      addTip({
+        id: 'labial-o',
+        badge: s.pinyin || 'o',
+        titleVi: `Vần "o" chuẩn Bắc Kinh ở "${s.char}" (${s.pinyin})`,
+        titleZh: `唇音+o “${s.char}” (${s.pinyin})`,
+        detailVi: `Sau b/p/m/f, người bản xứ đọc âm "o" lướt nhẹ như "uô" (vd ${s.pinyin} nghe gần uô), tránh đọc "ô" cứng.`,
+        detailZh: `声母 b/p/m/f 拼 o 时带有轻微合口过渡，接近 uo 音。`
+      });
+    } else if (s.final === 'iu' || s.final === 'ui') {
+      addTip({
+        id: 'reduced-diphthong',
+        badge: s.pinyin || s.final,
+        titleVi: `Đủ âm giữa cho "${s.char}" (${s.pinyin})`,
+        titleZh: `复韵母省写 “${s.char}” (${s.pinyin})`,
+        detailVi:
+          s.final === 'iu'
+            ? `Viết tắt "iu" nhưng đọc đầy đủ như "i-âu" (iou), kéo tròn âm khi xuống/lên thanh điệu.`
+            : `Viết tắt "ui" nhưng đọc đầy đủ như "u-ây" (uei), giữ tròn âm để nghe chuẩn bản xứ.`,
+        detailZh: `“${s.final}” 在实际拼读中应保留中间过渡音（iou / uei）。`
       });
     }
   }

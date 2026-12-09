@@ -9,7 +9,7 @@ const PINYIN_TO_HANZI_MAP: Record<string, string> = {
   'p': '坡',   // pō
   'm': '摸',   // mō
   'f': '佛',   // fó
-  'd': '得',   // dé
+  'd': '德',   // dé (avoids neutral-tone 'de' on 得)
   't': '特',   // tè
   'n': '讷',   // nè
   'l': '勒',   // lè
@@ -24,7 +24,7 @@ const PINYIN_TO_HANZI_MAP: Record<string, string> = {
   'sh': '诗',  // shī
   'r': '日',   // rì
   'z': '资',   // zī
-  'c': '疵',   // cī
+  'c': '雌',   // cí (clear standard Mandarin carrier vs archaic 疵)
   's': '思',   // sī
   'y': '衣',   // yī
   'w': '乌',   // wū
@@ -143,25 +143,53 @@ const selectBestChineseVoice = (voices: SpeechSynthesisVoice[]): SpeechSynthesis
   if (!voices || voices.length === 0) return undefined;
 
   const isMandarinMainland = (v: SpeechSynthesisVoice) =>
-    v.lang === 'zh-CN' || v.lang === 'cmn-Hans-CN' || v.lang === 'zh_CN' || v.lang === 'zh-Hans-CN';
+    v.lang === 'zh-CN' ||
+    v.lang === 'cmn-Hans-CN' ||
+    v.lang === 'zh_CN' ||
+    v.lang === 'zh-Hans-CN' ||
+    v.lang === 'zh-Hans';
+
+  const isCantonese = (v: SpeechSynthesisVoice) => {
+    const lang = v.lang.toLowerCase();
+    const name = v.name.toLowerCase();
+    return (
+      lang.includes('hk') ||
+      lang.includes('yue') ||
+      name.includes('cantonese') ||
+      name.includes('sinji') ||
+      name.includes('sin-ji') ||
+      name.includes('hong kong')
+    );
+  };
 
   const scoreVoice = (v: SpeechSynthesisVoice): number => {
     const name = v.name.toLowerCase();
     const lang = v.lang.toLowerCase();
     let score = 0;
 
-    if (isMandarinMainland(v)) score += 100;
-    else if (lang.startsWith('zh') || lang.startsWith('cmn')) score += 50;
-    else if (name.includes('chinese') || name.includes('mandarin')) score += 30;
+    if (isCantonese(v)) return -500; // Never select Cantonese as Standard Putonghua
+
+    if (isMandarinMainland(v)) score += 200;
+    else if (lang === 'zh-tw' || lang === 'cmn-hant-tw' || lang === 'zh-hant-tw') score += 60;
+    else if (lang.startsWith('zh') || lang.startsWith('cmn')) score += 45;
+    else if (name.includes('chinese') || name.includes('mandarin') || name.includes('putonghua')) score += 35;
     else return -1;
 
-    // Prefer crisp, full-volume standard / enhanced voices
-    if (name.includes('tingting') || name.includes('ting-ting')) score += 40;
-    if (name.includes('xiaoxiao') || name.includes('yunxi') || name.includes('google')) score += 35;
-    if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 25;
-    if (name.includes('meijia') || name.includes('mei-jia')) score += 15;
-    // Slightly deprioritize compact/novelty voices if clearer ones exist
-    if (name.includes('compact')) score -= 10;
+    // Prefer natural, high-fidelity native Putonghua voices
+    if (name.includes('tingting') || name.includes('ting-ting')) score += 50;
+    if (name.includes('xiaoxiao') || name.includes('yunxi') || name.includes('yunjian') || name.includes('yunyang')) {
+      score += 48;
+    }
+    if (name.includes('google') && (lang.includes('cn') || name.includes('普通话'))) score += 45;
+    if (name.includes('yaoyao') || name.includes('kangkang') || name.includes('huihui') || name.includes('xiaoyi')) {
+      score += 38;
+    }
+    if (name.includes('natural') || name.includes('neural') || name.includes('enhanced') || name.includes('premium')) {
+      score += 32;
+    }
+    if (name.includes('meijia') || name.includes('mei-jia')) score += 12;
+    if (name.includes('compact')) score -= 25;
+    if (name.includes('espeak')) score -= 60;
 
     return score;
   };
@@ -243,17 +271,17 @@ export const splitChineseSpeechPhrases = (text: string, rate: number = 0.85): Sp
     let basePause = 240;
 
     if (lastChar === '？') {
-      pitch = 1.09;
-      basePause = 340;
+      pitch = 1.05;
+      basePause = 320;
     } else if (lastChar === '！') {
-      pitch = 1.07;
-      basePause = 300;
+      pitch = 1.04;
+      basePause = 280;
     } else if (lastChar === '。') {
-      pitch = 0.98;
-      basePause = 360;
+      pitch = 0.99;
+      basePause = 340;
     } else if (lastChar === '，' || lastChar === '、' || lastChar === '；' || lastChar === '：') {
-      pitch = 1.01;
-      basePause = 260;
+      pitch = 1.0;
+      basePause = 240;
     }
 
     return {
@@ -300,8 +328,12 @@ export const speakChinese = (text: string, rate: number = 0.85): Promise<void> =
       return;
     }
 
-    // Force clearest Chinese Voice on iOS Safari / macOS / Android / Windows
-    const voices = cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices();
+    // Force clearest Native Mainland Putonghua Voice (always query fresh list in case OS loaded late)
+    const freshVoices = window.speechSynthesis.getVoices();
+    if (freshVoices.length > 0) {
+      cachedVoices = freshVoices;
+    }
+    const voices = cachedVoices;
     const zhVoice = selectBestChineseVoice(voices);
 
     let settled = false;
@@ -455,10 +487,66 @@ export const evaluateChineseSpeech = (spoken: string, target: string): boolean =
   return cleanSpoken.length >= minRequiredChars && lcs >= minRequiredChars;
 };
 
+const stripPunctAndSpaces = (input: string): string =>
+  input.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、；：“”‘’（）\s]/g, '').trim();
+
 /**
- * If spoken text already satisfies target (e.g. user misspoke "爬" then read "她" -> "爬她"),
- * find the shortest suffix that maximizes ordered match against target (so 100% match like
- * "我很好谢谢你呢" keeps "我" while stripping earlier noise like "我想说").
+ * Align spoken characters in order to target character indices via LCS (matching rightmost
+ * spoken occurrence of repeated chars first) so we can isolate right chars vs noise.
+ */
+const alignSpokenToTargetSlots = (
+  spoken: string,
+  target: string
+): { matchedSlots: Map<number, string>; cleanMatchedText: string; rawLen: number } => {
+  const sRaw = Array.from(stripPunctAndSpaces(spoken));
+  const sNorm = sRaw.map((c) => normalizeChineseForMatch(c));
+  const tNorm = Array.from(normalizeChineseForMatch(target));
+  const m = sNorm.length;
+  const n = tNorm.length;
+  const matchedSlots = new Map<number, string>();
+  if (m === 0 || n === 0) {
+    return { matchedSlots, cleanMatchedText: '', rawLen: m };
+  }
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array<number>(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (sNorm[i - 1] === tNorm[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = dp[i - 1][j] >= dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
+      }
+    }
+  }
+
+  let i = m;
+  let j = n;
+  while (i > 0 && j > 0) {
+    if (sNorm[i - 1] === tNorm[j - 1]) {
+      if (!matchedSlots.has(j - 1)) {
+        matchedSlots.set(j - 1, sRaw[i - 1]);
+      }
+      i--;
+      j--;
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      i--;
+    } else {
+      j--;
+    }
+  }
+
+  const orderedText = Array.from(matchedSlots.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, ch]) => ch)
+    .join('');
+
+  return { matchedSlots, cleanMatchedText: orderedText, rawLen: m };
+};
+
+/**
+ * Extract clean matched Chinese text without trailing/leading noise or misspoken words.
+ * When `spoken` already satisfies `target`, returns ONLY the cleanest matched characters
+ * in target order (drops earlier/interleaved mistakes like "爬" or "去").
  */
 export const extractCleanMatchedSpeech = (spoken: string, target: string): string => {
   const trimmed = spoken.trim();
@@ -467,8 +555,8 @@ export const extractCleanMatchedSpeech = (spoken: string, target: string): strin
 
   const cleanTarget = normalizeChineseForMatch(target);
   const chars = Array.from(trimmed);
-  let bestCandidate = trimmed;
-  let bestLcs = -1;
+  let bestCandidate = '';
+  let bestScore = -Infinity;
 
   for (let start = chars.length - 1; start >= 0; start--) {
     const candidate = chars.slice(start).join('').trim();
@@ -477,16 +565,80 @@ export const extractCleanMatchedSpeech = (spoken: string, target: string): strin
     const lcs = cleanCand.includes(cleanTarget)
       ? cleanTarget.length
       : computeOrderedLcsLength(cleanCand, cleanTarget);
+    const extraChars = Math.max(0, cleanCand.length - lcs);
+    const score = lcs * 10 - extraChars * 3;
 
-    if (lcs > bestLcs) {
-      bestLcs = lcs;
+    if (score > bestScore) {
+      bestScore = score;
       bestCandidate = candidate;
-      if (bestLcs >= cleanTarget.length) {
-        return bestCandidate;
-      }
     }
   }
-  return bestCandidate;
+
+  const chosen = bestCandidate || trimmed;
+  const aligned = alignSpokenToTargetSlots(chosen, target);
+  if (aligned.cleanMatchedText && evaluateChineseSpeech(aligned.cleanMatchedText, target)) {
+    return aligned.cleanMatchedText;
+  }
+  return chosen;
+};
+
+/**
+ * Merge chronological spoken segments against `target`:
+ * - Keeps all previously matched/right characters in order.
+ * - Drops misspoken/wrong words from earlier segments (or once corrected in the latest turn).
+ * - Replaces wrong words immediately when the learner reads the right word(s).
+ */
+export const mergeSpokenSegmentsWithTarget = (segments: string[], target?: string): string => {
+  const cleanSegments = segments.map((s) => s.trim()).filter(Boolean);
+  if (cleanSegments.length === 0) return '';
+  if (!target || !target.trim()) {
+    return cleanSegments.join('');
+  }
+
+  // 1. If the latest segment on its own already satisfies the target cleanly, return it directly
+  const latestSeg = cleanSegments[cleanSegments.length - 1];
+  if (evaluateChineseSpeech(latestSeg, target)) {
+    return extractCleanMatchedSpeech(latestSeg, target);
+  }
+
+  // 2. Otherwise merge character-by-character slots across segments:
+  //    - Keep right chars from earlier segments (including filling missing middle/end words)
+  //    - Drop wrong chars from earlier segments
+  const mergedSlots = new Map<number, string>();
+  for (let idx = 0; idx < cleanSegments.length - 1; idx++) {
+    const { matchedSlots } = alignSpokenToTargetSlots(cleanSegments[idx], target);
+    for (const [slot, ch] of matchedSlots.entries()) {
+      mergedSlots.set(slot, ch);
+    }
+  }
+
+  const latestAlign = alignSpokenToTargetSlots(latestSeg, target);
+  for (const [slot, ch] of latestAlign.matchedSlots.entries()) {
+    mergedSlots.set(slot, ch);
+  }
+
+  const keptRightText = Array.from(mergedSlots.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, ch]) => ch)
+    .join('');
+
+  if (keptRightText && evaluateChineseSpeech(keptRightText, target)) {
+    return keptRightText;
+  }
+
+  // If no target char has matched anywhere yet, return only the latest heard attempt (drop old wrong turns)
+  if (mergedSlots.size === 0) {
+    return latestSeg;
+  }
+
+  // If latest segment contained only un-matched/wrong chars while user previously had some right chars,
+  // keep the previously matched chars + show latest wrong token cleanly until they correct it
+  if (latestAlign.matchedSlots.size === 0) {
+    return `${keptRightText} ${latestSeg}`;
+  }
+
+  // Latest segment already fixed/added right chars -> show cleanly merged matched words only
+  return keptRightText;
 };
 
 const formatSpeechError = (errorCode: string): string => {
@@ -520,8 +672,8 @@ const INITIAL_NO_SPEECH_PATIENCE_MS = 5200;
 // Speech Recognition helper with adaptive timing & live mic clarity monitoring
 export class ChineseSpeechRecognizer {
   private recognition: any = null;
-  private accumulatedTranscript = '';
-  private currentSessionTranscript = '';
+  private accumulatedSegments: string[] = [];
+  private currentSessionSegments: string[] = [];
   private latestTranscript = '';
   private hasFinalized = false;
   private hasError = false;
@@ -644,12 +796,27 @@ export class ChineseSpeechRecognizer {
     return evaluateChineseSpeech(transcript, this.targetText);
   }
 
-  private combineTranscripts(prefix: string, current: string): string {
-    const a = prefix.trim();
-    const b = current.trim();
-    if (!a) return b;
-    if (!b) return a;
-    return `${a}${b}`;
+  private pickBestSegmentTranscript(result: any): string {
+    const primary = (result?.[0]?.transcript || '').trim();
+    if (!this.targetText || !result) return primary;
+
+    let bestText = primary;
+    let bestScore = -Infinity;
+    for (let k = 0; k < result.length; k++) {
+      const altText = (result[k]?.transcript || '').trim();
+      if (!altText) continue;
+      if (evaluateChineseSpeech(altText, this.targetText)) {
+        return extractCleanMatchedSpeech(altText, this.targetText);
+      }
+      const aligned = alignSpokenToTargetSlots(altText, this.targetText);
+      const extra = Math.max(0, aligned.rawLen - aligned.matchedSlots.size);
+      const score = aligned.matchedSlots.size * 10 - extra * 2 - k * 0.5;
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = altText;
+      }
+    }
+    return bestText;
   }
 
   private getTargetCleanLength(): number {
@@ -734,57 +901,29 @@ export class ChineseSpeechRecognizer {
       };
 
       this.recognition.onresult = (event: any) => {
-        let baseSessionText = '';
-        let matchedSessionText = '';
+        const sessionSegments: string[] = [];
         let isLatestSegmentFinal = false;
 
         for (let i = 0; i < event.results.length; ++i) {
           const result = event.results[i];
-          const primary = (result[0]?.transcript || '').trim();
-          const prevBase = baseSessionText;
-          baseSessionText += primary;
+          const chosen = this.pickBestSegmentTranscript(result);
+          if (chosen) {
+            sessionSegments.push(chosen);
+          }
           if (i === event.results.length - 1 && result.isFinal) {
             isLatestSegmentFinal = true;
           }
-
-          if (this.targetText && !matchedSessionText) {
-            for (let k = 0; k < result.length; k++) {
-              const altText = (result[k]?.transcript || '').trim();
-              if (!altText) continue;
-              if (evaluateChineseSpeech(altText, this.targetText)) {
-                matchedSessionText = altText;
-                break;
-              }
-              const withAccumulated = this.combineTranscripts(this.accumulatedTranscript, prevBase + altText);
-              if (evaluateChineseSpeech(withAccumulated, this.targetText)) {
-                matchedSessionText = prevBase + altText;
-                break;
-              }
-            }
-          }
         }
 
-        const rawSession = (matchedSessionText || baseSessionText).trim();
-        let nextText = rawSession;
+        const allSegments = [...this.accumulatedSegments, ...sessionSegments];
+        const nextText = mergeSpokenSegmentsWithTarget(allSegments, this.targetText);
 
-        if (this.targetText && rawSession && evaluateChineseSpeech(rawSession, this.targetText)) {
-          this.accumulatedTranscript = '';
-          nextText = extractCleanMatchedSpeech(rawSession, this.targetText);
-        } else {
-          const combined = this.combineTranscripts(this.accumulatedTranscript, rawSession);
-          nextText =
-            this.targetText && evaluateChineseSpeech(combined, this.targetText)
-              ? extractCleanMatchedSpeech(combined, this.targetText)
-              : combined;
-        }
-
-        this.currentSessionTranscript = rawSession;
+        this.currentSessionSegments = sessionSegments;
         this.latestTranscript = nextText;
         this.lastSpeechAt = Date.now();
         this.emitLevel(0.75);
         this.clearSilenceTimer();
 
-        // Even on segment final, keep flexible wait open unless user explicitly stopped mic!
         if (isLatestSegmentFinal && this.isStoppedByUser) {
           this.hasFinalized = true;
           this.stopAudioMonitor();
@@ -854,9 +993,9 @@ export class ChineseSpeechRecognizer {
             (!this.latestTranscript && now - this.startedAt < INITIAL_NO_SPEECH_PATIENCE_MS - 300));
 
         if (shouldContinueEarlyStop) {
-          if (this.latestTranscript) {
-            this.accumulatedTranscript = this.latestTranscript;
-            this.currentSessionTranscript = '';
+          if (this.currentSessionSegments.length > 0) {
+            this.accumulatedSegments = [...this.accumulatedSegments, ...this.currentSessionSegments];
+            this.currentSessionSegments = [];
           }
           try {
             this.recognition.start();
@@ -893,8 +1032,8 @@ export class ChineseSpeechRecognizer {
         this.clearSilenceTimer();
         this.stopAudioMonitor();
         setRecordAudioSession();
-        this.accumulatedTranscript = '';
-        this.currentSessionTranscript = '';
+        this.accumulatedSegments = [];
+        this.currentSessionSegments = [];
         this.latestTranscript = '';
         this.hasFinalized = false;
         this.hasError = false;

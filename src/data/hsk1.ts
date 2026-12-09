@@ -107,9 +107,9 @@ export const HSK1_CORE_VOCAB: VocabWord[] = [
     category: "Phó từ",
     level: "HSK 1",
     exampleHanzi: "我不是学生。",
-    examplePinyin: "Wǒ bù shì xuésheng.",
+    examplePinyin: "Wǒ bú shì xuésheng.",
     exampleMeaning: "Tôi không phải là học sinh.",
-    tips: "Âm Hán Việt là 'Bất' trong 'bất khả thi', 'bất cần'."
+    tips: "Âm Hán Việt là 'Bất'. Khi đi trước thanh 4 (như 是 shì, 要 yào) đọc biến điệu thành bú!"
   },
   {
     id: 8,
