@@ -4,6 +4,7 @@ import { VocabWord } from '../data/hsk1';
 import { speakChinese } from '../utils/speech';
 import { useLanguage } from '../utils/i18n';
 import { getWordPos, getPosLabel, getPosTip } from '../utils/posTagger';
+import { TappableHanziText } from './TappableHanziText';
 
 interface FlashcardProps {
   word: VocabWord;
@@ -98,7 +99,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
             /* FRONT SIDE */
             <div className="my-auto flex flex-col items-center justify-center py-2 text-center">
               <h1 className="text-6xl font-chinese font-bold text-rose-950 tracking-widest leading-none">
-                {word.hanzi}
+                <TappableHanziText text={word.hanzi} stopPropagation />
               </h1>
 
               {!hidePinyin ? (
@@ -163,7 +164,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({ word, onMastered, onNeedRe
                   <div>
                     <p className="text-xs text-rose-400">{t('Ví dụ minh họa:', '例句：')}</p>
                     <p className="text-sm font-chinese font-semibold text-rose-950 mt-0.5">
-                      {word.exampleHanzi}
+                      <TappableHanziText text={word.exampleHanzi} stopPropagation />
                     </p>
                     {!hidePinyin && (
                       <p className="text-xs font-mono text-rose-500">{word.examplePinyin}</p>

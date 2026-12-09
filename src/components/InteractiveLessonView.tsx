@@ -30,6 +30,7 @@ import {
 import { SpeedMenuButton } from './SpeedMenuButton';
 import { HanziWriterCard } from './HanziWriterCard';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
+import { TappableHanziText } from './TappableHanziText';
 import {
   verifyPinyinAnswer,
   applyToneToLastSyllable,
@@ -528,7 +529,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 (currentExercise.targetHanzi?.length || 0) > 5 ? 'text-4xl leading-snug' : 'text-7xl'
               }`}
             >
-              {currentExercise.targetHanzi}
+              <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
             </h1>
             <div className="flex items-center justify-center gap-2 mb-3">
               <span className="text-2xl font-bold text-rose-600 font-mono">
@@ -618,7 +619,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                         : 'text-5xl'
                     }`}
                   >
-                    {currentExercise.targetHanzi}
+                    <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
                   </span>
                     {exercisePos && (
                       <span
@@ -847,7 +848,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                     </button>
                   </div>
                   <p className="text-lg font-bold font-chinese text-rose-950 leading-snug">
-                    {currentExercise.questionHanzi}
+                    <TappableHanziText text={currentExercise.questionHanzi} speed={speakRate} />
                   </p>
                   <p className="text-xs text-sky-700 font-mono">{currentExercise.questionPinyin}</p>
                   <p className="text-xs text-rose-600">“{currentExercise.questionMeaning}”</p>
@@ -862,7 +863,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   {revealSpeakAnswer || checkStatus === 'correct' ? (
                     <div className="pt-2 border-t border-pink-200/80 space-y-1 animate-fade-in">
                       <p className="text-2xl font-bold font-chinese text-emerald-700">
-                        {currentExercise.targetHanzi}
+                        <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
                       </p>
                       <p className="text-sm font-mono font-bold text-amber-700">
                         {currentExercise.targetPinyin}
@@ -907,7 +908,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       : 'text-5xl'
                   }`}
                 >
-                  {currentExercise.targetHanzi}
+                  <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
                 </h1>
 
                 {currentExercise.speakMode === 'hanziRead' ? (
@@ -1099,7 +1100,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                     : 'text-6xl'
                 }`}
               >
-                {currentExercise.targetHanzi}
+                <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
               </h1>
 
               {currentExercise.targetVietnamese && (

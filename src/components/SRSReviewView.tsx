@@ -22,6 +22,7 @@ import {
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
+import { TappableHanziText } from './TappableHanziText';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
@@ -380,7 +381,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                       </span>
 
                       <div className="text-6xl font-bold font-chinese text-rose-950 tracking-wider leading-none py-1">
-                        {currentWord.hanzi}
+                        <TappableHanziText text={currentWord.hanzi} speed={speed} stopPropagation />
                       </div>
 
                       {/* Audio + Speed Menu + Mic Test Row */}
@@ -516,7 +517,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                           : t('Từ mới tinh', '全新词汇')}
                       </span>
                       <div className="text-4xl font-bold font-chinese text-rose-950 tracking-wider">
-                        {currentWord.hanzi}
+                        <TappableHanziText text={currentWord.hanzi} speed={speed} stopPropagation />
                       </div>
                       <button
                         type="button"
@@ -539,7 +540,8 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                             ) : null;
                           })()}
                           <p className="text-xl font-bold font-chinese text-amber-700">
-                            {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
+                            <TappableHanziText text={currentWord.hanzi} speed={speed} stopPropagation />{' '}
+                            <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
                           </p>
                           <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
                           <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
@@ -561,18 +563,23 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                         )}
 
                         {currentWord.exampleHanzi && (
-                          <button
-                            type="button"
-                            onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
-                            className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2"
-                          >
+                          <div className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
+                              <p className="text-sm font-bold text-rose-950 font-chinese">
+                                <TappableHanziText text={currentWord.exampleHanzi} speed={speed} stopPropagation />
+                              </p>
                               <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
                               <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
                             </div>
-                            <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
+                              className="p-2 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 shrink-0 active:scale-95 transition"
+                              aria-label={t('Nghe cả câu ví dụ', '听整句例句')}
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -654,24 +661,31 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                           ) : null;
                         })()}
                         <p className="text-2xl font-bold font-chinese text-amber-700">
-                          {currentWord.hanzi} <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
+                          <TappableHanziText text={currentWord.hanzi} speed={speed} stopPropagation />{' '}
+                          <span className="text-base font-sans text-sky-700">({currentWord.pinyin})</span>
                         </p>
                         <p className="text-sm font-bold text-rose-950">{currentWord.meaning}</p>
                         <p className="text-xs text-rose-600">{t('Hán-Việt:', '汉越音：')} {currentWord.hanViet}</p>
                       </div>
 
                       {currentWord.exampleHanzi && (
-                        <button
-                          onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
-                          className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2"
-                        >
+                        <div className="w-full text-left p-3 rounded-2xl bg-pink-50/85 border border-pink-200/80 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-rose-950 font-chinese">{currentWord.exampleHanzi}</p>
+                            <p className="text-sm font-bold text-rose-950 font-chinese">
+                              <TappableHanziText text={currentWord.exampleHanzi} speed={speed} stopPropagation />
+                            </p>
                             <p className="text-xs text-amber-700">{currentWord.examplePinyin}</p>
                             <p className="text-xs text-rose-600">{currentWord.exampleMeaning}</p>
                           </div>
-                          <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => speakChinese(currentWord.exampleHanzi, speed)}
+                            className="p-2 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 shrink-0 active:scale-95 transition"
+                            aria-label={t('Nghe cả câu ví dụ', '听整句例句')}
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       )}
                     </div>
                   ) : (

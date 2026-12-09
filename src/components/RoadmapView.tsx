@@ -1,8 +1,25 @@
-import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { CONVERSATION_LEVELS, LearningLevel } from '../data/conversations';
 import { ALL_LEVEL_CHAPTERS, LessonChapter, LessonSubUnit } from '../data/lessonChapters';
-import { Lock, Unlock, CheckCircle2, Play, MessageSquare, X, ChevronRight, ChevronDown, Calendar, Target } from 'lucide-react';
-import { useLanguage, translateDifficultyLabel } from '../utils/i18n';
+import {
+  Lock,
+  Unlock,
+  CheckCircle2,
+  Play,
+  MessageSquare,
+  X,
+  ChevronRight,
+  Calendar,
+  Target,
+  Headphones,
+  PenTool,
+  Puzzle,
+  Mic,
+  Trophy,
+  Star,
+  BookOpen
+} from 'lucide-react';
+import { useLanguage } from '../utils/i18n';
 
 interface RoadmapViewProps {
   unlockedLevel: number;
@@ -381,6 +398,70 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
   );
 };
 
+const CHAPTER_BANNER_THEMES: Record<
+  number,
+  { banner: string; pill: string; ring: string; cta: string }
+> = {
+  1: {
+    banner: 'from-rose-400 to-pink-500 border-b-rose-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-pink-200',
+    cta: 'from-rose-400 to-pink-500 border-b-rose-700'
+  },
+  2: {
+    banner: 'from-teal-400 to-emerald-500 border-b-emerald-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-emerald-200',
+    cta: 'from-teal-400 to-emerald-500 border-b-emerald-700'
+  },
+  3: {
+    banner: 'from-sky-400 to-blue-500 border-b-blue-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-sky-200',
+    cta: 'from-sky-400 to-blue-500 border-b-blue-700'
+  },
+  4: {
+    banner: 'from-indigo-400 to-violet-500 border-b-violet-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-indigo-200',
+    cta: 'from-indigo-400 to-violet-500 border-b-violet-700'
+  },
+  5: {
+    banner: 'from-amber-400 to-orange-500 border-b-orange-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-amber-200',
+    cta: 'from-amber-400 to-orange-500 border-b-orange-700'
+  },
+  6: {
+    banner: 'from-fuchsia-400 to-rose-500 border-b-rose-600',
+    pill: 'bg-white/25 text-white',
+    ring: 'ring-fuchsia-200',
+    cta: 'from-fuchsia-400 to-rose-500 border-b-rose-700'
+  }
+};
+
+function renderSubUnitNodeFace(subUnitId: string) {
+  if (subUnitId === '0.1' || subUnitId === '0.2' || subUnitId === '0.7' || subUnitId === '1.1' || subUnitId === '2.1' || subUnitId === '5.2') {
+    return <Headphones className="w-7 h-7" />;
+  }
+  if (subUnitId === '0.3' || subUnitId === '0.4') {
+    return <PenTool className="w-6 h-6" />;
+  }
+  if (subUnitId === '4.1' || subUnitId === '4.2' || subUnitId === '4.3') {
+    return <Puzzle className="w-7 h-7" />;
+  }
+  if (subUnitId === '6.1' || subUnitId === '6.2') {
+    return <Mic className="w-7 h-7" />;
+  }
+  if (subUnitId === '0.5' || subUnitId === '0.6' || subUnitId === '0.8' || subUnitId === '3.1') {
+    return <span className="font-chinese font-bold text-2xl leading-none">字</span>;
+  }
+  if (subUnitId === '3.2' || subUnitId === '5.1') {
+    return <Star className="w-7 h-7" />;
+  }
+  return <BookOpen className="w-6 h-6" />;
+}
+
 export const RoadmapView: React.FC<RoadmapViewProps> = ({
   unlockedLevel,
   completedChaptersByLevel,
@@ -392,7 +473,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 }) => {
   const { lang, t } = useLanguage();
   const [selectedPreview, setSelectedPreview] = useState<LearningLevel | null>(null);
-  const [expandedChapterNum, setExpandedChapterNum] = useState<number | null>(1);
+  const [activeNodeKey, setActiveNodeKey] = useState<string | null>(null);
+  const nextNodeRef = useRef<HTMLDivElement | null>(null);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('all');
   const [freeExplore, setFreeExplore] = useState<boolean>(() => {
     return localStorage.getItem('roadmap_free_explore') === '1';
@@ -416,12 +498,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   );
 
   const openLevelPreview = (lvl: LearningLevel) => {
-    const chs = ALL_LEVEL_CHAPTERS[lvl.levelNumber] || [];
-    const done = getCompletedChapters(lvl.levelNumber);
-    const nextCh = chs.find((c) => !done.includes(c.chapterNumber))?.chapterNumber || 1;
-    setExpandedChapterNum(nextCh);
+    setActiveNodeKey(null);
     setSelectedPreview(lvl);
   };
+
+  useEffect(() => {
+    if (!selectedPreview) return;
+    const timer = window.setTimeout(() => {
+      nextNodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [selectedPreview]);
 
   const totalCompletedChapters = CONVERSATION_LEVELS.reduce(
     (sum, lvl) => sum + getCompletedChapters(lvl.levelNumber).length,
@@ -586,141 +673,215 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5 my-1">
-              {(ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || []).map((ch) => {
+            <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-5 px-1 py-2 my-1">
+              {(() => {
                 const levelChapters = ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || [];
                 const completedChapters = getCompletedChapters(selectedPreview.levelNumber);
                 const completedSubs = completedSubChaptersByLevel[selectedPreview.levelNumber] || [];
-                const isChDone = completedChapters.includes(ch.chapterNumber);
-                const doneSubCount = isChDone
-                  ? ch.subUnits.length
-                  : ch.subUnits.filter((su) => completedSubs.includes(su.subUnitId)).length;
                 const nextRecommendedCh =
-                  levelChapters.find((c) => !completedChapters.includes(c.chapterNumber))?.chapterNumber || 1;
-                const isNextCh = !isChDone && ch.chapterNumber === nextRecommendedCh;
-                const isExpanded = expandedChapterNum === ch.chapterNumber;
-                const nextRecommendedSub =
-                  ch.subUnits.find((su) => !completedSubs.includes(su.subUnitId))?.subUnitId ||
-                  ch.subUnits[0]?.subUnitId;
+                  levelChapters.find((c) => !completedChapters.includes(c.chapterNumber))?.chapterNumber ||
+                  levelChapters[0]?.chapterNumber ||
+                  1;
+                const isReviewDone = completedLevelReviews.includes(selectedPreview.levelNumber);
+                const isAllChaptersDone =
+                  levelChapters.length > 0 && completedChapters.length >= levelChapters.length;
+                const curveOffsets = [-46, 0, 46, 0];
+                let globalNodeIndex = 0;
 
                 return (
-                  <div
-                    key={ch.chapterNumber}
-                    className={`rounded-2xl border transition overflow-hidden ${
-                      isExpanded
-                        ? 'bg-pink-50/75 border-pink-300 shadow-md shadow-pink-200/40'
-                        : isNextCh
-                        ? 'bg-pink-50/95 border-pink-400 shadow-sm'
-                        : isChDone
-                        ? 'bg-emerald-50/75 border-emerald-200'
-                        : 'bg-white/85 border-pink-200/80'
-                    }`}
-                  >
-                    {/* Accordion Chapter Header */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedChapterNum(isExpanded ? null : ch.chapterNumber)
-                      }
-                      className="w-full text-left p-3 flex items-center gap-2.5 active:bg-pink-100/50 transition"
-                    >
-                      <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 ${
-                          isChDone
-                            ? 'bg-emerald-500 text-white'
-                            : isNextCh
-                            ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-sm'
-                            : 'bg-pink-100 text-rose-700 border border-pink-200'
-                        }`}
-                      >
-                        {isChDone ? <CheckCircle2 className="w-4 h-4" /> : ch.chapterNumber}
-                      </div>
+                  <>
+                    {levelChapters.map((ch) => {
+                      const theme = CHAPTER_BANNER_THEMES[ch.chapterNumber] || CHAPTER_BANNER_THEMES[1];
+                      const isChDone = completedChapters.includes(ch.chapterNumber);
+                      const doneSubCount = isChDone
+                        ? ch.subUnits.length
+                        : ch.subUnits.filter((su) => completedSubs.includes(su.subUnitId)).length;
+                      const isNextCh = !isChDone && ch.chapterNumber === nextRecommendedCh;
+                      const nextRecommendedSub =
+                        ch.subUnits.find((su) => !completedSubs.includes(su.subUnitId))?.subUnitId ||
+                        ch.subUnits[0]?.subUnitId;
 
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${ch.badgeColor}`}
+                      return (
+                        <div key={ch.chapterNumber} className="space-y-4">
+                          {/* Duolingo-style Chapter Header Banner */}
+                          <div
+                            className={`rounded-2xl bg-gradient-to-r ${theme.banner} border-b-4 px-4 py-3 text-white shadow-md flex items-center justify-between gap-2.5`}
                           >
-                            {translateDifficultyLabel(ch.difficultyLabel, lang)}
-                          </span>
-                          <span className="text-[10.5px] text-rose-600/85 font-semibold whitespace-nowrap">
-                            {doneSubCount}/{ch.subUnits.length} {t('phần', '小节')}
-                          </span>
-                        </div>
-                        <p className="text-xs font-bold text-rose-950 mt-0.5 leading-snug">
-                          {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}: {ch.title}
-                        </p>
-                      </div>
-
-                      <div className="shrink-0 text-rose-500">
-                        {isExpanded ? (
-                          <ChevronDown className="w-4 h-4" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4" />
-                        )}
-                      </div>
-                    </button>
-
-                    {/* Expandable SubUnits List (1.1, 1.2, ...) */}
-                    {isExpanded && (
-                      <div className="px-2.5 pb-2.5 pt-1.5 space-y-1.5 border-t border-pink-200/70 bg-white/80">
-                        {ch.subUnits.map((su) => {
-                          const isSuDone = isChDone || completedSubs.includes(su.subUnitId);
-                          const isNextSu = isNextCh && !isSuDone && su.subUnitId === nextRecommendedSub;
-                          return (
-                            <button
-                              key={su.subUnitId}
-                              onClick={() => {
-                                const lvl = selectedPreview;
-                                setSelectedPreview(null);
-                                onStartChapter(lvl, ch, su);
-                              }}
-                              className={`w-full text-left px-2.5 py-2 rounded-xl border flex items-center gap-2 transition active:scale-[0.98] ${
-                                isNextSu
-                                  ? 'bg-pink-50 border-pink-400 shadow-sm'
-                                  : isSuDone
-                                  ? 'bg-emerald-50/70 border-emerald-200'
-                                  : 'bg-white border-pink-200/80 hover:bg-pink-50/60'
-                              }`}
-                            >
-                              <span
-                                className={`px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold shrink-0 ${
-                                  isSuDone
-                                    ? 'bg-emerald-500 text-white'
-                                    : isNextSu
-                                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
-                                    : 'bg-pink-100 text-rose-700'
-                                }`}
-                              >
-                                {su.subUnitId}
-                              </span>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-[11.5px] font-bold text-rose-950 truncate">
-                                  {su.title}
-                                </p>
-                                <p className="text-[10.5px] text-rose-600/80 truncate">
-                                  {su.lesson.exercises.length} {t('câu', '题')} • +{su.xpReward} XP
-                                </p>
-                              </div>
-                              <div className="shrink-0">
-                                {isSuDone ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                                ) : isNextSu ? (
-                                  <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[10.5px] font-extrabold shadow-sm">
-                                    <Play className="w-2.5 h-2.5 fill-white" /> {t('Học', '学')}
-                                  </span>
-                                ) : (
-                                  <ChevronRight className="w-3.5 h-3.5 text-rose-400" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-white/90">
+                                {t(
+                                  `Chương ${ch.chapterNumber} • ${doneSubCount}/${ch.subUnits.length} phần`,
+                                  `第${ch.chapterNumber}章 • ${doneSubCount}/${ch.subUnits.length}小节`
                                 )}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                              </p>
+                              <h4 className="text-sm font-extrabold leading-snug text-white mt-0.5">
+                                {ch.title}
+                              </h4>
+                            </div>
+                            <span
+                              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-xl shrink-0 whitespace-nowrap ${theme.pill}`}
+                            >
+                              {isChDone ? `✓ ${t('Xong', '完成')}` : `+${ch.xpReward} XP`}
+                            </span>
+                          </div>
+
+                          {/* Winding 3D S-curve Path for SubUnits */}
+                          <div className="flex flex-col items-center gap-4 pt-1 pb-2">
+                            {ch.subUnits.map((su) => {
+                              const offsetX = curveOffsets[globalNodeIndex % curveOffsets.length];
+                              globalNodeIndex++;
+                              const nodeKey = `${ch.chapterNumber}-${su.subUnitId}`;
+                              const isSuDone = isChDone || completedSubs.includes(su.subUnitId);
+                              const isNextSu = isNextCh && !isSuDone && su.subUnitId === nextRecommendedSub;
+                              const isOpen = activeNodeKey === nodeKey;
+
+                              return (
+                                <div
+                                  key={su.subUnitId}
+                                  ref={isNextSu ? nextNodeRef : undefined}
+                                  className="w-full flex flex-col items-center"
+                                >
+                                  <div
+                                    className="relative flex flex-col items-center transition-transform"
+                                    style={{ transform: `translateX(${offsetX}px)` }}
+                                  >
+                                    {isNextSu && !isOpen && (
+                                      <div className="mb-1.5 px-3 py-1 rounded-xl bg-white border-2 border-pink-300 text-rose-600 text-[10.5px] font-extrabold uppercase tracking-wider shadow-md animate-bounce relative">
+                                        {t('Bắt đầu', '开始')}
+                                        <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-2.5 h-2.5 bg-white border-r-2 border-b-2 border-pink-300 rotate-45" />
+                                      </div>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setActiveNodeKey(isOpen ? null : nodeKey)
+                                      }
+                                      className={`w-[70px] h-[64px] rounded-full flex items-center justify-center transition-all duration-150 active:translate-y-[4px] active:border-b-2 shadow-lg ${
+                                        isSuDone
+                                          ? 'bg-emerald-400 hover:bg-emerald-400 border-b-[6px] border-b-emerald-600 text-white shadow-emerald-200/70'
+                                          : isNextSu
+                                          ? `bg-gradient-to-b ${theme.banner} border-b-[6px] text-white ring-4 ${theme.ring}`
+                                          : 'bg-white hover:bg-pink-50 border-2 border-pink-200 border-b-[6px] border-b-pink-300 text-rose-500 shadow-pink-200/50'
+                                      }`}
+                                      aria-label={`${su.subUnitId}: ${su.title}`}
+                                    >
+                                      {isSuDone ? (
+                                        <CheckCircle2 className="w-7 h-7 stroke-[2.6]" />
+                                      ) : (
+                                        renderSubUnitNodeFace(su.subUnitId)
+                                      )}
+                                    </button>
+
+                                    <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-pink-200/80 text-[10.5px] font-extrabold text-rose-900 shadow-sm whitespace-nowrap">
+                                      {su.subUnitId}
+                                    </span>
+                                  </div>
+
+                                  {/* Duolingo-style centered popover card when a node is tapped */}
+                                  {isOpen && (
+                                    <div className="mt-2.5 w-full max-w-[300px] bg-white border-2 border-pink-200 rounded-2xl p-3.5 shadow-xl shadow-pink-200/50 animate-fade-in space-y-2.5">
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                          <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-rose-500 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full">
+                                            {t(`Phần ${su.subUnitId}`, `第${su.subUnitId}小节`)} • {su.lesson.exercises.length} {t('câu', '题')}
+                                          </span>
+                                          <h5 className="text-xs font-extrabold text-rose-950 leading-snug mt-1">
+                                            {su.title}
+                                          </h5>
+                                          <p className="text-[11px] text-rose-700/85 leading-snug mt-0.5">
+                                            {su.description}
+                                          </p>
+                                        </div>
+                                        <span className="text-[11px] font-extrabold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg shrink-0 whitespace-nowrap">
+                                          +{su.xpReward} XP
+                                        </span>
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const lvl = selectedPreview;
+                                          setSelectedPreview(null);
+                                          onStartChapter(lvl, ch, su);
+                                        }}
+                                        className={`w-full py-2.5 rounded-xl bg-gradient-to-r ${
+                                          isSuDone ? 'from-emerald-400 to-teal-500 border-b-4 border-b-emerald-700' : `${theme.cta} border-b-4`
+                                        } text-white font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 shadow-md active:translate-y-0.5 active:border-b-2 transition`}
+                                      >
+                                        <Play className="w-3.5 h-3.5 fill-white" />
+                                        {isSuDone ? t('Ôn tập lại', '再练一次') : t('Bắt đầu học', '开始学习')}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Final Level Review Trophy Node */}
+                    <div
+                      ref={isAllChaptersDone && !isReviewDone ? nextNodeRef : undefined}
+                      className="flex flex-col items-center pt-1 pb-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveNodeKey(activeNodeKey === 'review' ? null : 'review')
+                        }
+                        className={`w-[76px] h-[70px] rounded-full flex items-center justify-center transition-all duration-150 active:translate-y-[4px] active:border-b-2 shadow-lg ${
+                          isReviewDone
+                            ? 'bg-amber-400 border-b-[6px] border-b-amber-600 text-white shadow-amber-200/70'
+                            : isAllChaptersDone
+                            ? 'bg-gradient-to-b from-amber-400 to-orange-500 border-b-[6px] border-b-orange-700 text-white ring-4 ring-amber-200'
+                            : 'bg-amber-50 border-2 border-amber-300 border-b-[6px] border-b-amber-400 text-amber-600'
+                        }`}
+                        aria-label={t('Ôn tập Tổng hợp cuối Ải', '本关综合总复习')}
+                      >
+                        <Trophy className="w-8 h-8" />
+                      </button>
+                      <span className="mt-1.5 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10.5px] font-extrabold text-amber-800 whitespace-nowrap">
+                        🏆 {t('Ôn tổng hợp Ải', '本关总复习')}
+                      </span>
+
+                      {activeNodeKey === 'review' && (
+                        <div className="mt-2.5 w-full max-w-[300px] bg-white border-2 border-amber-300 rounded-2xl p-3.5 shadow-xl shadow-amber-200/40 animate-fade-in space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h5 className="text-xs font-extrabold text-rose-950">
+                                🏆 {t(`Ôn tập Tổng hợp Ải ${selectedPreview.levelNumber}`, `第${selectedPreview.levelNumber}关综合总复习`)}
+                              </h5>
+                              <p className="text-[11px] text-rose-700/85 mt-0.5 leading-snug">
+                                {selectedPreview.levelNumber === 0
+                                  ? t('30 câu tổng hợp thanh điệu, viết nét, bộ thủ & chữ vỡ lòng.', '30题综合复习声调、笔顺、部首与基础汉字。')
+                                  : t('48 câu tổng hợp nghe, nói, ghép câu, gõ phím & phản xạ Q&A.', '48题听说读写拼全面通关测试。')}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg shrink-0">
+                              +{selectedPreview.levelNumber === 0 ? 100 : 120} XP
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const lvl = selectedPreview;
+                              setSelectedPreview(null);
+                              onStartLevelReview(lvl);
+                            }}
+                            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 border-b-4 border-b-orange-700 text-white font-extrabold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 shadow-md active:translate-y-0.5 active:border-b-2 transition"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-white" />
+                            {isReviewDone ? t('Thi lại tổng hợp', '再测一次') : t('Vào kiểm tra tổng hợp', '进入总复习')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
                 );
-              })}
+              })()}
             </div>
 
             <div className="pt-3 mt-2 border-t border-pink-200/80 shrink-0">
