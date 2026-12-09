@@ -8,6 +8,7 @@ import {
 } from '../utils/speech';
 import confetti from 'canvas-confetti';
 import { VocabWord } from '../data/hsk1';
+import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 
 interface SpeakingCardProps {
   word: VocabWord;
@@ -16,6 +17,7 @@ interface SpeakingCardProps {
 
 export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) => {
   const [isListening, setIsListening] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [spokenText, setSpokenText] = useState('');
   const [status, setStatus] = useState<'idle' | 'success' | 'retry' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -46,18 +48,22 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
         setSpokenText(resultText);
         if (isFinal) {
           setIsListening(false);
+          setMicLevel(0);
           evaluateSpeech(resultText);
         }
       },
       (error) => {
         setIsListening(false);
+        setMicLevel(0);
         setErrorMessage(`Lỗi: ${error}`);
         setStatus('error');
       },
       () => {
         setIsListening(false);
+        setMicLevel(0);
       },
-      word.hanzi
+      word.hanzi,
+      { onLevelChange: setMicLevel }
     );
 
     recognizer.start();
@@ -122,7 +128,7 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
       </div>
 
       {/* Mic Button & Status */}
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center gap-2">
         <button
           onClick={handleStartSpeaking}
           disabled={isListening}
@@ -143,6 +149,7 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
             <Mic className="w-9 h-9" />
           )}
         </button>
+        {isListening && <LiveMicMeter level={micLevel} />}
       </div>
 
       {/* Recognition Results */}
@@ -152,6 +159,16 @@ export const SpeakingCard: React.FC<SpeakingCardProps> = ({ word, onSuccess }) =
           <p className="text-xl font-chinese font-bold text-white mt-0.5">"{spokenText}"</p>
         </div>
       )}
+
+      <div className="mt-3 w-full max-w-xs">
+        <PronunciationCoachBox
+          targetHanzi={word.hanzi}
+          targetPinyin={word.pinyin}
+          spokenText={spokenText}
+          hasFailed={status === 'retry'}
+          canRevealTarget={true}
+        />
+      </div>
 
       {/* Status Feedback Alerts */}
       {status === 'success' && (

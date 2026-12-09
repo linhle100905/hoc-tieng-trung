@@ -9,6 +9,7 @@ import {
   formatSpeedLabel
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { PinyinChartView } from './PinyinChartView';
@@ -69,6 +70,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [revealed, setRevealed] = useState(false);
   const [hasPlayedAudio, setHasPlayedAudio] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [spokenText, setSpokenText] = useState('');
   const [typedText, setTypedText] = useState('');
   const [result, setResult] = useState<'idle' | 'pass' | 'fail'>('idle');
@@ -219,6 +221,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         setSpokenText(transcript);
         if (isFinal) {
           setIsListening(false);
+          setMicLevel(0);
           if (drillMode === 'qa') {
             const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
             const isMeaningfulChineseReply =
@@ -238,12 +241,15 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
       },
       (err) => {
         setIsListening(false);
+        setMicLevel(0);
         setMicError(err);
       },
       () => {
         setIsListening(false);
+        setMicLevel(0);
       },
-      drillMode === 'qa' ? undefined : currentItem.targetHanzi
+      drillMode === 'qa' ? undefined : currentItem.targetHanzi,
+      { onLevelChange: setMicLevel }
     );
 
     recognizerRef.current = rec;
@@ -598,16 +604,28 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </div>
               )}
 
+              {isListening && (
+                <div className="flex justify-center">
+                  <LiveMicMeter level={micLevel} />
+                </div>
+              )}
+
               {spokenText && (
                 <div className="px-3 py-2 rounded-xl bg-pink-50/85 border border-pink-200/80 text-center">
                   <span className="text-[11.5px] text-rose-600 block">{t('Máy nghe được bạn nói:', '识别到你说：')}</span>
                   <span className="text-base font-bold font-chinese text-rose-950">{spokenText}</span>
-                  {isListening && (
-                    <span className="text-[10.5px] text-amber-600 font-semibold block mt-0.5">
-                      {t('Hãy đọc tiếp cho hết câu (tự kiểm tra sau ~5.5s)', '请继续读完完整句子（约5.5秒后自动评分）')}
-                    </span>
-                  )}
                 </div>
+              )}
+
+              {drillMode !== 'dictation' && (
+                <PronunciationCoachBox
+                  targetHanzi={currentItem.targetHanzi}
+                  targetPinyin={currentItem.targetPinyin}
+                  spokenText={spokenText}
+                  hasFailed={result === 'fail'}
+                  canRevealTarget={revealed || result === 'pass' || result === 'fail'}
+                  speed={speed}
+                />
               )}
 
               {micError && (

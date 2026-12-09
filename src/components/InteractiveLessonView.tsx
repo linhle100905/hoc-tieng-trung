@@ -28,6 +28,7 @@ import {
   formatSpeedLabel
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import {
   verifyPinyinAnswer,
   applyToneToLastSyllable,
@@ -69,6 +70,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [spokenResult, setSpokenResult] = useState('');
   const [speakRate, setSpeakRate] = useState<SpeechSpeed>(0.7);
   const [hideSpeakPinyin, setHideSpeakPinyin] = useState(false);
@@ -199,17 +201,21 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         setSpokenResult(text);
         if (isFinal) {
           setIsListeningMic(false);
+          setMicLevel(0);
           verifySpeech(text);
         }
       },
       (err) => {
         setIsListeningMic(false);
+        setMicLevel(0);
         setErrorMessage(err);
       },
       () => {
         setIsListeningMic(false);
+        setMicLevel(0);
       },
-      currentExercise.targetHanzi
+      currentExercise.targetHanzi,
+      { onLevelChange: setMicLevel }
     );
 
     recognizerRef.current = recognizer;
@@ -919,7 +925,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </div>
             )}
 
-            <div className="pt-2 flex flex-col items-center">
+            <div className="pt-2 flex flex-col items-center gap-2">
               <button
                 onClick={handleStartMic}
                 aria-label={t('Micro thu âm', '麦克风录音')}
@@ -932,19 +938,29 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               >
                 <Mic className="w-8 h-8" />
               </button>
+              {isListeningMic && <LiveMicMeter level={micLevel} />}
             </div>
 
             {spokenResult && (
               <div className="p-2.5 rounded-xl bg-white/82 border border-pink-200/80 text-xs w-full">
                 {t('Máy nghe:', '识别结果：')}{' '}
                 <strong className="text-rose-950 font-chinese font-bold">"{spokenResult}"</strong>
-                {isListeningMic && (
-                  <span className="block text-[10.5px] text-amber-600 font-semibold mt-0.5">
-                    {t('Hãy đọc nốt cho hết câu (chờ ~5.5s trước khi kiểm tra)', '请继续读完完整句子（约5.5秒后自动检查）')}
-                  </span>
-                )}
               </div>
             )}
+
+            <PronunciationCoachBox
+              targetHanzi={currentExercise.targetHanzi || ''}
+              targetPinyin={currentExercise.targetPinyin}
+              spokenText={spokenResult}
+              hasFailed={checkStatus === 'wrong'}
+              canRevealTarget={
+                revealSpeakAnswer ||
+                checkStatus === 'wrong' ||
+                checkStatus === 'correct' ||
+                currentExercise.speakMode !== 'qaReflex'
+              }
+              speed={speakRate}
+            />
 
             {errorMessage && (
               <div className="p-3 rounded-2xl bg-amber-50/90 border border-amber-500/50 text-amber-800 text-xs flex items-start gap-2 text-left w-full animate-fade-in">

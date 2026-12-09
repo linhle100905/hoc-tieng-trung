@@ -22,6 +22,7 @@ import {
   SpeechSpeed
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
@@ -43,6 +44,8 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   const [isRolePlayMode, setIsRolePlayMode] = useState(true);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenTranscript, setSpokenTranscript] = useState('');
+  const [micLevel, setMicLevel] = useState(0);
+  const [micFailed, setMicFailed] = useState(false);
   const [micFeedback, setMicFeedback] = useState('');
   const [completedTurns, setCompletedTurns] = useState<number[]>([]);
   const [isFinished, setIsFinished] = useState(false);
@@ -66,6 +69,8 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     recognizerRef.current?.stop();
     recognizerRef.current = null;
     setIsListeningMic(false);
+    setMicLevel(0);
+    setMicFailed(false);
     setSpokenTranscript('');
     setMicFeedback('');
     return () => {
@@ -101,6 +106,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     }
 
     setMicFeedback('');
+    setMicFailed(false);
     setIsListeningMic(true);
     setSpokenTranscript('');
 
@@ -109,17 +115,21 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
         setSpokenTranscript(transcript);
         if (isFinal) {
           setIsListeningMic(false);
+          setMicLevel(0);
           checkSpeech(transcript);
         }
       },
       (error) => {
         setIsListeningMic(false);
+        setMicLevel(0);
         setMicFeedback(error);
       },
       () => {
         setIsListeningMic(false);
+        setMicLevel(0);
       },
-      currentTurn?.hanzi
+      currentTurn?.hanzi,
+      { onLevelChange: setMicLevel }
     );
 
     recognizerRef.current = recognizer;
@@ -131,6 +141,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
 
     if (isMatch) {
       soundFx.playSuccess();
+      setMicFailed(false);
       setMicFeedback('');
       confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
       const newCompleted = [...completedTurns, currentTurn.id];
@@ -151,6 +162,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
       }
     } else {
       soundFx.playWrong();
+      setMicFailed(true);
       setMicFeedback('Máy nghe chưa khớp câu mẫu. Bạn hãy đọc lại rõ hơn hoặc bấm "Bỏ qua →".');
     }
   };
@@ -361,6 +373,12 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               </button>
             </div>
 
+            {isListeningMic && (
+              <div className="mt-2 flex justify-center">
+                <LiveMicMeter level={micLevel} />
+              </div>
+            )}
+
             {spokenTranscript && (
               <p className="text-xs text-rose-600 mt-2">
                 {t('Máy nghe được:', '识别到：')} <strong className="text-rose-950 font-chinese">"{spokenTranscript}"</strong>
@@ -373,6 +391,17 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
                 <span>{micFeedback}</span>
               </div>
             )}
+
+            <div className="mt-2 w-full">
+              <PronunciationCoachBox
+                targetHanzi={currentTurn.hanzi}
+                targetPinyin={currentTurn.pinyin}
+                spokenText={spokenTranscript}
+                hasFailed={micFailed}
+                canRevealTarget={!hidePinyin || micFailed}
+                speed={speed}
+              />
+            </div>
           </div>
         ) : (
           /* Partner's Turn (Listen & Proceed) */

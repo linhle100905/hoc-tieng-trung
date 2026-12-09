@@ -21,6 +21,7 @@ import {
   formatSpeedLabel
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import { soundFx } from '../utils/soundFx';
 import { CLOUD_SYNC_EVENT } from '../utils/firebase';
@@ -80,6 +81,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
   const [isListeningMic, setIsListeningMic] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [spokenText, setSpokenText] = useState('');
   const [speechCheckStatus, setSpeechCheckStatus] = useState<'idle' | 'pass' | 'fail'>('idle');
   const [micError, setMicError] = useState('');
@@ -148,6 +150,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
         setSpokenText(text);
         if (isFinal) {
           setIsListeningMic(false);
+          setMicLevel(0);
           if (evaluateChineseSpeech(text, currentWord.hanzi)) {
             setSpeechCheckStatus('pass');
             soundFx.playSuccess();
@@ -165,12 +168,15 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
       },
       (err) => {
         setIsListeningMic(false);
+        setMicLevel(0);
         setMicError(err);
       },
       () => {
         setIsListeningMic(false);
+        setMicLevel(0);
       },
-      currentWord.hanzi
+      currentWord.hanzi,
+      { onLevelChange: setMicLevel }
     );
 
     recognizerRef.current = rec;
@@ -406,6 +412,12 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                         )}
                       </div>
 
+                      {isListeningMic && (
+                        <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
+                          <LiveMicMeter level={micLevel} />
+                        </div>
+                      )}
+
                       {/* Live Speech Result or Hint Toggle */}
                       {spokenText && (
                         <div
@@ -435,6 +447,15 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                           )}
                         </div>
                       )}
+
+                      <PronunciationCoachBox
+                        targetHanzi={currentWord.hanzi}
+                        targetPinyin={currentWord.pinyin}
+                        spokenText={spokenText}
+                        hasFailed={speechCheckStatus === 'fail'}
+                        canRevealTarget={true}
+                        speed={speed}
+                      />
 
                       {micError && (
                         <div

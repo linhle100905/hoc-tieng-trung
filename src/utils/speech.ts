@@ -375,7 +375,7 @@ export const isSpeechRecognitionSupported = (): boolean => {
 };
 
 // Normalize spoken/target Chinese text for resilient matching on mobile ASR
-const normalizeChineseForMatch = (input: string): string => {
+export const normalizeChineseForMatch = (input: string): string => {
   const digitMap: Record<string, string> = {
     '0': '零',
     '1': '一',
@@ -397,13 +397,15 @@ const normalizeChineseForMatch = (input: string): string => {
     '得': '的',
     '再': '在',
     '座': '坐',
-    '象': '像'
+    '象': '像',
+    '〇': '零',
+    '嘛': '吗'
   };
 
   return input
     .replace(/[0-9]/g, (d) => digitMap[d] || d)
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、；：“”‘’（）\s]/g, '')
-    .replace(/[她它作地得再座象]/g, (ch) => homophoneMap[ch] || ch)
+    .replace(/[她它作地得再座象〇嘛]/g, (ch) => homophoneMap[ch] || ch)
     .trim();
 };
 
@@ -507,12 +509,15 @@ const formatSpeechError = (errorCode: string): string => {
   }
 };
 
-const MATCHED_SILENCE_MS = 450;
-const COMPLETE_SILENCE_MS = 1100;
-const SHORT_WORD_GRACE_MS = 1400;
-const INCOMPLETE_GRACE_MS = 5500;
+export interface SpeechRecognizerOptions {
+  onLevelChange?: (level: number) => void;
+}
 
-// Speech Recognition helper
+const MATCHED_SETTLE_MS = 1150;
+const FREE_SPEECH_SETTLE_MS = 2200;
+const INITIAL_NO_SPEECH_PATIENCE_MS = 5200;
+
+// Speech Recognition helper with adaptive timing & live mic clarity monitoring
 export class ChineseSpeechRecognizer {
   private recognition: any = null;
   private accumulatedTranscript = '';
@@ -522,13 +527,116 @@ export class ChineseSpeechRecognizer {
   private hasError = false;
   private isStoppedByUser = false;
   private silenceTimer: number | null = null;
+  private startedAt = 0;
   private lastSpeechAt = 0;
+  private emptyNoSpeechRetries = 0;
+  private audioCaptureRetried = false;
+
+  // Optional Web Audio pre-conditioning & live amplitude monitor
+  private audioStream: MediaStream | null = null;
+  private audioCtx: AudioContext | null = null;
+  private levelRafTimer: number | null = null;
 
   private clearSilenceTimer() {
     if (this.silenceTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(this.silenceTimer);
       this.silenceTimer = null;
     }
+  }
+
+  private emitLevel(level: number) {
+    try {
+      this.options?.onLevelChange?.(Math.max(0, Math.min(1, level)));
+    } catch {
+      // ignore listener errors
+    }
+  }
+
+  private async startAudioMonitor() {
+    if (typeof window === 'undefined' || !navigator?.mediaDevices?.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+
+      if (this.isStoppedByUser || this.hasFinalized || this.hasError) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+
+      this.audioStream = stream;
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      this.audioCtx = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 85;
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.6;
+
+      source.connect(highpass);
+      highpass.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      this.levelRafTimer = window.setInterval(() => {
+        if (this.isStoppedByUser || this.hasFinalized || this.hasError) {
+          this.stopAudioMonitor();
+          return;
+        }
+        analyser.getByteTimeDomainData(data);
+        let sumSq = 0;
+        for (let i = 0; i < data.length; i++) {
+          const norm = (data[i] - 128) / 128;
+          sumSq += norm * norm;
+        }
+        const rms = Math.sqrt(sumSq / data.length);
+        const level = Math.min(1, rms * 6.5);
+        this.emitLevel(level);
+
+        // If learner is still actively voicing sounds while waiting to settle, extend window fluidly
+        if (rms > 0.032 && this.latestTranscript && !this.isFullMatchSoFar(this.latestTranscript)) {
+          this.lastSpeechAt = Date.now();
+          this.scheduleFinalizeCheck(this.latestTranscript);
+        }
+      }, 75);
+    } catch {
+      // Browser/iOS may block parallel getUserMedia + SpeechRecognition; SpeechRecognition continues independently
+    }
+  }
+
+  private stopAudioMonitor() {
+    if (this.levelRafTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.levelRafTimer);
+      this.levelRafTimer = null;
+    }
+    if (this.audioStream) {
+      this.audioStream.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          // ignore
+        }
+      });
+      this.audioStream = null;
+    }
+    if (this.audioCtx) {
+      try {
+        void this.audioCtx.close();
+      } catch {
+        // ignore
+      }
+      this.audioCtx = null;
+    }
+    this.emitLevel(0);
   }
 
   private isFullMatchSoFar(transcript: string): boolean {
@@ -548,24 +656,40 @@ export class ChineseSpeechRecognizer {
     return this.targetText ? normalizeChineseForMatch(this.targetText).length : 0;
   }
 
-  private getIncompleteWaitMs(): number {
-    const len = this.getTargetCleanLength();
-    if (len > 0 && len <= 3) return SHORT_WORD_GRACE_MS;
-    return INCOMPLETE_GRACE_MS;
+  /**
+   * Adaptive waiting duration tailored to natural breathing & speaking progress,
+   * rather than rigid instant cutoffs.
+   */
+  private getAdaptiveWaitMs(transcript: string): number {
+    const cleanSpokenLen = normalizeChineseForMatch(transcript).length;
+
+    if (!this.targetText) {
+      // Free-form mode (AI Chat / Q&A): extra comfort for longer thoughts
+      const extraClauseWait = Math.min(1400, cleanSpokenLen * 110);
+      return FREE_SPEECH_SETTLE_MS + extraClauseWait;
+    }
+
+    if (this.isFullMatchSoFar(transcript)) {
+      // Already matched -> give a comfortable pause before locking in pass
+      return MATCHED_SETTLE_MS;
+    }
+
+    const targetLen = this.getTargetCleanLength();
+    if (targetLen <= 3) {
+      // Short word: give plenty of room to finish or repeat clearly
+      return cleanSpokenLen === 0 ? 3600 : 2600;
+    }
+
+    // Multi-character sentence: base patience + flexible allowance per remaining character
+    const remainingChars = Math.max(1, targetLen - Math.min(targetLen, cleanSpokenLen));
+    return Math.min(7600, 3400 + remainingChars * 480);
   }
 
   private scheduleFinalizeCheck(transcript: string) {
     this.clearSilenceTimer();
     if (typeof window === 'undefined' || this.hasFinalized || this.hasError) return;
 
-    // Fast finalize when matched; short 1.4s wait on single 1-3 char words;
-    // 5.5s grace wait when speaker is mid-way through a multi-word sentence.
-    const waitMs = !this.targetText
-      ? COMPLETE_SILENCE_MS
-      : this.isFullMatchSoFar(transcript)
-      ? MATCHED_SILENCE_MS
-      : this.getIncompleteWaitMs();
-
+    const waitMs = this.getAdaptiveWaitMs(transcript);
     this.silenceTimer = window.setTimeout(() => {
       if (!this.hasFinalized && !this.hasError) {
         this.isStoppedByUser = true;
@@ -582,35 +706,51 @@ export class ChineseSpeechRecognizer {
     private onResult: (text: string, isFinal: boolean) => void,
     private onError: (error: string) => void,
     private onEnd: () => void,
-    private targetText?: string
+    private targetText?: string,
+    private options?: SpeechRecognizerOptions
   ) {
     if (isSpeechRecognitionSupported()) {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       this.recognition = new SpeechRecognition();
       this.recognition.lang = 'zh-CN';
-      this.recognition.continuous = false;
+      this.recognition.continuous = true;
       this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 3;
+      this.recognition.maxAlternatives = 5;
+
+      this.recognition.onsoundstart = () => {
+        this.lastSpeechAt = Date.now();
+        this.emitLevel(0.45);
+        if (this.latestTranscript) {
+          this.scheduleFinalizeCheck(this.latestTranscript);
+        }
+      };
+
+      this.recognition.onspeechstart = () => {
+        this.lastSpeechAt = Date.now();
+        this.emitLevel(0.7);
+        if (this.latestTranscript) {
+          this.scheduleFinalizeCheck(this.latestTranscript);
+        }
+      };
 
       this.recognition.onresult = (event: any) => {
         let baseSessionText = '';
         let matchedSessionText = '';
-        let isAnyFinal = false;
+        let isLatestSegmentFinal = false;
 
         for (let i = 0; i < event.results.length; ++i) {
           const result = event.results[i];
           const primary = (result[0]?.transcript || '').trim();
           const prevBase = baseSessionText;
           baseSessionText += primary;
-          if (result.isFinal) {
-            isAnyFinal = true;
+          if (i === event.results.length - 1 && result.isFinal) {
+            isLatestSegmentFinal = true;
           }
 
           if (this.targetText && !matchedSessionText) {
             for (let k = 0; k < result.length; k++) {
               const altText = (result[k]?.transcript || '').trim();
               if (!altText) continue;
-              // Prefer standalone segment or suffix if user re-spoke the right word after an error
               if (evaluateChineseSpeech(altText, this.targetText)) {
                 matchedSessionText = altText;
                 break;
@@ -628,7 +768,6 @@ export class ChineseSpeechRecognizer {
         let nextText = rawSession;
 
         if (this.targetText && rawSession && evaluateChineseSpeech(rawSession, this.targetText)) {
-          // User just read the correct sentence on its own -> drop any prior misrecognized prefix
           this.accumulatedTranscript = '';
           nextText = extractCleanMatchedSpeech(rawSession, this.targetText);
         } else {
@@ -642,20 +781,13 @@ export class ChineseSpeechRecognizer {
         this.currentSessionTranscript = rawSession;
         this.latestTranscript = nextText;
         this.lastSpeechAt = Date.now();
+        this.emitLevel(0.75);
         this.clearSilenceTimer();
 
-        if (isAnyFinal) {
-          // If there is a target sentence and speaker hasn't finished reading it yet,
-          // keep accumulating and give grace period (1.4s for short word, 5.5s for long sentence).
-          if (this.targetText && !this.isFullMatchSoFar(nextText) && !this.isStoppedByUser) {
-            this.accumulatedTranscript = nextText;
-            this.currentSessionTranscript = '';
-            this.onResult(nextText, false);
-            this.scheduleFinalizeCheck(nextText);
-            return;
-          }
-
+        // Even on segment final, keep flexible wait open unless user explicitly stopped mic!
+        if (isLatestSegmentFinal && this.isStoppedByUser) {
           this.hasFinalized = true;
+          this.stopAudioMonitor();
           this.onResult(nextText, true);
           return;
         }
@@ -667,50 +799,75 @@ export class ChineseSpeechRecognizer {
       };
 
       this.recognition.onerror = (event: any) => {
-        // Ignore harmless no-speech while waiting in grace period if we already captured partial text
-        if (
-          event?.error === 'no-speech' &&
-          this.targetText &&
-          this.accumulatedTranscript &&
-          !this.isStoppedByUser &&
-          Date.now() - this.lastSpeechAt < this.getIncompleteWaitMs()
-        ) {
+        const errCode = event?.error || 'unknown';
+
+        // If hardware conflict between audio monitor & recognition occurs, release monitor and retry cleanly once
+        if (errCode === 'audio-capture' && this.audioStream && !this.audioCaptureRetried && !this.isStoppedByUser) {
+          this.audioCaptureRetried = true;
+          this.stopAudioMonitor();
+          try {
+            this.recognition.start();
+            return;
+          } catch {
+            // Fall through if unable to restart
+          }
+        }
+
+        // Patiently ignore early no-speech if user just tapped Mic or is pausing mid-sentence
+        const now = Date.now();
+        const withinInitialPatience = !this.latestTranscript && now - this.startedAt < INITIAL_NO_SPEECH_PATIENCE_MS;
+        const withinMidSentenceGrace =
+          Boolean(this.latestTranscript) && now - this.lastSpeechAt < this.getAdaptiveWaitMs(this.latestTranscript);
+
+        if (errCode === 'no-speech' && !this.isStoppedByUser && (withinInitialPatience || withinMidSentenceGrace)) {
+          if (withinInitialPatience && this.emptyNoSpeechRetries < 2) {
+            this.emptyNoSpeechRetries += 1;
+            try {
+              this.recognition.stop();
+            } catch {
+              // ignore
+            }
+          }
           return;
         }
+
         this.clearSilenceTimer();
+        this.stopAudioMonitor();
         this.hasError = true;
         ensurePlaybackAudioSession();
-        const friendlyMsg = formatSpeechError(event.error || 'unknown');
+        const friendlyMsg = formatSpeechError(errCode);
         if (friendlyMsg) {
           this.onError(friendlyMsg);
         }
       };
 
       this.recognition.onend = () => {
-        // If browser ended mic early while user is still within the grace window on an incomplete sentence,
-        // automatically keep listening so user has full time to finish the sentence.
-        const graceMs = this.getIncompleteWaitMs();
-        const withinGraceWindow =
-          this.targetText &&
-          this.latestTranscript &&
-          !this.isFullMatchSoFar(this.latestTranscript) &&
+        const now = Date.now();
+        const currentWait = this.getAdaptiveWaitMs(this.latestTranscript);
+        const shouldContinueEarlyStop =
           !this.isStoppedByUser &&
           !this.hasFinalized &&
           !this.hasError &&
-          Date.now() - this.lastSpeechAt < graceMs - 300;
+          ((this.latestTranscript &&
+            (!this.targetText || !this.isFullMatchSoFar(this.latestTranscript)) &&
+            now - this.lastSpeechAt < currentWait - 250) ||
+            (!this.latestTranscript && now - this.startedAt < INITIAL_NO_SPEECH_PATIENCE_MS - 300));
 
-        if (withinGraceWindow) {
-          this.accumulatedTranscript = this.latestTranscript;
-          this.currentSessionTranscript = '';
+        if (shouldContinueEarlyStop) {
+          if (this.latestTranscript) {
+            this.accumulatedTranscript = this.latestTranscript;
+            this.currentSessionTranscript = '';
+          }
           try {
             this.recognition.start();
             return;
           } catch {
-            // Fall through and finalize if browser blocks immediate restart
+            // Fall through and finalize cleanly if browser disallows immediate restart
           }
         }
 
         this.clearSilenceTimer();
+        this.stopAudioMonitor();
         ensurePlaybackAudioSession();
         if (!this.hasFinalized && this.latestTranscript && !this.hasError) {
           this.hasFinalized = true;
@@ -720,7 +877,7 @@ export class ChineseSpeechRecognizer {
               : this.latestTranscript;
           this.onResult(finalOut, true);
         } else if (!this.hasFinalized && !this.latestTranscript && !this.hasError) {
-          this.onError('Chưa thu được giọng nói. Hãy nói ngay sau khi bấm Micro hoặc bấm "Bỏ qua câu nói".');
+          this.onError('Chưa thu được giọng nói. Hãy nói rõ sau khi bấm Micro hoặc bấm "Bỏ qua câu nói".');
         }
         this.onEnd();
       };
@@ -734,6 +891,7 @@ export class ChineseSpeechRecognizer {
           window.speechSynthesis.cancel();
         }
         this.clearSilenceTimer();
+        this.stopAudioMonitor();
         setRecordAudioSession();
         this.accumulatedTranscript = '';
         this.currentSessionTranscript = '';
@@ -741,11 +899,17 @@ export class ChineseSpeechRecognizer {
         this.hasFinalized = false;
         this.hasError = false;
         this.isStoppedByUser = false;
-        this.lastSpeechAt = Date.now();
+        this.emptyNoSpeechRetries = 0;
+        this.audioCaptureRetried = false;
+        const now = Date.now();
+        this.startedAt = now;
+        this.lastSpeechAt = now;
         this.recognition.start();
+        void this.startAudioMonitor();
       } catch (e) {
         console.warn('Speech recognition already started or error', e);
         this.clearSilenceTimer();
+        this.stopAudioMonitor();
         ensurePlaybackAudioSession();
         this.onError('Không thể bật Micro lúc này. Hãy thử lại hoặc bấm "Bỏ qua câu nói".');
         this.onEnd();
@@ -759,6 +923,7 @@ export class ChineseSpeechRecognizer {
   public stop() {
     this.isStoppedByUser = true;
     this.clearSilenceTimer();
+    this.stopAudioMonitor();
     if (this.recognition) {
       try {
         this.recognition.stop();

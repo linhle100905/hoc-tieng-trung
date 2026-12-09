@@ -12,6 +12,7 @@ import {
   SpeechSpeed
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { LiveMicMeter } from './PronunciationCoachBox';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateScenarioLabel, translatePartnerName } from '../utils/i18n';
 import {
@@ -63,6 +64,7 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
   const [speed, setSpeed] = useState<SpeechSpeed>(0.7);
   const [showScenarioMenu, setShowScenarioMenu] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState('');
 
   // Optional Gemini API Key settings drawer
@@ -169,16 +171,21 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         setInputText(transcript);
         if (isFinal && transcript.trim()) {
           setIsListening(false);
+          setMicLevel(0);
           handleSend(transcript);
         }
       },
       (err) => {
         setIsListening(false);
+        setMicLevel(0);
         setMicError(err);
       },
       () => {
         setIsListening(false);
-      }
+        setMicLevel(0);
+      },
+      undefined,
+      { onLevelChange: setMicLevel }
     );
 
     recognizerRef.current = rec;
@@ -363,6 +370,12 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
         <div className="p-2.5 rounded-2xl bg-amber-50/95 border border-amber-300 text-xs text-amber-800 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <span>{micError}</span>
+        </div>
+      )}
+
+      {isListening && (
+        <div className="flex justify-center">
+          <LiveMicMeter level={micLevel} />
         </div>
       )}
 
