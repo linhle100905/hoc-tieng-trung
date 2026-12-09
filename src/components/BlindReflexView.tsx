@@ -82,9 +82,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
   const scopedBanks = useMemo(() => {
     return ALL_TOPIC_BANKS.filter((b) => {
-      if (monthScope === 1) return b.levelNumber >= 1 && b.levelNumber <= 8;
-      if (monthScope === 2) return b.levelNumber >= 9 && b.levelNumber <= 16;
-      if (monthScope === 3) return b.levelNumber >= 17 && b.levelNumber <= 24;
+      if (monthScope === 1) return b.levelNumber >= 1 && b.levelNumber <= 9;
+      if (monthScope === 2) return b.levelNumber >= 10 && b.levelNumber <= 19;
+      if (monthScope === 3) return b.levelNumber >= 20 && b.levelNumber <= 28;
       return true;
     });
   }, [monthScope]);
@@ -369,7 +369,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           <div className="flex items-center gap-1">
             {(
               [
-                { id: 'all', label: t('24 Ải', '24关') },
+                { id: 'all', label: t('28 Ải', '28关') },
                 { id: 1, label: t('T1', '1月') },
                 { id: 2, label: t('T2', '2月') },
                 { id: 3, label: t('T3', '3月') }

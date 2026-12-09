@@ -11,13 +11,15 @@ interface HanziWriterProps {
   pinyin: string;
   hanViet: string;
   meaning: string;
+  onQuizPass?: () => void;
 }
 
 export const HanziWriterCard: React.FC<HanziWriterProps> = ({
   character,
   pinyin,
   hanViet,
-  meaning
+  meaning,
+  onQuizPass
 }) => {
   const { lang, t } = useLanguage();
   const pos = getWordPos(character);
@@ -103,6 +105,7 @@ export const HanziWriterCard: React.FC<HanziWriterProps> = ({
           spread: 60,
           origin: { y: 0.7 }
         });
+        onQuizPass?.();
       }
     });
   };

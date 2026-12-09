@@ -1,22 +1,23 @@
 import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
 import { CONVERSATION_LEVELS, LearningLevel } from '../data/conversations';
-import { ALL_LEVEL_CHAPTERS, LessonChapter } from '../data/lessonChapters';
-import { Lock, Unlock, CheckCircle2, Play, MessageSquare, X, ChevronRight, Calendar, Target } from 'lucide-react';
+import { ALL_LEVEL_CHAPTERS, LessonChapter, LessonSubUnit } from '../data/lessonChapters';
+import { Lock, Unlock, CheckCircle2, Play, MessageSquare, X, ChevronRight, ChevronDown, Calendar, Target } from 'lucide-react';
 import { useLanguage, translateDifficultyLabel } from '../utils/i18n';
 
 interface RoadmapViewProps {
   unlockedLevel: number;
   completedChaptersByLevel: Record<number, number[]>;
+  completedSubChaptersByLevel?: Record<number, string[]>;
   completedLevelReviews: number[];
-  onStartChapter: (level: LearningLevel, chapter: LessonChapter) => void;
+  onStartChapter: (level: LearningLevel, chapter: LessonChapter, subUnit?: LessonSubUnit) => void;
   onStartLevelReview: (level: LearningLevel) => void;
   onStartDialogue: (level: LearningLevel) => void;
 }
 
-type MonthFilter = 'all' | 1 | 2 | 3;
+type MonthFilter = 'all' | 0 | 1 | 2 | 3;
 
 const MONTH_PHASES: {
-  month: 1 | 2 | 3;
+  month: 0 | 1 | 2 | 3;
   labelVi: string;
   labelZh: string;
   range: [number, number];
@@ -27,36 +28,47 @@ const MONTH_PHASES: {
   badgeClass: string;
 }[] = [
   {
+    month: 0,
+    labelVi: 'Ải 0 • Nhập môn từ số 0',
+    labelZh: '第0关 • 零基础入门',
+    range: [0, 0],
+    subtitleVi: 'Pinyin, 4 Thanh điệu, 8 Nét viết & 12 Bộ thủ vàng',
+    subtitleZh: '声调拼音、基本笔画、笔顺与核心部首',
+    goalVi: 'Làm chủ thanh điệu bản xứ, tập viết từng nét và bộ chữ vỡ lòng',
+    goalZh: '掌握标准声调、一笔一划汉字书写与高频部首',
+    badgeClass: 'bg-pink-100 text-rose-700 border-pink-300'
+  },
+  {
     month: 1,
-    labelVi: 'Tháng 1 • Ải 1–8',
-    labelZh: '第1个月 • 第1–8关',
-    range: [1, 8],
-    subtitleVi: 'Sinh tồn & Giao tiếp nền tảng',
-    subtitleZh: '日常生存与基础交际',
-    goalVi: 'Chào hỏi, ăn uống, mua sắm, hỏi đường, khách sạn, công sở',
-    goalZh: '打招呼、点餐、购物、问路、酒店住宿、职场交流',
+    labelVi: 'Tháng 1 • Ải 1–9',
+    labelZh: '第1个月 • 第1–9关',
+    range: [1, 9],
+    subtitleVi: 'Sinh tồn, Số đếm & Giao tiếp nền tảng',
+    subtitleZh: '数字时间、日常生存与基础交际',
+    goalVi: 'Chào hỏi, tên tuổi, số đếm/ngày giờ, ăn uống, mua sắm, hỏi đường, khách sạn, công sở',
+    goalZh: '打招呼、数字时间、点餐、购物、问路、酒店住宿、职场交流',
     badgeClass: 'bg-pink-100 text-rose-700 border-pink-300'
   },
   {
     month: 2,
-    labelVi: 'Tháng 2 • Ải 9–16',
-    labelZh: '第2个月 • 第9–16关',
-    range: [9, 16],
-    subtitleVi: 'Đời sống, Thời gian & Nhắn tin Pinyin',
-    subtitleZh: '生活日常、时间与微信聊天',
-    goalVi: 'Giờ giấc, gia đình, thời tiết, thói quen, chat WeChat & Taobao',
-    goalZh: '时间安排、家庭、天气、日常习惯、微信与淘宝交流',
+    labelVi: 'Tháng 2 • Ải 10–19',
+    labelZh: '第2个月 • 第10–19关',
+    range: [10, 19],
+    subtitleVi: 'Đời sống, Du lịch & Nhắn tin Pinyin',
+    subtitleZh: '生活日常、出行租房与微信聊天',
+    goalVi: 'Hẹn hò, đổi tiền, gia đình, thời tiết, thói quen, WeChat, Taobao, cao tốc, học tiếng & thuê phòng',
+    goalZh: '约会、换汇、家庭、天气、习惯、微信网购、高铁机场与租房',
     badgeClass: 'bg-rose-100 text-rose-700 border-rose-300'
   },
   {
     month: 3,
-    labelVi: 'Tháng 3 • Ải 17–24',
-    labelZh: '第3个月 • 第17–24关',
-    range: [17, 24],
-    subtitleVi: 'Thực chiến HSK 2–3 & Đàm phán',
-    subtitleZh: 'HSK 2–3 实战与谈判表达',
-    goalVi: 'Sân bay, thuê nhà, cảm xúc, thể thao, du lịch, kinh doanh & kể chuyện',
-    goalZh: '机场出行、租房、情绪表达、运动、旅游、商务谈判与叙事',
+    labelVi: 'Tháng 3 • Ải 20–28',
+    labelZh: '第3个月 • 第20–28关',
+    range: [20, 28],
+    subtitleVi: 'Thực chiến HSK 2–3, Alipay, Hải quan & Bàn tiệc',
+    subtitleZh: 'HSK 2–3 实战、扫码支付、海关与职场谈判',
+    goalVi: 'Cảm xúc, thể thao, du lịch, đàm phán, kể chuyện, Alipay, visa hải quan, bàn ăn & phỏng vấn',
+    goalZh: '情绪、运动、旅游、商务、支付宝、海关签证、酒桌文化与面试处理',
     badgeClass: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300'
   }
 ];
@@ -222,10 +234,12 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
       })()}
 
       {phaseLevels.map((level, idx) => {
+        const levelChapters = ALL_LEVEL_CHAPTERS[level.levelNumber] || [];
+        const totalChCount = levelChapters.length || (level.levelNumber === 0 ? 4 : 6);
         const completedChapters = getCompletedChapters(level.levelNumber);
-        const isChaptersDone = completedChapters.length >= 4 || level.levelNumber < unlockedLevel;
-        const isUnlocked = freeExplore || level.levelNumber <= unlockedLevel;
-        const isCurrent = level.levelNumber === unlockedLevel && !isChaptersDone;
+        const isChaptersDone = completedChapters.length >= totalChCount || (level.levelNumber > 0 && level.levelNumber < unlockedLevel);
+        const isUnlocked = freeExplore || level.levelNumber === 0 || level.levelNumber <= unlockedLevel;
+        const isCurrent = (level.levelNumber === unlockedLevel || (level.levelNumber === 0 && !isChaptersDone && unlockedLevel === 1)) && !isChaptersDone;
 
         const isReviewDone = completedLevelReviews.includes(level.levelNumber);
         const isReviewUnlocked = freeExplore || isChaptersDone;
@@ -282,8 +296,8 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                 )}
 
                 {isUnlocked && (
-                  <div className="absolute -bottom-2.5 flex items-center gap-1 bg-white/95 px-2 py-0.5 rounded-full border border-pink-200 shadow">
-                    {[1, 2, 3, 4].map((ch) => (
+                  <div className="absolute -bottom-2.5 flex items-center gap-0.5 bg-white/95 px-2 py-0.5 rounded-full border border-pink-200 shadow">
+                    {Array.from({ length: totalChCount }, (_, k) => k + 1).map((ch) => (
                       <span
                         key={ch}
                         className={`w-1.5 h-1.5 rounded-full ${
@@ -302,7 +316,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                 </h4>
                 {isUnlocked && (
                   <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-500">
-                    {completedChapters.length}/4 {t('chương', '章节')}
+                    {completedChapters.length}/{totalChCount} {t('chương', '章节')}
                   </span>
                 )}
               </div>
@@ -369,6 +383,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
 export const RoadmapView: React.FC<RoadmapViewProps> = ({
   unlockedLevel,
   completedChaptersByLevel,
+  completedSubChaptersByLevel = {},
   completedLevelReviews,
   onStartChapter,
   onStartLevelReview,
@@ -376,6 +391,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 }) => {
   const { lang, t } = useLanguage();
   const [selectedPreview, setSelectedPreview] = useState<LearningLevel | null>(null);
+  const [expandedChapterNum, setExpandedChapterNum] = useState<number | null>(1);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('all');
   const [freeExplore, setFreeExplore] = useState<boolean>(() => {
     return localStorage.getItem('roadmap_free_explore') === '1';
@@ -390,19 +406,30 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   const getCompletedChapters = useCallback(
     (levelNumber: number): number[] => {
       const saved = completedChaptersByLevel[levelNumber] || [];
-      if (levelNumber < unlockedLevel && saved.length === 0) {
-        return [1, 2, 3, 4];
+      if (levelNumber > 0 && levelNumber < unlockedLevel && saved.length === 0) {
+        return (ALL_LEVEL_CHAPTERS[levelNumber] || []).map((c) => c.chapterNumber);
       }
       return saved;
     },
     [completedChaptersByLevel, unlockedLevel]
   );
 
+  const openLevelPreview = (lvl: LearningLevel) => {
+    const chs = ALL_LEVEL_CHAPTERS[lvl.levelNumber] || [];
+    const done = getCompletedChapters(lvl.levelNumber);
+    const nextCh = chs.find((c) => !done.includes(c.chapterNumber))?.chapterNumber || 1;
+    setExpandedChapterNum(nextCh);
+    setSelectedPreview(lvl);
+  };
+
   const totalCompletedChapters = CONVERSATION_LEVELS.reduce(
     (sum, lvl) => sum + getCompletedChapters(lvl.levelNumber).length,
     0
   );
-  const totalChapters = CONVERSATION_LEVELS.length * 4;
+  const totalChapters = CONVERSATION_LEVELS.reduce(
+    (sum, lvl) => sum + ((ALL_LEVEL_CHAPTERS[lvl.levelNumber] || []).length || 6),
+    0
+  );
   const totalReviewLevels = CONVERSATION_LEVELS.length;
   const doneReviewCount = completedLevelReviews.length;
   const progressPct = Math.round(
@@ -438,10 +465,10 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         <div className="mt-2">
           <div className="flex items-center justify-between text-[11.5px] mb-1">
             <span className="text-rose-900 font-bold">
-              {t('24 Ải •', '24关 •')}{' '}
+              {t(`${totalReviewLevels} Ải (0–28) •`, `${totalReviewLevels}关 (0–28) •`)}{' '}
               <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong>{' '}
               {t('chương', '章节')} •{' '}
-              <strong className="text-amber-600">{doneReviewCount}/24</strong>{' '}
+              <strong className="text-amber-600">{doneReviewCount}/{totalReviewLevels}</strong>{' '}
               {t('ôn ải', '总复习')}
             </span>
             <span className="font-extrabold text-rose-500">{progressPct}%</span>
@@ -455,10 +482,11 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </div>
 
         {/* Month Filter Pills */}
-        <div className="grid grid-cols-4 gap-1 mt-2 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
+        <div className="grid grid-cols-5 gap-1 mt-2 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
           {(
             [
               { id: 'all', label: t('Tất cả', '全部') },
+              { id: 0, label: t('Số 0', '入门') },
               { id: 1, label: t('Tháng 1', '第1月') },
               { id: 2, label: t('Tháng 2', '第2月') },
               { id: 3, label: t('Tháng 3', '第3月') }
@@ -495,10 +523,12 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                     {lang === 'zh' ? phase.labelZh : phase.labelVi}
                   </span>
                   <span className="text-[11px] text-rose-600/80 font-semibold whitespace-nowrap shrink-0">
-                    {t(
-                      `${phaseLevels.length} chủ đề • ${phaseLevels.length * 18} từ`,
-                      `${phaseLevels.length} 主题 • ${phaseLevels.length * 18} 词`
-                    )}
+                    {phase.month === 0
+                      ? t('1 ải vỡ lòng • 89 chữ lõi', '1个入门关 • 89个基础字')
+                      : t(
+                          `${phaseLevels.length} chủ đề • ${phaseLevels.length * 18} từ`,
+                          `${phaseLevels.length} 主题 • ${phaseLevels.length * 18} 词`
+                        )}
                   </span>
                 </div>
                 <h3 className="text-sm font-bold text-rose-950 mt-1">
@@ -513,7 +543,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 freeExplore={freeExplore}
                 getCompletedChapters={getCompletedChapters}
                 completedLevelReviews={completedLevelReviews}
-                onSelectLevel={(lvl) => setSelectedPreview(lvl)}
+                onSelectLevel={(lvl) => openLevelPreview(lvl)}
                 onStartLevelReview={(lvl) => onStartLevelReview(lvl)}
               />
             </div>
@@ -539,78 +569,158 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 {selectedPreview.icon}
               </div>
               <div className="min-w-0">
-                <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">
-                  {t(
-                    `Ải ${selectedPreview.levelNumber}/24 • 4 Chương bài tập`,
-                    `第 ${selectedPreview.levelNumber}/24 关 • 4 个练习章节`
-                  )}
-                </span>
+                {(() => {
+                  const chs = ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || [];
+                  const totalSubs = chs.reduce((s, c) => s + c.subUnits.length, 0);
+                  return (
+                    <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">
+                      {t(
+                        `Ải ${selectedPreview.levelNumber}/28 • ${chs.length} Chương • ${totalSubs} Phần nhỏ`,
+                        `第 ${selectedPreview.levelNumber}/28 关 • ${chs.length} 章 • ${totalSubs} 小节`
+                      )}
+                    </span>
+                  );
+                })()}
                 <h3 className="text-base font-extrabold text-rose-950 leading-snug">{selectedPreview.title}</h3>
               </div>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5 my-1">
               {(ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || []).map((ch) => {
+                const levelChapters = ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || [];
                 const completedChapters = getCompletedChapters(selectedPreview.levelNumber);
+                const completedSubs = completedSubChaptersByLevel[selectedPreview.levelNumber] || [];
                 const isChDone = completedChapters.includes(ch.chapterNumber);
-                const nextRecommended =
-                  [1, 2, 3, 4].find((n) => !completedChapters.includes(n)) || 1;
-                const isNext = !isChDone && ch.chapterNumber === nextRecommended;
+                const doneSubCount = isChDone
+                  ? ch.subUnits.length
+                  : ch.subUnits.filter((su) => completedSubs.includes(su.subUnitId)).length;
+                const nextRecommendedCh =
+                  levelChapters.find((c) => !completedChapters.includes(c.chapterNumber))?.chapterNumber || 1;
+                const isNextCh = !isChDone && ch.chapterNumber === nextRecommendedCh;
+                const isExpanded = expandedChapterNum === ch.chapterNumber;
+                const nextRecommendedSub =
+                  ch.subUnits.find((su) => !completedSubs.includes(su.subUnitId))?.subUnitId ||
+                  ch.subUnits[0]?.subUnitId;
 
                 return (
-                  <button
+                  <div
                     key={ch.chapterNumber}
-                    onClick={() => {
-                      const lvl = selectedPreview;
-                      setSelectedPreview(null);
-                      onStartChapter(lvl, ch);
-                    }}
-                    className={`w-full text-left p-3 rounded-2xl border transition active:scale-[0.98] flex items-center gap-3 ${
-                      isNext
-                        ? 'bg-pink-50/95 border-pink-400 hover:bg-pink-100/80 shadow-md shadow-pink-200/50'
+                    className={`rounded-2xl border transition overflow-hidden ${
+                      isExpanded
+                        ? 'bg-pink-50/75 border-pink-300 shadow-md shadow-pink-200/40'
+                        : isNextCh
+                        ? 'bg-pink-50/95 border-pink-400 shadow-sm'
                         : isChDone
-                        ? 'bg-emerald-50/75 border-emerald-200 hover:bg-emerald-50'
-                        : 'bg-white/85 border-pink-200/80 hover:bg-pink-50/60'
+                        ? 'bg-emerald-50/75 border-emerald-200'
+                        : 'bg-white/85 border-pink-200/80'
                     }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
-                        isChDone
-                          ? 'bg-emerald-500 text-white'
-                          : isNext
-                          ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-sm'
-                          : 'bg-pink-100 text-rose-700 border border-pink-200'
-                      }`}
+                    {/* Accordion Chapter Header */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedChapterNum(isExpanded ? null : ch.chapterNumber)
+                      }
+                      className="w-full text-left p-3 flex items-center gap-2.5 active:bg-pink-100/50 transition"
                     >
-                      {isChDone ? <CheckCircle2 className="w-5 h-5" /> : ch.chapterNumber}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${ch.badgeColor}`}
-                        >
-                          {translateDifficultyLabel(ch.difficultyLabel, lang)}
-                        </span>
-                        <span className="text-[11px] text-rose-600/80 font-medium whitespace-nowrap">
-                          {ch.lesson.exercises.length} {t('câu', '题')} • +{ch.xpReward} XP
-                        </span>
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 ${
+                          isChDone
+                            ? 'bg-emerald-500 text-white'
+                            : isNextCh
+                            ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-sm'
+                            : 'bg-pink-100 text-rose-700 border border-pink-200'
+                        }`}
+                      >
+                        {isChDone ? <CheckCircle2 className="w-4 h-4" /> : ch.chapterNumber}
                       </div>
-                      <p className="text-xs font-bold text-rose-950 mt-1 leading-snug">
-                        {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}: {ch.title}
-                      </p>
-                    </div>
 
-                    <div className="shrink-0">
-                      {isNext ? (
-                        <span className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[11.5px] font-extrabold shadow-sm whitespace-nowrap">
-                          <Play className="w-3 h-3 fill-white" /> {t('Học', '开始')}
-                        </span>
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-rose-400" />
-                      )}
-                    </div>
-                  </button>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${ch.badgeColor}`}
+                          >
+                            {translateDifficultyLabel(ch.difficultyLabel, lang)}
+                          </span>
+                          <span className="text-[10.5px] text-rose-600/85 font-semibold whitespace-nowrap">
+                            {doneSubCount}/{ch.subUnits.length} {t('phần', '小节')}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-rose-950 mt-0.5 leading-snug">
+                          {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}: {ch.title}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0 text-rose-500">
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Expandable SubUnits List (1.1, 1.2, ...) */}
+                    {isExpanded && (
+                      <div className="px-2.5 pb-2.5 pt-1 space-y-1.5 border-t border-pink-200/70 bg-white/80">
+                        <p className="text-[11px] text-rose-700/85 px-1 pb-0.5 leading-snug">
+                          {ch.description}
+                        </p>
+                        {ch.subUnits.map((su) => {
+                          const isSuDone = isChDone || completedSubs.includes(su.subUnitId);
+                          const isNextSu = isNextCh && !isSuDone && su.subUnitId === nextRecommendedSub;
+                          return (
+                            <button
+                              key={su.subUnitId}
+                              onClick={() => {
+                                const lvl = selectedPreview;
+                                setSelectedPreview(null);
+                                onStartChapter(lvl, ch, su);
+                              }}
+                              className={`w-full text-left px-2.5 py-2 rounded-xl border flex items-center gap-2 transition active:scale-[0.98] ${
+                                isNextSu
+                                  ? 'bg-pink-50 border-pink-400 shadow-sm'
+                                  : isSuDone
+                                  ? 'bg-emerald-50/70 border-emerald-200'
+                                  : 'bg-white border-pink-200/80 hover:bg-pink-50/60'
+                              }`}
+                            >
+                              <span
+                                className={`px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold shrink-0 ${
+                                  isSuDone
+                                    ? 'bg-emerald-500 text-white'
+                                    : isNextSu
+                                    ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white'
+                                    : 'bg-pink-100 text-rose-700'
+                                }`}
+                              >
+                                {su.subUnitId}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[11.5px] font-bold text-rose-950 truncate">
+                                  {su.title}
+                                </p>
+                                <p className="text-[10.5px] text-rose-600/80 truncate">
+                                  {su.lesson.exercises.length} {t('câu', '题')} • +{su.xpReward} XP
+                                </p>
+                              </div>
+                              <div className="shrink-0">
+                                {isSuDone ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                ) : isNextSu ? (
+                                  <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-gradient-to-r from-pink-400 to-rose-400 text-white text-[10.5px] font-extrabold shadow-sm">
+                                    <Play className="w-2.5 h-2.5 fill-white" /> {t('Học', '学')}
+                                  </span>
+                                ) : (
+                                  <ChevronRight className="w-3.5 h-3.5 text-rose-400" />
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

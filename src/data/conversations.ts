@@ -1,3 +1,5 @@
+import { LEVEL_0_CONVERSATION } from './topicBankExtra';
+
 export interface DialogueTurn {
   id: number;
   speaker: 'A' | 'B';
@@ -22,7 +24,7 @@ export interface LearningLevel {
   keyVocab: { hanzi: string; pinyin: string; meaning: string }[];
 }
 
-export const CONVERSATION_LEVELS: LearningLevel[] = [
+const RAW_CONVERSATION_LEVELS: LearningLevel[] = [
   {
     id: 1,
     levelNumber: 1,
@@ -931,4 +933,113 @@ export const CONVERSATION_LEVELS: LearningLevel[] = [
       { id: 4, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '因为学会中文给了我很多机会，我的下一个目标是去中国旅游和工作！', pinyin: 'Yīnwèi xuéhuì Zhōngwén gěi le wǒ hěn duō jīhuì, wǒ de xià yígè mùbiāo shì qù Zhōngguó lǚyóu hé gōngzuò!', hanViet: 'Nhân vị học hội Trung văn cấp liễu ngã hấn đa cơ hội, ngã đích hạ nhất cá mục tiêu thị khứ Trung Quốc lữ du hòa công tác!', vietnamese: 'Vì biết tiếng Trung mang lại nhiều cơ hội, mục tiêu tiếp theo của tôi là sang Trung Quốc du lịch và làm việc!' }
     ]
   }
+];
+
+const EXTRA_CONVERSATION_LEVELS_25_TO_28: LearningLevel[] = [
+  {
+    id: 25,
+    levelNumber: 25,
+    title: 'Thanh toán Alipay/WeChat & Ngân hàng',
+    subtitle: 'Quét mã QR, liên kết thẻ & mở tài khoản',
+    icon: '💳',
+    color: 'from-cyan-500 to-blue-600',
+    xpReward: 120,
+    description: 'Làm chủ mọi tình huống chi tiêu không tiền mặt ở Trung Quốc: quét mã QR Alipay/WeChat, kiểm tra số dư và giao dịch tại ngân hàng.',
+    keyVocab: [
+      { hanzi: '支付宝', pinyin: 'Zhīfùbǎo', meaning: 'Ví Alipay' },
+      { hanzi: '扫码', pinyin: 'sǎomǎ', meaning: 'Quét mã QR' },
+      { hanzi: '转账', pinyin: 'zhuǎnzhàng', meaning: 'Chuyển khoản' },
+      { hanzi: '绑定', pinyin: 'bǎngdìng', meaning: 'Liên kết thẻ' }
+    ],
+    dialogue: [
+      { id: 1, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '请问，可以用支付宝扫码付款吗？', pinyin: 'Qǐngwèn, kěyǐ yòng Zhīfùbǎo sǎomǎ fùkuǎn ma?', hanViet: 'Thỉnh vấn, khả dĩ dụng Chi Phù Bảo tảo mã phó khoản ma?', vietnamese: 'Xin hỏi, có thể quét mã thanh toán bằng Alipay không ạ?' },
+      { id: 2, speaker: 'A', speakerName: 'Nhân viên thu ngân', avatar: '👩🏻‍💼', hanzi: '可以，请扫这边的二维码，一共八十五块。', pinyin: 'Kěyǐ, qǐng sǎo zhèbiān de èrwéimǎ, yígòng bāshíwǔ kuài.', hanViet: 'Khả dĩ, thỉnh tảo giá biên đích nhị duy mã, nhất cộng bát thập ngũ khối.', vietnamese: 'Được ạ, mời quét mã QR bên này, tổng cộng 85 tệ.' },
+      { id: 3, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '刚才绑定的银行卡转账成功了，请给我小票！', pinyin: 'Gāngcái bǎngdìng de yínhángkǎ zhuǎnzhàng chénggōng le, qǐng gěi wǒ xiǎopiào!', hanViet: 'Cương tài bảng định đích ngân hàng tạp chuyển trướng thành công liễu, thỉnh cấp ngã tiểu phiếu!', vietnamese: 'Thẻ ngân hàng vừa liên kết chuyển khoản thành công rồi, cho tôi xin hóa đơn nhé!' },
+      { id: 4, speaker: 'A', speakerName: 'Nhân viên thu ngân', avatar: '👩🏻‍💼', hanzi: '收款成功！这是您的小票，请收好。', pinyin: 'Shōukuǎn chénggōng! Zhè shì nín de xiǎopiào, qǐng shōuhǎo.', hanViet: 'Thu khoản thành công! Giá thị nẫm đích tiểu phiếu, thỉnh thu hảo.', vietnamese: 'Đã nhận tiền thành công! Đây là hóa đơn của anh/chị, xin giữ cẩn thận.' }
+    ]
+  },
+  {
+    id: 26,
+    levelNumber: 26,
+    title: 'Hải quan, Visa & Giấy tờ',
+    subtitle: 'Nhập cảnh, khai báo & đóng dấu hộ chiếu',
+    icon: '🛂',
+    color: 'from-slate-500 to-indigo-600',
+    xpReward: 120,
+    description: 'Tự tin đối đáp tại quầy hải quan sân bay, điền tờ khai nhập cảnh, lấy dấu vân tay và xử lý thủ tục gia hạn giấy tờ.',
+    keyVocab: [
+      { hanzi: '海关', pinyin: 'hǎiguān', meaning: 'Hải quan' },
+      { hanzi: '签证', pinyin: 'qiānzhèng', meaning: 'Visa / Thị thực' },
+      { hanzi: '入境', pinyin: 'rùjìng', meaning: 'Nhập cảnh' },
+      { hanzi: '填写', pinyin: 'tiánxiě', meaning: 'Điền thông tin' }
+    ],
+    dialogue: [
+      { id: 1, speaker: 'A', speakerName: 'Cán bộ hải quan', avatar: '👮🏻', hanzi: '请出示护照，你来中国的目的是什么？', pinyin: 'Qǐng chūshì hùzhào, nǐ lái Zhōngguó de mùdì shì shénme?', hanViet: 'Thỉnh xuất thị hộ chiếu, nhĩ lai Trung Quốc đích mục đích thị thập ma?', vietnamese: 'Xin xuất trình hộ chiếu, mục đích bạn đến Trung Quốc là gì?' },
+      { id: 2, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '我来旅游，入境表格已经填写并签名了。', pinyin: 'Wǒ lái lǚyóu, rùjìng biǎogé yǐjīng tiánxiě bìng qiānmíng le.', hanViet: 'Ngã lai lữ du, nhập cảnh biểu cách dĩ kinh điền tả tịnh thiêm danh liễu.', vietnamese: 'Tôi đến du lịch, tờ khai nhập cảnh đã điền và ký tên rồi ạ.' },
+      { id: 3, speaker: 'A', speakerName: 'Cán bộ hải quan', avatar: '👮🏻', hanzi: '你打算停留几天？请在这里按一下指纹。', pinyin: 'Nǐ dǎsuàn tíngliú jǐ tiān? Qǐng zài zhèlǐ àn yíxià zhǐwén.', hanViet: 'Nhĩ đả toán đình lưu kỷ thiên? Thỉnh tại giá lý án nhất hạ chỉ văn.', vietnamese: 'Bạn dự định lưu lại mấy ngày? Xin bấm dấu vân tay ở đây nhé.' },
+      { id: 4, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '停留十天，请问检查通过盖章了吗？谢谢您！', pinyin: 'Tíngliú shí tiān, qǐngwèn jiǎnchá tōngguò gàizhāng le ma? Xièxie nín!', hanViet: 'Đình lưu thập thiên, thỉnh vấn kiểm tra thông quá cái chương liễu ma? Tạ tạ nẫm!', vietnamese: 'Lưu lại 10 ngày ạ, xin hỏi kiểm tra xong và đóng dấu rồi phải không? Cảm ơn ngài!' }
+    ]
+  },
+  {
+    id: 27,
+    levelNumber: 27,
+    title: 'Văn hóa bàn ăn & Kết bạn',
+    subtitle: 'Tiệc tùng, mời rượu & giao lưu bản xứ',
+    icon: '🍻',
+    color: 'from-amber-500 to-rose-500',
+    xpReward: 120,
+    description: 'Giao tiếp tự nhiên trên bàn tiệc kiểu Trung Quốc: gọi món đặc sản, cụng ly chúc mừng, chọn khẩu vị và chia tiền (AA制).',
+    keyVocab: [
+      { hanzi: '干杯', pinyin: 'gānbēi', meaning: 'Cạn ly!' },
+      { hanzi: '请客', pinyin: 'qǐngkè', meaning: 'Mời khách, khao' },
+      { hanzi: 'AA制', pinyin: 'AA zhì', meaning: 'Chia đều tiền' },
+      { hanzi: '特色菜', pinyin: 'tèsècài', meaning: 'Món đặc sản' }
+    ],
+    dialogue: [
+      { id: 1, speaker: 'A', speakerName: 'Bạn Trung Quốc', avatar: '🧑🏻', hanzi: '今天大家聚会真热闹，先看看菜单点特色菜吧！', pinyin: 'Jīntiān dàjiā jùhuì zhēn rènao, xiān kànkan càidān diǎn tèsècài ba!', hanViet: 'Kim thiên đại gia tụ hội chân nhiệt náo, tiên khán khán thái đơn điểm đặc sắc thái ba!', vietnamese: 'Hôm nay mọi người tụ họp đông vui quá, xem menu gọi vài món đặc sản trước đi!' },
+      { id: 2, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '我平时习惯用筷子了，你喜欢什么口味？今天我请客！', pinyin: 'Wǒ píngshí xíguàn yòng kuàizi le, nǐ xǐhuan shénme kǒuwèi? Jīntiān wǒ qǐngkè!', hanViet: 'Ngã bình thời tập quán dụng khoái tử liễu, nhĩ hỉ hoan thập ma khẩu vị? Kim thiên ngã thỉnh khách!', vietnamese: 'Bình thường tôi quen dùng đũa rồi, bạn thích khẩu vị gì? Hôm nay tôi khao nhé!' },
+      { id: 3, speaker: 'A', speakerName: 'Bạn Trung Quốc', avatar: '🧑🏻', hanzi: '不用客气，咱们AA制吧！来，大家一起举杯祝贺一下！', pinyin: 'Búyòng kèqi, zánmen AA zhì ba! Lái, dàjiā yìqǐ jǔbēi zhùhè yíxià!', hanViet: 'Bất dụng khách khí, tàm môn AA chế ba! Lai, đại gia nhất khởi cử bôi chúc hạ nhất hạ!', vietnamese: 'Đừng khách sáo, tụi mình chia đều (AA) nhé! Nào, mọi người nâng ly chúc mừng nào!' },
+      { id: 4, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '太开心了，很高兴交到新朋友，大家干杯！', pinyin: 'Tài kāixīn le, hěn gāoxìng jiāodào xīn péngyou, dàjiā gānbēi!', hanViet: 'Thái khai tâm liễu, hấn cao hứng giao đáo tân bằng hữu, đại gia can bôi!', vietnamese: 'Vui quá đi, rất hân hạnh kết thêm bạn mới, mọi người cạn ly!' }
+    ]
+  },
+  {
+    id: 28,
+    levelNumber: 28,
+    title: 'Phỏng vấn & Xử lý sự cố',
+    subtitle: 'Trình bày năng lực & giải quyết khiếu nại',
+    icon: '🎖️',
+    color: 'from-fuchsia-500 to-purple-600',
+    xpReward: 150,
+    description: 'Cấp độ cao nhất chặng 3 tháng: giới thiệu thế mạnh trong phỏng vấn, đàm phán lương và bình tĩnh xử lý sự cố/bồi thường.',
+    keyVocab: [
+      { hanzi: '负责', pinyin: 'fùzé', meaning: 'Phụ trách' },
+      { hanzi: '优势', pinyin: 'yōushì', meaning: 'Thế mạnh' },
+      { hanzi: '解决', pinyin: 'jiějué', meaning: 'Giải quyết' },
+      { hanzi: '道歉', pinyin: 'dàoqiàn', meaning: 'Xin lỗi' }
+    ],
+    dialogue: [
+      { id: 1, speaker: 'A', speakerName: 'Trưởng phòng nhân sự', avatar: '👩🏻‍💼', hanzi: '看过你的简历了，在中文沟通和专业能力上你有什么优势？', pinyin: 'Kànguò nǐ de jiǎnlì le, zài Zhōngwén gōutōng hé zhuānyè nénglì shàng nǐ yǒu shénme yōushì?', hanViet: 'Khán quá nhĩ đích giản lịch liễu, tại Trung văn câu thông hòa chuyên nghiệp năng lực thượng nhĩ hữu thập ma ưu thế?', vietnamese: 'Tôi đã xem CV của bạn rồi, về giao tiếp tiếng Trung và năng lực chuyên môn bạn có thế mạnh gì?' },
+      { id: 2, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '我负责过客户项目，如果遇到投诉或故障，能立即确认并解决。', pinyin: 'Wǒ fùzé guò kèhù xiàngmù, rúguǒ yùdào tóusù huò gùzhàng, néng lìjí quèrèn bìng jiějué.', hanViet: 'Ngã phụ trách quá khách hộ hạng mục, như quả ngộ đáo đầu tố hoặc cố chướng, năng lập tức xác nhận tịnh giải quyết.', vietnamese: 'Tôi từng phụ trách dự án khách hàng, nếu gặp khiếu nại hay sự cố đều có thể xác nhận và giải quyết ngay.' },
+      { id: 3, speaker: 'A', speakerName: 'Trưởng phòng nhân sự', avatar: '👩🏻‍💼', hanzi: '非常好！那如果货物延误，需要向客户道歉和赔偿呢？', pinyin: 'Fēicháng hǎo! Nà rúguǒ huòwù yánwù, xūyào xiàng kèhù dàoqiàn hé péicháng ne?', hanViet: 'Phi thường hảo! Na như quả hóa vật diên ngộ, nhu yếu hướng khách hộ đạo khiểm hòa bồi thường ni?', vietnamese: 'Tuyệt lắm! Vậy nếu hàng bị trễ cần xin lỗi và bồi thường cho khách thì sao?' },
+      { id: 4, speaker: 'B', speakerName: 'Bạn (Người học)', avatar: '🙋🏻‍♂️', hanzi: '我们会先真诚道歉并按合同赔偿，保证继续长期合作！', pinyin: 'Wǒmen huì xiān zhēnchéng dàoqiàn bìng àn hétong péicháng, bǎozhèng jìxù chángqī hézuò!', hanViet: 'Ngã môn hội tiên chân thành đạo khiểm tịnh án hợp đồng bồi thường, bảo chứng kế tục trường kỳ hợp tác!', vietnamese: 'Chúng tôi sẽ xin lỗi chân thành trước rồi bồi thường theo hợp đồng, đảm bảo tiếp tục hợp tác lâu dài!' }
+    ]
+  }
+];
+
+const REORDERED_BASE_LEVELS: LearningLevel[] = [
+  RAW_CONVERSATION_LEVELS[0],
+  RAW_CONVERSATION_LEVELS[1],
+  RAW_CONVERSATION_LEVELS[10],
+  ...RAW_CONVERSATION_LEVELS.slice(2, 10),
+  ...RAW_CONVERSATION_LEVELS.slice(11),
+  ...EXTRA_CONVERSATION_LEVELS_25_TO_28
+].map((lvl, idx) => ({
+  ...lvl,
+  id: idx + 1,
+  levelNumber: idx + 1
+}));
+
+export const CONVERSATION_LEVELS: LearningLevel[] = [
+  LEVEL_0_CONVERSATION,
+  ...REORDERED_BASE_LEVELS
 ];

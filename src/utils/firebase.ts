@@ -50,6 +50,7 @@ export interface CloudProgress {
   username: string;
   unlockedLevel: number;
   completedChaptersByLevel: Record<number, number[]>;
+  completedSubChaptersByLevel?: Record<number, string[]>;
   completedLevelReviews?: number[];
   masteredWordIds: number[];
   completedGrammarIds: number[];
@@ -115,6 +116,7 @@ export function formatFirebaseAuthError(err: any): string {
 
 export function readLocalProgressSnapshot(displayName = '', username = ''): CloudProgress {
   let completedChaptersByLevel: Record<number, number[]> = {};
+  let completedSubChaptersByLevel: Record<number, string[]> = {};
   let completedLevelReviews: number[] = [];
   let masteredWordIds: number[] = [];
   let completedGrammarIds: number[] = [];
@@ -123,6 +125,11 @@ export function readLocalProgressSnapshot(displayName = '', username = ''): Clou
     completedChaptersByLevel = JSON.parse(localStorage.getItem('completed_chapters') || '{}');
   } catch {
     completedChaptersByLevel = {};
+  }
+  try {
+    completedSubChaptersByLevel = JSON.parse(localStorage.getItem('completed_subchapters') || '{}');
+  } catch {
+    completedSubChaptersByLevel = {};
   }
   try {
     completedLevelReviews = JSON.parse(localStorage.getItem('completed_level_reviews') || '[]');
@@ -147,6 +154,7 @@ export function readLocalProgressSnapshot(displayName = '', username = ''): Clou
     username,
     unlockedLevel: parseInt(localStorage.getItem('unlocked_level') || '1', 10) || 1,
     completedChaptersByLevel,
+    completedSubChaptersByLevel,
     completedLevelReviews,
     masteredWordIds,
     completedGrammarIds,
@@ -167,6 +175,9 @@ export function writeLocalProgressSnapshot(data: CloudProgress): void {
   try {
     localStorage.setItem('unlocked_level', String(data.unlockedLevel || 1));
     localStorage.setItem('completed_chapters', JSON.stringify(data.completedChaptersByLevel || {}));
+    if (data.completedSubChaptersByLevel) {
+      localStorage.setItem('completed_subchapters', JSON.stringify(data.completedSubChaptersByLevel));
+    }
     localStorage.setItem('completed_level_reviews', JSON.stringify(data.completedLevelReviews || []));
     localStorage.setItem('mastered_words', JSON.stringify(data.masteredWordIds || []));
     localStorage.setItem('completed_grammar_ids', JSON.stringify(data.completedGrammarIds || []));
@@ -196,6 +207,13 @@ export function mergeCloudAndLocalProgress(local: CloudProgress, cloud: CloudPro
     const num = Number(lvlKey);
     const combined = new Set([...(mergedChapters[num] || []), ...(arr || [])]);
     mergedChapters[num] = Array.from(combined).sort((a, b) => a - b);
+  }
+
+  const mergedSubChapters: Record<number, string[]> = { ...(cloud.completedSubChaptersByLevel || {}) };
+  for (const [lvlKey, arr] of Object.entries(local.completedSubChaptersByLevel || {})) {
+    const num = Number(lvlKey);
+    const combined = new Set([...(mergedSubChapters[num] || []), ...(arr || [])]);
+    mergedSubChapters[num] = Array.from(combined);
   }
 
   const mergedLevelReviews = Array.from(
@@ -263,6 +281,7 @@ export function mergeCloudAndLocalProgress(local: CloudProgress, cloud: CloudPro
     username: cloud.username || local.username,
     unlockedLevel: Math.max(local.unlockedLevel || 1, cloud.unlockedLevel || 1),
     completedChaptersByLevel: mergedChapters,
+    completedSubChaptersByLevel: mergedSubChapters,
     completedLevelReviews: mergedLevelReviews,
     masteredWordIds: mergedMastered,
     completedGrammarIds: mergedGrammar,

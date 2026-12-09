@@ -4,7 +4,7 @@ import { HSK2_VOCAB } from './data/hsk2';
 import { HSK3_VOCAB } from './data/hsk3';
 import { LearningLevel } from './data/conversations';
 import { InteractiveLesson } from './data/lessonExercises';
-import { ALL_LEVEL_CHAPTERS, LessonChapter, buildLevelReviewLesson } from './data/lessonChapters';
+import { ALL_LEVEL_CHAPTERS, LessonChapter, LessonSubUnit, buildLevelReviewLesson } from './data/lessonChapters';
 import { Flashcard } from './components/Flashcard';
 import { HanziWriterCard } from './components/HanziWriterCard';
 import { RoadmapView } from './components/RoadmapView';
@@ -61,7 +61,7 @@ type TabType = 'roadmap' | 'grammar' | 'reflex' | 'vocab' | 'srs';
 type HskLevelType = 'HSK 1' | 'HSK 2' | 'HSK 3';
 type VocabSubMode = 'flashcard' | 'write';
 
-const TOTAL_LEVELS = 24;
+const TOTAL_LEVELS = 28;
 
 export const App: React.FC = () => {
   const { lang, toggleLang, t } = useLanguage();
@@ -86,7 +86,18 @@ export const App: React.FC = () => {
     return {};
   });
 
-  // Completed post-level 48-question comprehensive reviews: [1, 2, ...]
+  // Completed sub-units per level: { [levelNumber]: ['1.1', '1.2', ...] }
+  const [completedSubChaptersByLevel, setCompletedSubChaptersByLevel] = useState<Record<number, string[]>>(() => {
+    try {
+      const saved = localStorage.getItem('completed_subchapters');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return {};
+  });
+
+  // Completed post-level comprehensive reviews: [0, 1, 2, ...]
   const [completedLevelReviews, setCompletedLevelReviews] = useState<number[]>(() => {
     try {
       const saved = localStorage.getItem('completed_level_reviews');
@@ -170,6 +181,10 @@ export const App: React.FC = () => {
   }, [completedChaptersByLevel]);
 
   useEffect(() => {
+    localStorage.setItem('completed_subchapters', JSON.stringify(completedSubChaptersByLevel));
+  }, [completedSubChaptersByLevel]);
+
+  useEffect(() => {
     localStorage.setItem('completed_level_reviews', JSON.stringify(completedLevelReviews));
   }, [completedLevelReviews]);
 
@@ -206,6 +221,7 @@ export const App: React.FC = () => {
             writeLocalProgressSnapshot(cloud);
             setUnlockedLevel(cloud.unlockedLevel || 1);
             setCompletedChaptersByLevel(cloud.completedChaptersByLevel || {});
+            setCompletedSubChaptersByLevel(cloud.completedSubChaptersByLevel || {});
             setCompletedLevelReviews(cloud.completedLevelReviews || []);
             setMasteredWordIds(cloud.masteredWordIds || []);
             setTotalXp(cloud.totalXp || 0);
@@ -232,6 +248,7 @@ export const App: React.FC = () => {
           // Reset state cleanly after Logout so another user on the same phone starts fresh
           setUnlockedLevel(1);
           setCompletedChaptersByLevel({});
+          setCompletedSubChaptersByLevel({});
           setCompletedLevelReviews([]);
           setMasteredWordIds([]);
           setTotalXp(0);
@@ -275,6 +292,7 @@ export const App: React.FC = () => {
   }, [
     unlockedLevel,
     completedChaptersByLevel,
+    completedSubChaptersByLevel,
     completedLevelReviews,
     masteredWordIds,
     totalXp,
@@ -360,6 +378,7 @@ export const App: React.FC = () => {
 
     const lvlNum = activeInteractiveLesson.levelNumber;
     const chNum = activeInteractiveLesson.chapterNumber;
+    const subUnitId = activeInteractiveLesson.subUnitId;
 
     if (activeInteractiveLesson.lessonKind === 'levelReview') {
       setCompletedLevelReviews((prev) =>
@@ -372,13 +391,31 @@ export const App: React.FC = () => {
     }
 
     if (chNum) {
-      setCompletedChaptersByLevel((prev) => {
-        const existing = prev[lvlNum] || [];
-        const updated = existing.includes(chNum)
-          ? existing
-          : [...existing, chNum].sort((a, b) => a - b);
-        return { ...prev, [lvlNum]: updated };
-      });
+      let allSubUnitsInChapterDone = true;
+      if (subUnitId) {
+        const chapterObj = (ALL_LEVEL_CHAPTERS[lvlNum] || []).find((c) => c.chapterNumber === chNum);
+        const chapterSubIds = chapterObj?.subUnits.map((su) => su.subUnitId) || [];
+        const existingSubs = completedSubChaptersByLevel[lvlNum] || [];
+        const nextSubs = existingSubs.includes(subUnitId)
+          ? existingSubs
+          : [...existingSubs, subUnitId];
+        setCompletedSubChaptersByLevel((prev) => ({
+          ...prev,
+          [lvlNum]: nextSubs
+        }));
+        allSubUnitsInChapterDone =
+          chapterSubIds.length === 0 || chapterSubIds.every((id) => nextSubs.includes(id));
+      }
+
+      if (allSubUnitsInChapterDone) {
+        setCompletedChaptersByLevel((prev) => {
+          const existing = prev[lvlNum] || [];
+          const updated = existing.includes(chNum)
+            ? existing
+            : [...existing, chNum].sort((a, b) => a - b);
+          return { ...prev, [lvlNum]: updated };
+        });
+      }
     } else if (lvlNum >= unlockedLevel) {
       setUnlockedLevel(Math.min(TOTAL_LEVELS + 1, lvlNum + 1));
     }
@@ -386,9 +423,10 @@ export const App: React.FC = () => {
 
   const handleDialogueCompleted = (completedLevelNum: number, xpEarned: number) => {
     awardXp(xpEarned);
+    const chNums = (ALL_LEVEL_CHAPTERS[completedLevelNum] || []).map((c) => c.chapterNumber);
     setCompletedChaptersByLevel((prev) => ({
       ...prev,
-      [completedLevelNum]: [1, 2, 3, 4]
+      [completedLevelNum]: chNums.length ? chNums : [1, 2, 3, 4, 5, 6]
     }));
     if (completedLevelNum >= unlockedLevel) {
       setUnlockedLevel(Math.min(TOTAL_LEVELS + 1, completedLevelNum + 1));
@@ -625,14 +663,26 @@ export const App: React.FC = () => {
           {activeInteractiveLesson ? (
             (() => {
               const lvlNum = activeInteractiveLesson.levelNumber;
+              const chaptersForLvl = ALL_LEVEL_CHAPTERS[lvlNum] || [];
+              const totalChCount = chaptersForLvl.length || (lvlNum === 0 ? 4 : 6);
+              const allSubUnits = chaptersForLvl.flatMap((c) => c.subUnits);
+              const currentSubId = activeInteractiveLesson.subUnitId;
+              const currentSubIdx = currentSubId
+                ? allSubUnits.findIndex((su) => su.subUnitId === currentSubId)
+                : -1;
+              const nextSubUnit =
+                currentSubIdx !== -1 && currentSubIdx < allSubUnits.length - 1
+                  ? allSubUnits[currentSubIdx + 1]
+                  : undefined;
+
               const currentCh = activeInteractiveLesson.chapterNumber;
-              const nextChNum = currentCh && currentCh < 4 ? currentCh + 1 : undefined;
+              const nextChNum = currentCh && currentCh < totalChCount ? currentCh + 1 : undefined;
               const nextChapterObj = nextChNum
-                ? (ALL_LEVEL_CHAPTERS[lvlNum] || []).find((c) => c.chapterNumber === nextChNum)
+                ? chaptersForLvl.find((c) => c.chapterNumber === nextChNum)
                 : undefined;
               const completedForLvl =
-                lvlNum < unlockedLevel && (completedChaptersByLevel[lvlNum] || []).length === 0
-                  ? 4
+                lvlNum > 0 && lvlNum < unlockedLevel && (completedChaptersByLevel[lvlNum] || []).length === 0
+                  ? totalChCount
                   : (completedChaptersByLevel[lvlNum] || []).length;
 
               return (
@@ -641,9 +691,17 @@ export const App: React.FC = () => {
                   onExit={() => setActiveInteractiveLesson(null)}
                   onComplete={handleInteractiveComplete}
                   completedChaptersCount={completedForLvl}
-                  nextChapterNumber={nextChNum}
+                  totalChaptersCount={totalChCount}
+                  nextChapterNumber={nextSubUnit?.chapterNumber ?? nextChNum}
+                  nextSubUnitLabel={
+                    nextSubUnit
+                      ? t(`Học tiếp Phần ${nextSubUnit.subUnitId}`, `继续学习第 ${nextSubUnit.subUnitId} 节`)
+                      : undefined
+                  }
                   onNextChapter={
-                    nextChapterObj
+                    nextSubUnit
+                      ? () => setActiveInteractiveLesson(nextSubUnit.lesson)
+                      : nextChapterObj
                       ? () => setActiveInteractiveLesson(nextChapterObj.lesson)
                       : undefined
                   }
@@ -667,9 +725,10 @@ export const App: React.FC = () => {
                 <RoadmapView
                   unlockedLevel={unlockedLevel}
                   completedChaptersByLevel={completedChaptersByLevel}
+                  completedSubChaptersByLevel={completedSubChaptersByLevel}
                   completedLevelReviews={completedLevelReviews}
-                  onStartChapter={(_lvl, chapter: LessonChapter) => {
-                    setActiveInteractiveLesson(chapter.lesson);
+                  onStartChapter={(_lvl, chapter: LessonChapter, subUnit?: LessonSubUnit) => {
+                    setActiveInteractiveLesson(subUnit ? subUnit.lesson : chapter.lesson);
                   }}
                   onStartLevelReview={(level) => {
                     const revLesson = buildLevelReviewLesson(level.levelNumber);

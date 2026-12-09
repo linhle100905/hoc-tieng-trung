@@ -5,6 +5,7 @@ export type ExerciseType =
   | 'listen'
   | 'speak'
   | 'fill'
+  | 'write'
   | 'pinyinInput'
   | 'pinyinToHanzi';
 
@@ -35,8 +36,10 @@ export interface InteractiveLesson {
   levelNumber: number;
   levelTitle: string;
   description: string;
-  chapterNumber?: 1 | 2 | 3 | 4;
+  chapterNumber?: 1 | 2 | 3 | 4 | 5 | 6;
   chapterTitle?: string;
+  subUnitId?: string;
+  subUnitTitle?: string;
   difficultyLabel?: string;
   xpReward?: number;
   lessonKind?: 'chapter' | 'levelReview';

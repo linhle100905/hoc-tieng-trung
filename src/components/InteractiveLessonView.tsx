@@ -28,6 +28,7 @@ import {
   formatSpeedLabel
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
+import { HanziWriterCard } from './HanziWriterCard';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import {
   verifyPinyinAnswer,
@@ -45,7 +46,9 @@ interface InteractiveLessonViewProps {
   onComplete: (xpEarned: number) => void;
   onNextChapter?: () => void;
   nextChapterNumber?: number;
+  nextSubUnitLabel?: string;
   completedChaptersCount?: number;
+  totalChaptersCount?: number;
   onStartLevelReview?: () => void;
   isLevelReviewDone?: boolean;
 }
@@ -56,7 +59,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   onComplete,
   onNextChapter,
   nextChapterNumber,
+  nextSubUnitLabel,
   completedChaptersCount,
+  totalChaptersCount,
   onStartLevelReview,
   isLevelReviewDone
 }) => {
@@ -145,7 +150,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   }, [stepIndex, currentExercise]);
 
   const handlePlayAudio = (text?: string) => {
-    if (text) speakChinese(text, 0.85);
+    if (text) speakChinese(text, speakRate);
   };
 
   // Word chip clicked in Scramble
@@ -238,7 +243,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   // Check Answer Handler
   const handleCheck = () => {
-    if (currentExercise.type === 'intro') {
+    if (currentExercise.type === 'intro' || currentExercise.type === 'write') {
       goToNextStep();
       return;
     }
@@ -313,6 +318,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
 
   const canCheck =
     currentExercise.type === 'intro' ||
+    currentExercise.type === 'write' ||
     (currentExercise.type === 'choice' && selectedChoiceId !== null) ||
     (currentExercise.type === 'listen' && selectedChoiceId !== null) ||
     (currentExercise.type === 'fill' && selectedChoiceId !== null) ||
@@ -324,7 +330,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   if (isFinished) {
     const rewardXp = lesson.xpReward || 25;
     const isLevelReview = lesson.lessonKind === 'levelReview';
-    const isAll4Done = (completedChaptersCount ?? 4) >= 4;
+    const totalChCount = totalChaptersCount ?? (lesson.levelNumber === 0 ? 4 : 6);
+    const isAllDone = (completedChaptersCount ?? totalChCount) >= totalChCount;
     return (
       <div className="flex flex-col items-center justify-center p-6 bg-white/82 rounded-3xl border border-pink-200/80 text-center shadow-2xl my-auto animate-fade-in pt-[max(48px,env(safe-area-inset-top,48px))] pb-[max(36px,env(safe-area-inset-bottom,36px))]">
         <div className="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500/40 rounded-full flex items-center justify-center mb-4">
@@ -338,8 +345,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               )
             : lesson.chapterNumber
             ? t(
-                `Hoàn Thành Chương ${lesson.chapterNumber}/4 • Ải ${lesson.levelNumber}`,
-                `完成第 ${lesson.chapterNumber}/4 章 • 第 ${lesson.levelNumber} 关`
+                `Hoàn Thành Chương ${lesson.chapterNumber}/${totalChCount}${lesson.subUnitId ? ` • Phần ${lesson.subUnitId}` : ''} • Ải ${lesson.levelNumber}`,
+                `完成第 ${lesson.chapterNumber}/${totalChCount} 章 • 第 ${lesson.levelNumber} 关`
               )
             : t('Hoàn Thành Bài Học!', '完成本节课程！')}
         </span>
@@ -358,8 +365,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 `太棒了！你已完成本关全部 ${lesson.exercises.length} 道综合复习题！`
               )
             : t(
-                'Bạn vừa tự tay vượt qua toàn bộ các thử thách trong chương này!',
-                '你已经顺利完成了本章节的全部挑战！'
+                'Bạn vừa tự tay vượt qua toàn bộ các thử thách trong bài học này!',
+                '你已经顺利完成了本节的全部挑战！'
               )}
         </p>
 
@@ -372,40 +379,40 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   `🔓 Đã hoàn tất Ải ${lesson.levelNumber} & mở khóa Ải tiếp theo!`,
                   `🔓 已通关第 ${lesson.levelNumber} 关并解锁下一关！`
                 )
-              : isAll4Done
+              : isAllDone
               ? isLevelReviewDone
                 ? t(
-                    `🎉 Đã xong 4/4 chương & Ôn tổng hợp Ải ${lesson.levelNumber}!`,
-                    `🎉 已完成第 ${lesson.levelNumber} 关 4/4 章及总复习！`
+                    `🎉 Đã xong ${totalChCount}/${totalChCount} chương & Ôn tổng hợp Ải ${lesson.levelNumber}!`,
+                    `🎉 已完成第 ${lesson.levelNumber} 关 ${totalChCount}/${totalChCount} 章及总复习！`
                   )
                 : t(
-                    `🎯 Đã xong 4/4 chương! Mở khóa Ải Ôn tập Tổng hợp Ải ${lesson.levelNumber}!`,
-                    `🎯 已完成 4/4 章！已解锁第 ${lesson.levelNumber} 关综合总复习！`
+                    `🎯 Đã xong ${totalChCount}/${totalChCount} chương! Mở khóa Ải Ôn tập Tổng hợp Ải ${lesson.levelNumber}!`,
+                    `🎯 已完成 ${totalChCount}/${totalChCount} 章！已解锁第 ${lesson.levelNumber} 关综合总复习！`
                   )
               : t(
-                  `📌 Tiến độ Ải ${lesson.levelNumber}: ${completedChaptersCount}/4 chương hoàn thành`,
-                  `📌 第 ${lesson.levelNumber} 关进度：已完成 ${completedChaptersCount}/4 章`
+                  `📌 Tiến độ Ải ${lesson.levelNumber}: ${completedChaptersCount}/${totalChCount} chương hoàn thành`,
+                  `📌 第 ${lesson.levelNumber} 关进度：已完成 ${completedChaptersCount}/${totalChCount} 章`
                 )}
           </p>
         </div>
 
         <div className="w-full max-w-xs space-y-2.5">
-          {!isLevelReview && isAll4Done && onStartLevelReview && (
+          {!isLevelReview && isAllDone && onStartLevelReview && (
             <button
               onClick={onStartLevelReview}
               className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-bold rounded-2xl text-sm shadow-xl shadow-rose-400/30 transition active:scale-95 flex items-center justify-center gap-1.5"
             >
-              {t(`🎯 Ôn tập Tổng hợp Ải ${lesson.levelNumber} (48 câu)`, `🎯 第 ${lesson.levelNumber} 关总复习 (48题)`)}{' '}
+              {t(`🎯 Ôn tập Tổng hợp Ải ${lesson.levelNumber}`, `🎯 第 ${lesson.levelNumber} 关总复习`)}{' '}
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
 
-          {onNextChapter && nextChapterNumber && (
+          {onNextChapter && (nextSubUnitLabel || nextChapterNumber) && (
             <button
               onClick={onNextChapter}
               className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-bold rounded-2xl text-sm shadow-xl shadow-green-600/30 transition active:scale-95 flex items-center justify-center gap-1.5"
             >
-              {t(`Học tiếp Chương ${nextChapterNumber}`, `继续学习第 ${nextChapterNumber} 章`)}{' '}
+              {nextSubUnitLabel || t(`Học tiếp Chương ${nextChapterNumber}`, `继续学习第 ${nextChapterNumber} 章`)}{' '}
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
@@ -413,7 +420,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <button
             onClick={onExit}
             className={`w-full py-3 font-bold rounded-2xl text-sm transition active:scale-95 ${
-              (onNextChapter && nextChapterNumber) || (!isLevelReview && isAll4Done && onStartLevelReview)
+              (onNextChapter && (nextSubUnitLabel || nextChapterNumber)) || (!isLevelReview && isAllDone && onStartLevelReview)
                 ? 'bg-white/85 hover:bg-pink-100/90 text-rose-900 border border-pink-200/90'
                 : 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white shadow-xl shadow-green-600/30'
             }`}
@@ -558,6 +565,19 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               </div>
             )}
 
+            {currentExercise.type === 'choice' && currentExercise.audioText && (
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <button
+                  onClick={() => handlePlayAudio(currentExercise.audioText)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-md shadow-rose-300/40 transition active:scale-95"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>{t('Nghe phát âm', '听发音')}</span>
+                </button>
+                <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
+              </div>
+            )}
+
             {currentExercise.targetHanzi && (
               <div className="text-center mb-3">
                 <div className="inline-flex flex-col items-center bg-white/88 backdrop-blur-md border border-pink-200 rounded-2xl px-6 py-3 shadow-md shadow-pink-200/40">
@@ -631,19 +651,23 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         {currentExercise.type === 'scramble' && (
           <div className="space-y-5 w-full max-w-sm mx-auto">
             {/* Vietnamese Target sentence */}
-            <div className="bg-white/82 p-4 rounded-2xl border border-pink-200/90 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-rose-600">Câu cần dịch:</p>
-                <p className="text-base font-bold text-rose-950 mt-0.5">
+            <div className="bg-white/82 p-4 rounded-2xl border border-pink-200/90 flex items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-rose-600">{t('Câu cần ghép:', '要拼的句子：')}</p>
+                <p className="text-base font-bold text-rose-950 mt-0.5 leading-snug">
                   "{currentExercise.targetVietnamese}"
                 </p>
               </div>
-              <button
-                onClick={() => handlePlayAudio(currentExercise.audioText)}
-                className="p-2 rounded-xl bg-white/85 text-rose-800 hover:text-rose-950"
-              >
-                <Volume2 className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
+                <button
+                  onClick={() => handlePlayAudio(currentExercise.audioText)}
+                  className="p-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-300/40 hover:opacity-95 transition active:scale-95"
+                  title={t('Nghe lại câu', '重听句子')}
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Answer Assembly Drop Zone */}
@@ -692,7 +716,22 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         {currentExercise.type === 'fill' && (
           <div className="space-y-4 w-full max-w-sm mx-auto">
             <div className="bg-white/82 p-4 rounded-2xl border border-pink-200/90">
-              <span className="text-xs text-rose-600">{currentExercise.dialogueContext}</span>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-xs text-rose-600 truncate">{currentExercise.dialogueContext}</span>
+                {currentExercise.audioText && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
+                    <button
+                      onClick={() => handlePlayAudio(currentExercise.audioText)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold shadow-sm active:scale-95 transition"
+                      title={t('Nghe câu điền từ', '听句子')}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>{t('Nghe', '听')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <div className="mt-2 text-lg font-chinese font-bold text-rose-950 flex flex-wrap items-center gap-1 leading-relaxed">
                 {currentExercise.dialogueSpeaker && (
                   <span className="text-xs font-sans text-amber-700 mr-1">
@@ -730,6 +769,31 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* 4B. WRITE TYPE (Tập viết chữ Hán trực tiếp trong bài học) */}
+        {currentExercise.type === 'write' && (
+          <div className="w-full max-w-sm mx-auto flex flex-col items-center gap-2">
+            {currentExercise.audioText && (
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  onClick={() => handlePlayAudio(currentExercise.audioText)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm transition active:scale-95"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>{t('Nghe phát âm', '听发音')}</span>
+                </button>
+                <SpeedMenuButton speed={speakRate} onChange={setSpeakRate} size="xs" />
+              </div>
+            )}
+            <HanziWriterCard
+              character={currentExercise.targetHanzi || '你'}
+              pinyin={currentExercise.targetPinyin || ''}
+              hanViet={currentExercise.hanViet || ''}
+              meaning={currentExercise.targetVietnamese || ''}
+              onQuizPass={() => setCheckStatus('correct')}
+            />
           </div>
         )}
 
@@ -1272,7 +1336,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 : 'bg-white/88 text-rose-400 cursor-not-allowed border border-pink-200/90'
             }`}
           >
-            {currentExercise.type === 'intro' ? t('Tiếp tục', '继续') : t('Kiểm tra', '检查')}
+            {currentExercise.type === 'intro' || currentExercise.type === 'write'
+              ? t('Tiếp tục', '继续')
+              : t('Kiểm tra', '检查')}
           </button>
         )}
       </div>
