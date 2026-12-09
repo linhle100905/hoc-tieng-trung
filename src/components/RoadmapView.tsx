@@ -493,9 +493,51 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   const [activeNodeKey, setActiveNodeKey] = useState<string | null>(null);
   const nextNodeRef = useRef<HTMLDivElement | null>(null);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('all');
+  const roadmapScrollRef = useRef<HTMLDivElement | null>(null);
+  const phaseRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const scrollLockUntilRef = useRef<number>(0);
   const [freeExplore, setFreeExplore] = useState<boolean>(() => {
     return localStorage.getItem('roadmap_free_explore') === '1';
   });
+
+  const handleSelectMonthTab = (tabId: MonthFilter) => {
+    setMonthFilter(tabId);
+    const container = roadmapScrollRef.current;
+    if (!container) return;
+    scrollLockUntilRef.current = Date.now() + 650;
+    if (tabId === 'all') {
+      container.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const target = phaseRefs.current[tabId];
+    if (target) {
+      const top =
+        target.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop;
+      container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  };
+
+  const handleRoadmapScroll = () => {
+    if (Date.now() < scrollLockUntilRef.current) return;
+    const container = roadmapScrollRef.current;
+    if (!container) return;
+    if (container.scrollTop < 24) {
+      setMonthFilter('all');
+      return;
+    }
+    const containerTop = container.getBoundingClientRect().top;
+    let active: MonthFilter = 0;
+    for (const p of MONTH_PHASES) {
+      const el = phaseRefs.current[p.month];
+      if (!el) continue;
+      if (el.getBoundingClientRect().top - containerTop <= 72) {
+        active = p.month;
+      }
+    }
+    setMonthFilter(active);
+  };
 
   const toggleFreeExplore = () => {
     const next = !freeExplore;
@@ -541,12 +583,8 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
     ((totalCompletedChapters + doneReviewCount) / (totalChapters + totalReviewLevels)) * 100
   );
 
-  const visiblePhases =
-    monthFilter === 'all' ? MONTH_PHASES : MONTH_PHASES.filter((p) => p.month === monthFilter);
-
   if (selectedPreview) {
     const levelChapters = ALL_LEVEL_CHAPTERS[selectedPreview.levelNumber] || [];
-    const totalSubs = levelChapters.reduce((s, c) => s + c.subUnits.length, 0);
     const completedChapters = getCompletedChapters(selectedPreview.levelNumber);
     const completedSubs = completedSubChaptersByLevel[selectedPreview.levelNumber] || [];
     const nextRecommendedCh =
@@ -561,45 +599,25 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 
     return (
       <div className="h-full min-h-0 flex flex-col animate-fade-in">
-        {/* Top Frosted Header Bar on Shared App Background */}
-        <div className="shrink-0 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl p-2.5 shadow-sm flex items-center gap-2.5">
+        {/* Compact Back Pill over Shared App Background */}
+        <div className="shrink-0 flex items-center justify-start pb-1">
           <button
             type="button"
             onClick={() => setSelectedPreview(null)}
-            className="p-2 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100 transition active:scale-95 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-pink-200/90 text-xs font-extrabold text-rose-700 hover:bg-pink-50 shadow-sm transition active:scale-95"
             aria-label={t('Quay lại Lộ trình 28 Ải', '返回28关路线')}
             title={t('Quay lại Lộ trình 28 Ải', '返回28关路线')}
           >
             <ArrowLeft className="w-4 h-4" />
+            <span>{t('Quay lại', '返回')}</span>
           </button>
-
-          <div
-            className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${selectedPreview.color} flex items-center justify-center text-xl shadow-sm shrink-0`}
-          >
-            {selectedPreview.icon}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <span className="block text-[10.5px] font-bold text-rose-500 uppercase tracking-wider truncate">
-              {t(
-                `Ải ${selectedPreview.levelNumber}/28 • ${levelChapters.length} Chương • ${totalSubs} Phần nhỏ`,
-                `第 ${selectedPreview.levelNumber}/28 关 • ${levelChapters.length} 章 • ${totalSubs} 小节`
-              )}
-            </span>
-            <h3 className="text-sm font-extrabold text-rose-950 leading-snug truncate">
-              {selectedPreview.title}
-            </h3>
-          </div>
         </div>
 
         {/* Transparent Winding 3D Duolingo Path directly over shared app photo background */}
-        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-5 px-1 py-3">
+        <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-5 px-1 py-2">
           {levelChapters.map((ch) => {
             const theme = CHAPTER_BANNER_THEMES[ch.chapterNumber] || CHAPTER_BANNER_THEMES[1];
             const isChDone = completedChapters.includes(ch.chapterNumber);
-            const doneSubCount = isChDone
-              ? ch.subUnits.length
-              : ch.subUnits.filter((su) => completedSubs.includes(su.subUnitId)).length;
             const isNextCh = !isChDone && ch.chapterNumber === nextRecommendedCh;
             const nextRecommendedSub =
               ch.subUnits.find((su) => !completedSubs.includes(su.subUnitId))?.subUnitId ||
@@ -613,10 +631,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-white/90">
-                      {t(
-                        `Chương ${ch.chapterNumber} • ${doneSubCount}/${ch.subUnits.length} phần`,
-                        `第${ch.chapterNumber}章 • ${doneSubCount}/${ch.subUnits.length}小节`
-                      )}
+                      {t(`Chương ${ch.chapterNumber}`, `第${ch.chapterNumber}章`)}
                     </p>
                     <h4 className="text-sm font-extrabold leading-snug text-white mt-0.5">
                       {ch.title}
@@ -822,26 +837,17 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </div>
 
         {/* Compact Overall Progress Bar */}
-        <div className="mt-2">
-          <div className="flex items-center justify-between text-[11.5px] mb-1">
-            <span className="text-rose-900 font-bold">
-              {t(`${totalReviewLevels} Ải (0–28) •`, `${totalReviewLevels}关 (0–28) •`)}{' '}
-              <strong className="text-rose-950">{totalCompletedChapters}/{totalChapters}</strong>{' '}
-              {t('chương', '章节')} •{' '}
-              <strong className="text-amber-600">{doneReviewCount}/{totalReviewLevels}</strong>{' '}
-              {t('ôn ải', '总复习')}
-            </span>
-            <span className="font-extrabold text-rose-500">{progressPct}%</span>
-          </div>
-          <div className="w-full h-2 bg-pink-100 rounded-full overflow-hidden border border-pink-200/80">
+        <div className="mt-2.5 flex items-center gap-2.5">
+          <div className="flex-1 h-2.5 bg-pink-100 rounded-full overflow-hidden border border-pink-200/80">
             <div
               className="h-full bg-gradient-to-r from-pink-400 via-rose-400 to-rose-500 transition-all duration-500 rounded-full"
               style={{ width: `${Math.max(progressPct, 3)}%` }}
             />
           </div>
+          <span className="text-xs font-extrabold text-rose-500 shrink-0">{progressPct}%</span>
         </div>
 
-        {/* Month Filter Pills */}
+        {/* Month Jump Tabs */}
         <div className="grid grid-cols-5 gap-1 mt-2 p-1 bg-pink-50/90 rounded-2xl border border-pink-200/80">
           {(
             [
@@ -854,7 +860,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
           ).map((tab) => (
             <button
               key={String(tab.id)}
-              onClick={() => setMonthFilter(tab.id)}
+              onClick={() => handleSelectMonthTab(tab.id)}
               className={`py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap transition ${
                 monthFilter === tab.id
                   ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-sm'
@@ -867,31 +873,28 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
         </div>
       </div>
 
-      {/* Scrollable Winding Roadmap Grouped by 3 Monthly Phases */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll w-full space-y-6 pb-10 px-1">
-        {visiblePhases.map((phase) => {
+      {/* Scrollable Winding Roadmap Grouped by Monthly Phases */}
+      <div
+        ref={roadmapScrollRef}
+        onScroll={handleRoadmapScroll}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden smooth-scroll w-full space-y-6 pb-10 px-1"
+      >
+        {MONTH_PHASES.map((phase) => {
           const phaseLevels = CONVERSATION_LEVELS.filter(
             (lvl) => lvl.levelNumber >= phase.range[0] && lvl.levelNumber <= phase.range[1]
           );
 
           return (
-            <div key={phase.month} className="w-full flex flex-col items-center">
-              {/* Phase Header Card */}
-              <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 mb-5 shadow-md shadow-pink-200/35">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${phase.badgeClass}`}>
-                    {lang === 'zh' ? phase.labelZh : phase.labelVi}
-                  </span>
-                  <span className="text-[11px] text-rose-600/80 font-semibold whitespace-nowrap shrink-0">
-                    {phase.month === 0
-                      ? t('1 ải vỡ lòng • 89 chữ lõi', '1个入门关 • 89个基础字')
-                      : t(
-                          `${phaseLevels.length} chủ đề • ${phaseLevels.length * 18} từ`,
-                          `${phaseLevels.length} 主题 • ${phaseLevels.length * 18} 词`
-                        )}
-                  </span>
-                </div>
-                <h3 className="text-sm font-bold text-rose-950 mt-1">
+            <div
+              key={phase.month}
+              ref={(el) => {
+                phaseRefs.current[phase.month] = el;
+              }}
+              className="w-full flex flex-col items-center"
+            >
+              {/* Clean Phase Header Card */}
+              <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-4 py-2.5 mb-5 shadow-md shadow-pink-200/35">
+                <h3 className="text-sm font-bold text-rose-950 text-center">
                   {lang === 'zh' ? phase.subtitleZh : phase.subtitleVi}
                 </h3>
               </div>
