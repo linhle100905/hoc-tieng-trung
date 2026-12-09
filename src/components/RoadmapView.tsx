@@ -689,10 +689,6 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
                               renderSubUnitNodeFace(su.subUnitId)
                             )}
                           </button>
-
-                          <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm border border-pink-200/90 text-[10.5px] font-extrabold text-rose-900 shadow-sm whitespace-nowrap">
-                            {su.subUnitId}
-                          </span>
                         </div>
 
                         {/* Duolingo-style centered popover card when a node is tapped */}
@@ -758,9 +754,6 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
             >
               <Trophy className="w-8 h-8" />
             </button>
-            <span className="mt-1.5 px-3 py-0.5 rounded-full bg-white/90 backdrop-blur-sm border border-amber-200 text-[10.5px] font-extrabold text-amber-800 whitespace-nowrap shadow-sm">
-              🏆 {t('Ôn tổng hợp Ải', '本关总复习')}
-            </span>
 
             {activeNodeKey === 'review' && (
               <div className="mt-2.5 w-full max-w-[300px] bg-white/92 backdrop-blur-md border-2 border-amber-300 rounded-2xl p-3.5 shadow-xl shadow-amber-200/40 animate-fade-in space-y-2.5">
