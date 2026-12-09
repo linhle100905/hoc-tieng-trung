@@ -44,39 +44,50 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-rose-50/90 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in">
-      <div className="bg-white/82 border border-pink-200/80 rounded-3xl w-full max-w-md h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="p-4 border-b border-pink-200/80 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100 transition active:scale-95 shrink-0"
-              aria-label={t('Quay lại thẻ từ', '返回词卡')}
-              title={t('Quay lại thẻ từ', '返回词卡')}
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div className="p-2 rounded-xl bg-blue-500/20 text-blue-600 shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-base font-bold text-rose-950 truncate">
-                {t('Từ điển', '词典')} {currentHskLevel}
-              </h3>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl bg-white/85 text-rose-600 hover:text-rose-950 transition active:scale-95 shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <div className="fixed inset-0 z-50 bg-pink-50 flex justify-center animate-fade-in">
+      <div className="relative h-full w-full max-w-md overflow-hidden flex flex-col border-x border-pink-200/80 shadow-2xl">
+        {/* Shared App Photo Background */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden bg-pink-50">
+          <img
+            src="/bg-hinh.jpg"
+            alt=""
+            className="w-full h-[120%] object-cover object-center -translate-y-[14%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-pink-100/20 via-transparent to-pink-100/25" />
         </div>
 
-        {/* Search bar */}
-        <div className="p-3 border-b border-pink-200/80 space-y-2">
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col p-3 gap-2 safe-area-header safe-area-bottom">
+          {/* Header */}
+          <div className="shrink-0 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100 transition active:scale-95 shrink-0"
+                aria-label={t('Quay lại thẻ từ', '返回词卡')}
+                title={t('Quay lại thẻ từ', '返回词卡')}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="p-1.5 rounded-xl bg-blue-500/20 text-blue-600 shrink-0">
+                <BookOpen className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-rose-950 truncate">
+                  {t('Từ điển', '词典')} {currentHskLevel}
+                </h3>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-xl bg-pink-50 text-rose-600 hover:text-rose-950 transition active:scale-95 shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Search bar */}
+          <div className="shrink-0 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl p-2.5 space-y-2 shadow-sm">
           <div className="relative">
             <Search className="w-4 h-4 text-rose-600 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -132,7 +143,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
         </div>
 
         {/* Word list */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <div className="flex-1 overflow-y-auto smooth-scroll p-1 space-y-2">
           {filteredWords.length === 0 ? (
             <div className="text-center py-12 text-rose-400 text-xs">
               {t(`Không tìm thấy từ vựng nào khớp với từ khóa "${searchQuery}"`, `未找到匹配“${searchQuery}”的词汇`)}
@@ -150,7 +161,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
                     onSelectWord(originalIndex);
                     onClose();
                   }}
-                  className="bg-pink-50/85 hover:bg-white/85 border border-pink-200/80 rounded-2xl p-3 flex items-center justify-between cursor-pointer transition active:scale-[0.99]"
+                  className="bg-white/86 backdrop-blur-md hover:bg-white/95 border border-pink-200/90 rounded-2xl p-3 flex items-center justify-between cursor-pointer transition active:scale-[0.99] shadow-sm"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-2xl font-chinese font-bold text-rose-950 min-w-[48px] shrink-0">
@@ -194,6 +205,7 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
               );
             })
           )}
+        </div>
         </div>
       </div>
     </div>
