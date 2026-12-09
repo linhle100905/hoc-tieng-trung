@@ -599,17 +599,16 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
 
     return (
       <div className="h-full min-h-0 flex flex-col animate-fade-in">
-        {/* Compact Back Pill over Shared App Background */}
+        {/* Compact Icon-Only Back Button over Shared App Background */}
         <div className="shrink-0 flex items-center justify-start pb-1">
           <button
             type="button"
             onClick={() => setSelectedPreview(null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-pink-200/90 text-xs font-extrabold text-rose-700 hover:bg-pink-50 shadow-sm transition active:scale-95"
+            className="p-2 rounded-xl bg-white/90 backdrop-blur-md border border-pink-200/90 text-rose-700 hover:bg-pink-50 shadow-sm transition active:scale-95"
             aria-label={t('Quay lại Lộ trình 28 Ải', '返回28关路线')}
             title={t('Quay lại Lộ trình 28 Ải', '返回28关路线')}
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('Quay lại', '返回')}</span>
+            <ArrowLeft className="w-5 h-5" />
           </button>
         </div>
 
@@ -885,9 +884,13 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
               }}
               className="w-full flex flex-col items-center"
             >
-              {/* Clean Phase Header Card */}
-              <div className="w-full bg-white/85 backdrop-blur-md border border-pink-200/90 rounded-2xl px-4 py-2.5 mb-5 shadow-md shadow-pink-200/35">
-                <h3 className="text-sm font-bold text-rose-950 text-center">
+              {/* Colored Duolingo-style Phase Header Banner */}
+              <div
+                className={`w-full rounded-2xl bg-gradient-to-r ${
+                  (CHAPTER_BANNER_THEMES[phase.month + 1] || CHAPTER_BANNER_THEMES[1]).banner
+                } border-b-4 px-4 py-3 mb-5 shadow-md text-white`}
+              >
+                <h3 className="text-sm font-extrabold text-white text-center leading-snug">
                   {lang === 'zh' ? phase.subtitleZh : phase.subtitleVi}
                 </h3>
               </div>

@@ -358,9 +358,11 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
           <button
             type="button"
             onClick={() => setInSession(false)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-800 hover:text-rose-950 active:scale-95 transition"
+            className="p-1.5 rounded-xl bg-pink-50 border border-pink-200 text-rose-700 hover:bg-pink-100 active:scale-95 transition"
+            aria-label={t('Quay lại', '返回')}
+            title={t('Quay lại', '返回')}
           >
-            <ArrowLeft className="w-4 h-4" /> {t('Quay lại', '返回')}
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-700 font-bold border border-purple-500/30">

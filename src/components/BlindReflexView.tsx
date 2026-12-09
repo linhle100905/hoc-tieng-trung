@@ -315,9 +315,11 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           <button
             type="button"
             onClick={() => setSubTab('reflex')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-800 hover:text-rose-950 active:scale-95 transition"
+            className="p-1.5 rounded-xl bg-pink-50 border border-pink-200/90 text-rose-700 hover:bg-pink-100 active:scale-95 transition"
+            aria-label={t('Quay lại Phản xạ', '返回反应训练')}
+            title={t('Quay lại Phản xạ', '返回反应训练')}
           >
-            <ArrowLeft className="w-4 h-4" /> {t('Quay lại Phản xạ', '返回反应训练')}
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <span className="text-[11px] font-bold text-rose-500 px-2">
             {t('Hội thoại AI', 'AI 模拟对话')}
@@ -338,9 +340,11 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
           <button
             type="button"
             onClick={() => setSubTab('reflex')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-800 hover:text-rose-950 active:scale-95 transition"
+            className="p-1.5 rounded-xl bg-pink-50 border border-pink-200/90 text-rose-700 hover:bg-pink-100 active:scale-95 transition"
+            aria-label={t('Quay lại Phản xạ', '返回反应训练')}
+            title={t('Quay lại Phản xạ', '返回反应训练')}
           >
-            <ArrowLeft className="w-4 h-4" /> {t('Quay lại Phản xạ', '返回反应训练')}
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <span className="text-[11px] font-bold text-rose-500 px-2">
             {t('Bảng Pinyin', '拼音声调表')}

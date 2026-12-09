@@ -188,10 +188,11 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
               }
               setShowLessonMenu(false);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95 transition"
+            className="p-1.5 rounded-xl bg-pink-50 border border-pink-200/90 text-rose-700 hover:bg-pink-100 active:scale-95 transition"
+            aria-label={pageMode === 'practice' ? t('Quay lại Lý thuyết', '返回语法讲解') : t('Quay lại Danh sách', '返回列表')}
+            title={pageMode === 'practice' ? t('Quay lại Lý thuyết', '返回语法讲解') : t('Quay lại Danh sách', '返回列表')}
           >
-            <ArrowLeft className="w-4 h-4" />{' '}
-            {pageMode === 'practice' ? t('Lý thuyết', '语法讲解') : t('Danh sách', '返回列表')}
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
