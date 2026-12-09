@@ -350,7 +350,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     (currentExercise.type === 'pinyinToHanzi' && hanziInputText.trim().length > 0) ||
     (currentExercise.type === 'speak' && checkStatus !== 'idle');
 
-  const totalChCount = totalChaptersCount ?? (lesson.levelNumber === 0 ? 4 : 6);
+  const totalChCount = totalChaptersCount ?? (lesson.levelNumber === 0 ? 5 : 6);
 
   if (isFinished) {
     const rewardXp = lesson.xpReward || 25;

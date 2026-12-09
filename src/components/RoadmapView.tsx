@@ -130,7 +130,7 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
 
       for (const lvl of phaseLevels) {
         const lvlKey = `lvl-${lvl.levelNumber}`;
-        const chCount = (ALL_LEVEL_CHAPTERS[lvl.levelNumber] || []).length || (lvl.levelNumber === 0 ? 4 : 6);
+        const chCount = (ALL_LEVEL_CHAPTERS[lvl.levelNumber] || []).length || (lvl.levelNumber === 0 ? 5 : 6);
         const completedChapters = getCompletedChapters(lvl.levelNumber);
         const isChaptersDone = completedChapters.length >= chCount || (lvl.levelNumber > 0 && lvl.levelNumber < unlockedLevel);
         const isLevelUnlocked = freeExplore || lvl.levelNumber === 0 || lvl.levelNumber <= unlockedLevel;
@@ -237,13 +237,12 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
 
       {phaseLevels.map((level, idx) => {
         const levelChapters = ALL_LEVEL_CHAPTERS[level.levelNumber] || [];
-        const totalChCount = levelChapters.length || (level.levelNumber === 0 ? 4 : 6);
+        const totalChCount = levelChapters.length || (level.levelNumber === 0 ? 5 : 6);
         const completedChapters = getCompletedChapters(level.levelNumber);
         const isChaptersDone = completedChapters.length >= totalChCount || (level.levelNumber > 0 && level.levelNumber < unlockedLevel);
         const isUnlocked = freeExplore || level.levelNumber === 0 || level.levelNumber <= unlockedLevel;
         const isCurrent = (level.levelNumber === unlockedLevel || (level.levelNumber === 0 && !isChaptersDone && unlockedLevel === 1)) && !isChaptersDone;
 
-        const isReviewDone = completedLevelReviews.includes(level.levelNumber);
         const lvlOffsetClass = idx % 2 === 0 ? '-translate-x-12' : 'translate-x-12';
 
         return (
@@ -310,16 +309,6 @@ const PhaseZigzagPath: React.FC<PhaseZigzagPathProps> = ({
                 <h4 className={`text-xs font-bold leading-snug ${isUnlocked ? 'text-rose-950' : 'text-rose-400'}`}>
                   {level.title}
                 </h4>
-                {isUnlocked && (
-                  <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-500">
-                    {completedChapters.length}/{totalChCount} {t('chương', '章节')}
-                    {isReviewDone
-                      ? ' • 🏆 ✓'
-                      : isChaptersDone
-                      ? ` • 🏆 ${t('Cần ôn', '待总复习')}`
-                      : ''}
-                  </span>
-                )}
               </div>
             </div>
           </React.Fragment>
@@ -372,10 +361,19 @@ const CHAPTER_BANNER_THEMES: Record<
 };
 
 function renderSubUnitNodeFace(subUnitId: string) {
-  if (subUnitId === '0.1' || subUnitId === '0.2' || subUnitId === '0.7' || subUnitId === '1.1' || subUnitId === '2.1' || subUnitId === '5.2') {
+  if (
+    subUnitId === '0.1' ||
+    subUnitId === '0.2' ||
+    subUnitId === '0.3' ||
+    subUnitId === '0.4' ||
+    subUnitId === '0.10' ||
+    subUnitId === '1.1' ||
+    subUnitId === '2.1' ||
+    subUnitId === '5.2'
+  ) {
     return <Headphones className="w-7 h-7" />;
   }
-  if (subUnitId === '0.3' || subUnitId === '0.4') {
+  if (subUnitId === '0.6' || subUnitId === '0.7') {
     return <PenTool className="w-6 h-6" />;
   }
   if (subUnitId === '4.1' || subUnitId === '4.2' || subUnitId === '4.3') {
@@ -384,10 +382,10 @@ function renderSubUnitNodeFace(subUnitId: string) {
   if (subUnitId === '6.1' || subUnitId === '6.2') {
     return <Mic className="w-7 h-7" />;
   }
-  if (subUnitId === '0.5' || subUnitId === '0.6' || subUnitId === '0.8' || subUnitId === '3.1') {
+  if (subUnitId === '0.8' || subUnitId === '0.9' || subUnitId === '0.11' || subUnitId === '3.1') {
     return <span className="font-chinese font-bold text-2xl leading-none">字</span>;
   }
-  if (subUnitId === '3.2' || subUnitId === '5.1') {
+  if (subUnitId === '0.5' || subUnitId === '3.2' || subUnitId === '5.1') {
     return <Star className="w-7 h-7" />;
   }
   return <BookOpen className="w-6 h-6" />;

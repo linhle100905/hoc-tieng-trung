@@ -665,7 +665,7 @@ export const App: React.FC = () => {
             (() => {
               const lvlNum = activeInteractiveLesson.levelNumber;
               const chaptersForLvl = ALL_LEVEL_CHAPTERS[lvlNum] || [];
-              const totalChCount = chaptersForLvl.length || (lvlNum === 0 ? 4 : 6);
+              const totalChCount = chaptersForLvl.length || (lvlNum === 0 ? 5 : 6);
               const allSubUnits = chaptersForLvl.flatMap((c) => c.subUnits);
               const currentSubId = activeInteractiveLesson.subUnitId;
               const currentSubIdx = currentSubId

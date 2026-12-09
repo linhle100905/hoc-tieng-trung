@@ -541,13 +541,13 @@ function makeSubUnit(
 }
 
 // =========================================================================
-// ẢI 0 (NHẬP MÔN TỪ SỐ 0): 4 CHƯƠNG x 2 PHẦN = 8 PHẦN (Mỗi phần 30–32 câu)
-// Chỉ lặp 2–3 âm/chữ dễ nhầm nhất, không lặp hàng loạt.
+// ẢI 0 (NHẬP MÔN TỪ SỐ 0): 5 CHƯƠNG x 11 PHẦN (Mỗi phần 30 câu)
+// Bao quát đủ 4 thanh điệu + thanh nhẹ, 23 thanh mẫu, vận mẫu khó & quy tắc j/q/x/y+ü
 // =========================================================================
 function createLevel0Chapters(): LessonChapter[] {
   const lvlTitle = 'Nhập môn: Pinyin, Bút thuận & Bộ thủ';
 
-  // Phần 0.1 (30 câu): 4 Thanh điệu chuẩn qua 4 nhóm âm tiết (ma / ba / yi / da)
+  // Phần 0.1 (30 câu): 4 Thanh điệu chuẩn + Thanh nhẹ (ma / ba / yi / da + 吗, 妈妈)
   const toneGrid = [
     { hanzi: '妈', pinyin: 'mā', hv: 'MÃ', meaning: 'Mẹ (Thanh 1: ngang cao đều)' },
     { hanzi: '麻', pinyin: 'má', hv: 'MA', meaning: 'Tê / Cây gai (Thanh 2: vút lên như dấu sắc/hỏi)' },
@@ -562,21 +562,25 @@ function createLevel0Chapters(): LessonChapter[] {
     { hanzi: '打', pinyin: 'dǎ', hv: 'ĐẢ', meaning: 'Đánh, gọi (dǎ - Thanh 3)' },
     { hanzi: '大', pinyin: 'dà', hv: 'ĐẠI', meaning: 'To lớn (dà - Thanh 4)' }
   ];
+  const neutralToneSamples = [
+    { hanzi: '吗', pinyin: 'ma', hv: 'MA', meaning: 'Trợ từ hỏi (Thanh nhẹ: đọc ngắn, nhẹ, không dấu)' },
+    { hanzi: '妈妈', pinyin: 'māma', hv: 'MÃ MA', meaning: 'Mẹ (chữ 2 đọc Thanh nhẹ ngắn gọn: mā-ma)' }
+  ];
 
   const su0_1 = makeSubUnit(
-    0, lvlTitle, 1, 'Thanh điệu & Phát âm Pinyin', '0.1',
-    '4 Thanh điệu cốt lõi', 'Chương 1 • 30 câu',
-    'Nắm vững 4 thanh điệu tiếng Trung chuẩn bản xứ qua 12 chữ minh họa.',
+    0, lvlTitle, 1, 'Thanh điệu, Thanh nhẹ & 23 Thanh mẫu', '0.1',
+    '4 Thanh điệu cốt lõi & Thanh nhẹ', 'Chương 1 • 30 câu',
+    'Nắm vững 4 thanh điệu chuẩn bản xứ và cách đọc Thanh nhẹ tự nhiên (吗, 妈妈).',
     35,
     [
-      ...toneGrid.slice(0, 8).map((t) => ({
+      ...[...toneGrid.slice(0, 6), ...neutralToneSamples].map((t) => ({
         id: 0, type: 'intro' as const,
         prompt: 'Nghe & nhớ cao độ thanh điệu:',
         targetHanzi: t.hanzi, targetPinyin: t.pinyin, hanViet: t.hv,
         targetVietnamese: t.meaning, audioText: t.hanzi,
-        tips: 'Bấm Loa nhiều lần để tai phân biệt rõ 4 đường đi của thanh điệu.'
+        tips: 'Bấm Loa nhiều lần để tai phân biệt rõ 4 đường đi của thanh điệu & thanh nhẹ.'
       })),
-      ...toneGrid.slice(0, 8).map((t) =>
+      ...[...toneGrid.slice(0, 6), ...neutralToneSamples].map((t) =>
         makeSpeakExercise(t.hanzi, t.pinyin, t.meaning, 'word', 'Đọc đúng cao độ thanh điệu vào Micro:')
       ),
       ...toneGrid.slice(0, 10).map((t, idx) => ({
@@ -589,9 +593,19 @@ function createLevel0Chapters(): LessonChapter[] {
           idx + 3
         )
       })),
-      // Gõ phiên âm + Lặp đúng 2 thanh hay nhầm (Thanh 2 vs Thanh 3)
+      // Gõ phiên âm + Câu hỏi Thanh nhẹ + Ôn thanh 3 dễ nhầm
       makePinyinInput('马', 'mǎ', 'Con ngựa (gõ ma3)'),
       makePinyinInput('麻', 'má', 'Cây gai (gõ ma2)'),
+      {
+        id: 0, type: 'choice',
+        prompt: 'Khi gặp Thanh nhẹ như "吗 (ma)" hoặc chữ thứ 2 trong "妈妈 (māma)", đọc thế nào cho đúng bản xứ?',
+        audioText: '妈妈',
+        options: [
+          { id: 'a', text: 'Đọc ngắn, nhẹ và dứt gọn hơn âm có thanh điệu', isCorrect: true },
+          { id: 'b', text: 'Kéo dài và nhấn mạnh cao như Thanh 1', isCorrect: false },
+          { id: 'c', text: 'Nhấn mạnh rơi xuống thật nặng như Thanh 4', isCorrect: false }
+        ]
+      },
       {
         id: 0, type: 'listen',
         prompt: 'Ôn lại thanh dễ nhầm: chọn chữ mang Thanh 3 (bǎ):',
@@ -602,8 +616,7 @@ function createLevel0Chapters(): LessonChapter[] {
           { id: 'c', text: '把 (bǎ)', isCorrect: true },
           { id: 'd', text: '爸 (bà)', isCorrect: false }
         ]
-      },
-      makeSpeakExercise('马', 'mǎ', 'Đọc lại Thanh 3 thật trầm rồi đi lên (mǎ):', 'word', 'Đọc lại âm Thanh 3 cho thật chuẩn:')
+      }
     ]
   );
 
@@ -630,9 +643,9 @@ function createLevel0Chapters(): LessonChapter[] {
   ];
 
   const su0_2 = makeSubUnit(
-    0, lvlTitle, 1, 'Thanh điệu & Phát âm Pinyin', '0.2',
-    'Thanh mẫu khó & Biến điệu', 'Chương 1 • 30 câu',
-    'Phân biệt các cặp bật hơi (b/p, d/t, j/q), uốn lưỡi (zh/ch/sh vs z/c/s) và biến điệu tự nhiên.',
+    0, lvlTitle, 1, 'Thanh điệu, Thanh nhẹ & 23 Thanh mẫu', '0.2',
+    'Thanh mẫu khó 1 & Biến điệu', 'Chương 1 • 30 câu',
+    'Phân biệt các cặp bật hơi (b/p, d/t, j/q), uốn lưỡi (zh/ch/sh vs z/s) và biến điệu tự nhiên.',
     35,
     [
       ...initialsBank.slice(0, 8).map((it) => ({
@@ -663,10 +676,222 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  // Chương 2: 8 Nét cơ bản & Bút thuận
+  // Phần 0.3 (30 câu): Đủ 23 Thanh mẫu còn lại (m, f, n, l, g, k, h, c, r, w)
+  const initialsRestBank = [
+    { hanzi: '妈', pinyin: 'mā', hv: 'MÃ', meaning: 'Mẹ (m hai môi giống tiếng Việt)', tip: 'Khép nhẹ 2 môi bật êm.' },
+    { hanzi: '发', pinyin: 'fā', hv: 'PHÁT', meaning: 'Phát / Gửi (f giống ph tiếng Việt)', tip: 'Răng trên chạm môi dưới nhẹ.' },
+    { hanzi: '你', pinyin: 'nǐ', hv: 'NHĨ', meaning: 'Bạn (n đầu lưỡi, không ngọng l)', tip: 'Luồng hơi ra qua mũi, đầu lưỡi chạm lợi.' },
+    { hanzi: '来', pinyin: 'lái', hv: 'LAI', meaning: 'Đến (l đầu lưỡi bật rõ)', tip: 'Phân biệt rạch ròi n và l.' },
+    { hanzi: '个', pinyin: 'gè', hv: 'CÁ', meaning: 'Cái (g cuống lưỡi KHÔNG bật hơi)', tip: 'Đọc gần c/k tiếng Việt nhưng giữ hơi bên trong.' },
+    { hanzi: '口', pinyin: 'kǒu', hv: 'KHẨU', meaning: 'Cái miệng (k cuống lưỡi BẬT HƠI mạnh)', tip: 'Đẩy luồng gió mạnh từ cuống họng như kh có gió.' },
+    { hanzi: '好', pinyin: 'hǎo', hv: 'HẢO', meaning: 'Tốt / Khỏe (h hơi cuống họng)', tip: 'Đọc nhẹ giữa h và kh từ cuống họng.' },
+    { hanzi: '菜', pinyin: 'cài', hv: 'THÁI', meaning: 'Món ăn / Rau (c thẳng lưỡi BẬT XÌ hơi)', tip: 'Đầu lưỡi thẳng chạm răng cửa rồi bật gió xì mạnh!' },
+    { hanzi: '人', pinyin: 'rén', hv: 'NHÂN', meaning: 'Con người (r uốn lưỡi KHÔNG rung)', tip: 'Cong đầu lưỡi lên giữ cố định, tuyệt đối không rung lưỡi.' },
+    { hanzi: '我', pinyin: 'wǒ', hv: 'NGÃ', meaning: 'Tôi (w bán nguyên âm tròn môi)', tip: 'Tròn môi từ âm u rồi mở ra thành ủa.' }
+  ];
+
   const su0_3 = makeSubUnit(
-    0, lvlTitle, 2, '8 Nét cơ bản & Quy tắc Bút thuận', '0.3',
-    '8 Nét gốc & Quy tắc viết', 'Chương 2 • 30 câu',
+    0, lvlTitle, 1, 'Thanh điệu, Thanh nhẹ & 23 Thanh mẫu', '0.3',
+    'Đủ 23 Thanh mẫu (g/k/h, c, r, f/n/l)', 'Chương 1 • 30 câu',
+    'Hoàn thiện trọn bộ 23 thanh mẫu tiếng Trung: cặp cuống lưỡi g/k/h, c bật xì, r uốn lưỡi và f/m/n/l.',
+    35,
+    [
+      ...initialsRestBank.slice(0, 9).map((it) => ({
+        id: 0, type: 'intro' as const,
+        prompt: 'Làm chủ các thanh mẫu còn lại trong 23 thanh mẫu:',
+        targetHanzi: it.hanzi, targetPinyin: it.pinyin, hanViet: it.hv,
+        targetVietnamese: it.meaning, audioText: it.hanzi, tips: it.tip
+      })),
+      ...initialsRestBank.map((it, idx) => ({
+        id: 0, type: 'listen' as const,
+        prompt: 'Nghe thật kỹ âm đầu và chọn chữ Hán đúng:',
+        audioText: it.hanzi,
+        options: buildOptions(
+          it, initialsRestBank, (x) => x.hanzi,
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning, isCorrect }),
+          idx * 3 + 1
+        )
+      })),
+      ...['个', '口', '好', '菜', '人', '发'].map((ch) => {
+        const found = initialsRestBank.find((x) => x.hanzi === ch)!;
+        return makeSpeakExercise(found.hanzi, found.pinyin, found.meaning, 'word', 'Đọc chuẩn khẩu hình vào Micro:', { tips: found.tip });
+      }),
+      {
+        id: 0, type: 'choice',
+        prompt: 'Cặp âm cuống lưỡi "g" (个 gè) và "k" (口 kǒu) khác nhau điểm nào?',
+        audioText: '口',
+        options: [
+          { id: 'a', text: 'k bật luồng hơi mạnh từ cổ họng, g không bật hơi', isCorrect: true },
+          { id: 'b', text: 'g uốn lưỡi cong lên, k giữ thẳng lưỡi', isCorrect: false },
+          { id: 'c', text: 'Cả hai đều đọc giống nhau hoàn toàn', isCorrect: false }
+        ]
+      },
+      {
+        id: 0, type: 'choice',
+        prompt: 'Âm "r" trong "人 (rén)" đọc thế nào cho chuẩn tiếng Trung bản xứ?',
+        audioText: '人',
+        options: [
+          { id: 'a', text: 'Uốn cong đầu lưỡi lên gần vòm cứng và giữ im, KHÔNG rung lưỡi', isCorrect: true },
+          { id: 'b', text: 'Rung đầu lưỡi liên tục giống chữ r tiếng Việt', isCorrect: false },
+          { id: 'c', text: 'Đọc thẳng đầu lưỡi giống chữ z', isCorrect: false }
+        ]
+      },
+      {
+        id: 0, type: 'choice',
+        prompt: 'Âm "c" trong "菜 (cài)" khác âm "ch" trong "吃 (chī)" ở điểm nào?',
+        audioText: '菜',
+        options: [
+          { id: 'a', text: 'c đầu lưỡi thẳng chạm răng bật xì hơi; ch phải uốn cong lưỡi', isCorrect: true },
+          { id: 'b', text: 'c không bật hơi; ch không xì hơi', isCorrect: false },
+          { id: 'c', text: 'c đọc giống chữ k tiếng Việt', isCorrect: false }
+        ]
+      },
+      makePinyinInput('口', 'kǒu', 'Cái miệng (k bật hơi)'),
+      makePinyinInput('菜', 'cài', 'Món ăn / Rau (c thẳng lưỡi bật gió)')
+    ]
+  );
+
+  // Chương 2: Vận mẫu khó & Quy tắc ghép âm đặc biệt
+  const hardFinalsBank = [
+    { hanzi: '喝', pinyin: 'hē', hv: 'HÁT', meaning: 'Uống (vần e: sâu họng giữa ơ và ưa)', tip: 'Đừng đọc thành "hê", mở miệng thả lỏng đọc sâu giữa ơ–ưa.' },
+    { hanzi: '女', pinyin: 'nǚ', hv: 'NỮ', meaning: 'Phụ nữ (vần ü: tròn môi chữ u đọc i)', tip: 'Chu môi tròn như huýt sáo chữ u, giữ nguyên môi rồi phát âm i!' },
+    { hanzi: '绿', pinyin: 'lǜ', hv: 'LỤC', meaning: 'Màu xanh lá (vần ü có 2 chấm)', tip: 'Phân biệt rạch ròi lǜ (xanh lá) và lù (con đường).' },
+    { hanzi: '二', pinyin: 'èr', hv: 'NHỊ', meaning: 'Số 2 (vần er: đọc ơ đồng thời uốn lưỡi)', tip: 'Khi đọc "ơ", cuộn nhẹ đầu lưỡi lên phía trên.' },
+    { hanzi: '半', pinyin: 'bàn', hv: 'BÁN', meaning: 'Một nửa (đuôi -n: an khép đầu lưỡi gọn)', tip: 'Kết thúc đặt đầu lưỡi chạm lợi trên, không ngân vang mũi.' },
+    { hanzi: '帮', pinyin: 'bāng', hv: 'BANG', meaning: 'Giúp đỡ (đuôi -ng: ang mở rộng vang mũi)', tip: 'Cuối âm hạ đầu lưỡi, đẩy âm vang sâu ra mũi.' },
+    { hanzi: '真', pinyin: 'zhēn', hv: 'CHÂN', meaning: 'Thật (đuôi -en: ân gọn đầu lưỡi)', tip: 'Kết thúc gọn bằng đầu lưỡi chạm nướu trên.' },
+    { hanzi: '生', pinyin: 'shēng', hv: 'SINH', meaning: 'Sinh / Sống (đuôi -eng: ơng vang mũi sâu)', tip: 'Đừng đọc thành "sên", kéo vang đuôi mũi -ng.' },
+    { hanzi: '心', pinyin: 'xīn', hv: 'TÂM', meaning: 'Trái tim (đuôi -in: gọn miệng)', tip: 'Kết thúc khép nhẹ bằng đầu lưỡi.' },
+    { hanzi: '星', pinyin: 'xīng', hv: 'TINH', meaning: 'Ngôi sao (đuôi -ing: vang mũi sâu)', tip: 'Nghe kỹ độ vang sâu của -ing so với -in (xīn).' }
+  ];
+
+  const su0_4 = makeSubUnit(
+    0, lvlTitle, 2, 'Vận mẫu khó & Quy tắc ghép vần', '0.4',
+    'Vận mẫu khó (e, ü, er) & Đuôi -n/-ng', 'Chương 2 • 30 câu',
+    'Luyện chuẩn các vần dễ ngọng nhất: ü tròn môi, e sâu họng, er uốn lưỡi và cặp mũi -n / -ng.',
+    35,
+    [
+      ...hardFinalsBank.map((it) => ({
+        id: 0, type: 'intro' as const,
+        prompt: 'Vận mẫu trọng tâm hay đọc sai:',
+        targetHanzi: it.hanzi, targetPinyin: it.pinyin, hanViet: it.hv,
+        targetVietnamese: it.meaning, audioText: it.hanzi, tips: it.tip
+      })),
+      ...hardFinalsBank.map((it, idx) => ({
+        id: 0, type: 'listen' as const,
+        prompt: 'Nghe thật kỹ vần (ü, e, er, -n/-ng) và chọn chữ đúng:',
+        audioText: it.hanzi,
+        options: buildOptions(
+          it, hardFinalsBank, (x) => x.hanzi,
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning, isCorrect }),
+          idx * 5 + 3
+        )
+      })),
+      ...['女', '喝', '二', '帮', '心', '星'].map((ch) => {
+        const found = hardFinalsBank.find((x) => x.hanzi === ch)!;
+        return makeSpeakExercise(found.hanzi, found.pinyin, found.meaning, 'word', 'Phát âm rõ vần vào Micro:', { tips: found.tip });
+      }),
+      {
+        id: 0, type: 'choice',
+        prompt: 'Khẩu hình chuẩn khi phát âm nguyên âm "ü" (trong 女 nǚ, 绿 lǜ) là gì?',
+        audioText: '女',
+        options: [
+          { id: 'a', text: 'Chu môi tròn chữ "u" giữ nguyên rồi phát âm tiếng "i"', isCorrect: true },
+          { id: 'b', text: 'Mở miệng cười dẹp đọc bình thường như "i"', isCorrect: false },
+          { id: 'c', text: 'Đọc giống chữ "u" tiếng Việt không cần tròn môi', isCorrect: false }
+        ]
+      },
+      {
+        id: 0, type: 'choice',
+        prompt: 'Khác biệt giữa đuôi "-n" (心 xīn) và "-ng" (星 xīng) là gì?',
+        audioText: '星',
+        options: [
+          { id: 'a', text: '"-n" đầu lưỡi chạm lợi trên khép gọn; "-ng" hạ lưỡi kéo vang mũi sâu', isCorrect: true },
+          { id: 'b', text: '"-ng" đọc ngắn hơn "-n"', isCorrect: false },
+          { id: 'c', text: 'Hai đuôi mũi đọc y hệt nhau', isCorrect: false }
+        ]
+      },
+      makePinyinInput('女', 'nǚ', 'Phụ nữ (trên bàn phím gõ nv để ra nữ / nǚ)'),
+      makePinyinInput('二', 'èr', 'Số 2 (vần uốn lưỡi er)')
+    ]
+  );
+
+  const compoundAndUmlautBank = [
+    { hanzi: '好', pinyin: 'hǎo', hv: 'HẢO', meaning: 'Tốt (vần ao: mở miệng chữ a rồi khép sang o)', tip: 'Đừng đọc thành "hao" ngắn; chữ a mở rõ rồi trượt nhẹ về o.' },
+    { hanzi: '口', pinyin: 'kǒu', hv: 'KHẨU', meaning: 'Cái miệng (vần ou: đọc gần âu tròn môi)', tip: 'Khác hoàn toàn "o", đọc lướt o → u.' },
+    { hanzi: '六', pinyin: 'liù', hv: 'LỤC', meaning: 'Số 6 (vần iu = i+o+u: đọc hơi có âm ô ở giữa)', tip: 'Dù viết tắt là iu nhưng khi đọc có lướt nhẹ âm "i-ô-u".' },
+    { hanzi: '水', pinyin: 'shuǐ', hv: 'THỦY', meaning: 'Nước (vần ui = u+e+i: đọc u-ê-i)', tip: 'Giống uây nhưng tròn môi từ u sang ê-i.' },
+    { hanzi: '多', pinyin: 'duō', hv: 'ĐA', meaning: 'Nhiều (vần uo: tròn môi u sang ô)', tip: 'Không đọc bẹt thành "đo", tròn môi tuô.' },
+    { hanzi: '去', pinyin: 'qù', hv: 'KHỨ', meaning: 'Đi (q + ü viết thành qu nhưng đọc tròn môi qǜ!)', tip: 'Quy tắc vàng: j, q, x đi với ü luôn bỏ 2 dấu chấm trên đầu!' },
+    { hanzi: '居', pinyin: 'jū', hv: 'CƯ', meaning: 'Ở / Cư trú (j + ü viết thành ju, đọc jǖ)', tip: 'Tuy viết là ju nhưng phát âm tròn môi giống ü, không đọc "chu".' },
+    { hanzi: '需', pinyin: 'xū', hv: 'TU', meaning: 'Cần (x + ü viết thành xu, đọc xǖ)', tip: 'Tròn môi từ x rồi đọc âm ü.' },
+    { hanzi: '鱼', pinyin: 'yú', hv: 'NGƯ', meaning: 'Con cá (y + ü viết thành yu, đọc yǘ)', tip: 'y đứng trước ü cũng bỏ 2 chấm (yu), phát âm tròn môi duy trì ü.' },
+    { hanzi: '路', pinyin: 'lù', hv: 'LỘ', meaning: 'Con đường (vần u thường, đối chiếu lǜ)', tip: 'u thường giữ nguyên âm u sâu, khác ü (tròn môi đọc i).' }
+  ];
+
+  const su0_5 = makeSubUnit(
+    0, lvlTitle, 2, 'Vận mẫu khó & Quy tắc ghép vần', '0.5',
+    'Vận mẫu ghép & Quy tắc j/q/x/y + ü', 'Chương 2 • 30 câu',
+    'Thành thạo vần ghép (ao/ou, iu/ui, uo) và quy tắc bỏ 2 dấu chấm của j, q, x, y + ü (ju/qu/xu/yu).',
+    35,
+    [
+      ...compoundAndUmlautBank.slice(0, 9).map((it) => ({
+        id: 0, type: 'intro' as const,
+        prompt: 'Vận mẫu ghép & quy tắc ghép vần quan trọng:',
+        targetHanzi: it.hanzi, targetPinyin: it.pinyin, hanViet: it.hv,
+        targetVietnamese: it.meaning, audioText: it.hanzi, tips: it.tip
+      })),
+      ...compoundAndUmlautBank.map((it, idx) => ({
+        id: 0, type: 'listen' as const,
+        prompt: 'Nghe thật kỹ vần ghép và chọn chữ Hán đúng:',
+        audioText: it.hanzi,
+        options: buildOptions(
+          it, compoundAndUmlautBank, (x) => x.hanzi,
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning, isCorrect }),
+          idx * 3 + 4
+        )
+      })),
+      ...['去', '鱼', '六', '水', '口', '居'].map((ch) => {
+        const found = compoundAndUmlautBank.find((x) => x.hanzi === ch)!;
+        return makeSpeakExercise(found.hanzi, found.pinyin, found.meaning, 'word', 'Đọc chuẩn âm ghép vào Micro:', { tips: found.tip });
+      }),
+      {
+        id: 0, type: 'choice',
+        prompt: 'Tại sao "去 (qù)" và "鱼 (yú)" viết chữ "u" nhưng lại phải phát âm tròn môi như "ü"?',
+        audioText: '去',
+        options: [
+          { id: 'a', text: 'Vì j, q, x, y khi đi với "ü" bắt buộc bỏ 2 dấu chấm trên đầu (ju, qu, xu, yu)', isCorrect: true },
+          { id: 'b', text: 'Vì đó là lỗi đánh máy, thực chất đọc như chữ "u" bình thường', isCorrect: false },
+          { id: 'c', text: 'Vì mọi chữ có thanh 4 đều phải đọc thành "ü"', isCorrect: false }
+        ]
+      },
+      {
+        id: 0, type: 'choice',
+        prompt: 'Khi đi với "n" hoặc "l" (như 女 nǚ, 绿 lǜ), có được bỏ 2 dấu chấm của "ü" không?',
+        audioText: '绿',
+        options: [
+          { id: 'a', text: 'KHÔNG — phải giữ nguyên "ü" để phân biệt với nu / lu (路 lù)', isCorrect: true },
+          { id: 'b', text: 'CÓ — luôn bỏ 2 dấu chấm cho mọi thanh mẫu', isCorrect: false }
+        ]
+      },
+      {
+        id: 0, type: 'choice',
+        prompt: 'Trong cặp vần tắt "六 (liù)" và "水 (shuǐ)", dấu thanh điệu đặt ở chữ cái nào?',
+        audioText: '六',
+        options: [
+          { id: 'a', text: 'Luôn đặt trên nguyên âm đứng sau (liù, shuǐ)', isCorrect: true },
+          { id: 'b', text: 'Luôn đặt trên nguyên âm đứng trước', isCorrect: false }
+        ]
+      },
+      makePinyinInput('去', 'qù', 'Đi (viết qu, phát âm tròn môi qǜ)'),
+      makePinyinInput('鱼', 'yú', 'Con cá (viết yu, phát âm tròn môi yǘ)')
+    ]
+  );
+
+  // Chương 3: 8 Nét cơ bản & Bút thuận
+  const su0_6 = makeSubUnit(
+    0, lvlTitle, 3, '8 Nét cơ bản & Quy tắc Bút thuận', '0.6',
+    '8 Nét gốc & Quy tắc viết', 'Chương 3 • 30 câu',
     'Làm chủ 8 nét cơ bản và viết trực tiếp 12 chữ Hán gốc trên ô chữ Mễ.',
     40,
     [
@@ -709,9 +934,9 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  const su0_4 = makeSubUnit(
-    0, lvlTitle, 2, '8 Nét cơ bản & Quy tắc Bút thuận', '0.4',
-    'Chữ ghép nét & Đọc chữ trần', 'Chương 2 • 30 câu',
+  const su0_7 = makeSubUnit(
+    0, lvlTitle, 3, '8 Nét cơ bản & Quy tắc Bút thuận', '0.7',
+    'Chữ ghép nét & Đọc chữ trần', 'Chương 3 • 30 câu',
     'Thực hành viết 12 chữ thông dụng (天, 女, 好, 明, 月, 山, 中, 本, 太, 上, 下, 门) và nhận diện nhanh.',
     40,
     [
@@ -749,7 +974,7 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  // Chương 3: 12 Bộ thủ vàng + 24 Cặp chữ dễ nhầm
+  // Chương 4: 12 Bộ thủ vàng + 24 Cặp chữ dễ nhầm
   const radicals12 = [
     { hanzi: '你', pinyin: 'nǐ', hv: 'NHĨ', meaning: 'Bộ Nhân đứng (亻): Con người, đại từ (你 Bạn)', tip: 'Thấy 亻 → liên quan con người (你, 他, 们).' },
     { hanzi: '她', pinyin: 'tā', hv: 'THA', meaning: 'Bộ Nữ (女): Phụ nữ, gia đình (她 Cô ấy)', tip: 'Thấy 女 → liên quan phái nữ (她, 妈, 姐).' },
@@ -765,9 +990,9 @@ function createLevel0Chapters(): LessonChapter[] {
     { hanzi: '明', pinyin: 'míng', hv: 'MINH', meaning: 'Bộ Nguyệt (月): Mặt trăng, tháng, cơ thể (明 Sáng)', tip: 'Thấy 月 → tháng năm hoặc bộ phận cơ thể (月, 肚, 脚).' }
   ];
 
-  const su0_5 = makeSubUnit(
-    0, lvlTitle, 3, '12 Bộ thủ vàng & Nhận dạng chữ', '0.5',
-    '12 Bộ thủ hay gặp nhất', 'Chương 3 • 30 câu',
+  const su0_8 = makeSubUnit(
+    0, lvlTitle, 4, '12 Bộ thủ vàng & Nhận dạng chữ', '0.8',
+    '12 Bộ thủ hay gặp nhất', 'Chương 4 • 30 câu',
     'Nhớ trọn 12 bộ thủ giúp đoán nghĩa hàng trăm chữ mới tiếng Trung.',
     40,
     [
@@ -796,10 +1021,10 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  // Phần 0.6 (30 câu): 24 cặp chữ Hán dễ nhầm + Tập viết phân biệt
-  const su0_6 = makeSubUnit(
-    0, lvlTitle, 3, '12 Bộ thủ vàng & Nhận dạng chữ', '0.6',
-    '24 Cặp chữ Hán dễ nhầm', 'Chương 3 • 30 câu',
+  // Phần 0.9 (30 câu): 24 cặp chữ Hán dễ nhầm + Tập viết phân biệt
+  const su0_9 = makeSubUnit(
+    0, lvlTitle, 4, '12 Bộ thủ vàng & Nhận dạng chữ', '0.9',
+    '24 Cặp chữ Hán dễ nhầm', 'Chương 4 • 30 câu',
     'Luyện mắt phân biệt chính xác toàn bộ 24 cặp chữ giống nhau như anh em sinh đôi.',
     40,
     [
@@ -836,7 +1061,7 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  // Chương 4: Số đếm & Chữ vỡ lòng nền tảng
+  // Chương 5: Số đếm & Chữ vỡ lòng nền tảng
   const numbers0 = [
     { hanzi: '零', pinyin: 'líng', hv: 'LINH', meaning: 'Số 0' },
     { hanzi: '一', pinyin: 'yī', hv: 'NHẤT', meaning: 'Số 1' },
@@ -855,9 +1080,9 @@ function createLevel0Chapters(): LessonChapter[] {
     { hanzi: '个', pinyin: 'gè', hv: 'CÁ', meaning: 'Cái / Chiếc (lượng từ chung)' }
   ];
 
-  const su0_7 = makeSubUnit(
-    0, lvlTitle, 4, 'Số đếm & Chữ vỡ lòng nền tảng', '0.7',
-    'Số đếm 0–1000 & Lượng từ 个', 'Chương 4 • 30 câu',
+  const su0_10 = makeSubUnit(
+    0, lvlTitle, 5, 'Số đếm & Chữ vỡ lòng nền tảng', '0.10',
+    'Số đếm 0–1000 & Lượng từ 个', 'Chương 5 • 30 câu',
     'Thuộc mặt chữ và cách phát âm số đếm cơ bản để chuẩn bị ghép thời gian, tiền bạc.',
     40,
     [
@@ -928,9 +1153,9 @@ function createLevel0Chapters(): LessonChapter[] {
     { hanzi: '他不吃', blocks: ['他', '不', '吃'], pinyins: ['tā', 'bù', 'chī'], meaning: 'Anh ấy không ăn.' }
   ];
 
-  const su0_8 = makeSubUnit(
-    0, lvlTitle, 4, 'Số đếm & Chữ vỡ lòng nền tảng', '0.8',
-    'Đại từ, Động từ lõi & Ghép câu đầu', 'Chương 4 • 30 câu',
+  const su0_11 = makeSubUnit(
+    0, lvlTitle, 5, 'Số đếm & Chữ vỡ lòng nền tảng', '0.11',
+    'Đại từ, Động từ lõi & Ghép câu đầu', 'Chương 5 • 30 câu',
     'Hoàn tất bộ chữ xương sống và ghép những câu tiếng Trung đầu tiên trước khi mở Ải 1.',
     45,
     [
@@ -972,35 +1197,43 @@ function createLevel0Chapters(): LessonChapter[] {
   return [
     {
       levelNumber: 0, chapterNumber: 1,
-      title: 'Thanh điệu & Phát âm Pinyin',
-      difficultyLabel: 'Chương 1 • 2 phần',
+      title: 'Thanh điệu, Thanh nhẹ & 23 Thanh mẫu',
+      difficultyLabel: 'Chương 1 • 3 phần',
       badgeColor: 'bg-pink-50 text-pink-700 border-pink-300',
-      description: '4 thanh điệu, cặp âm bật hơi/uốn lưỡi và biến điệu tự nhiên.',
-      xpReward: 70, subUnits: [su0_1, su0_2], lesson: su0_1.lesson
+      description: '4 thanh điệu, thanh nhẹ, đủ 23 thanh mẫu bật hơi/uốn lưỡi và biến điệu.',
+      xpReward: 105, subUnits: [su0_1, su0_2, su0_3], lesson: su0_1.lesson
     },
     {
       levelNumber: 0, chapterNumber: 2,
-      title: '8 Nét cơ bản & Quy tắc Bút thuận',
+      title: 'Vận mẫu khó & Quy tắc ghép vần',
       difficultyLabel: 'Chương 2 • 2 phần',
-      badgeColor: 'bg-rose-50 text-rose-700 border-rose-300',
-      description: 'Tập viết 24 chữ gốc & quy tắc bút thuận trên canvas HanziWriter.',
-      xpReward: 80, subUnits: [su0_3, su0_4], lesson: su0_3.lesson
+      badgeColor: 'bg-purple-50 text-purple-700 border-purple-300',
+      description: 'Luyện chuẩn vần ü/e/er, cặp mũi -n/-ng và quy tắc j/q/x/y + ü (ju/qu/xu/yu).',
+      xpReward: 70, subUnits: [su0_4, su0_5], lesson: su0_4.lesson
     },
     {
       levelNumber: 0, chapterNumber: 3,
-      title: '12 Bộ thủ vàng & 24 Cặp dễ nhầm',
+      title: '8 Nét cơ bản & Quy tắc Bút thuận',
       difficultyLabel: 'Chương 3 • 2 phần',
-      badgeColor: 'bg-amber-50 text-amber-700 border-amber-300',
-      description: 'Nhớ 12 bộ thủ và phân biệt 24 cặp chữ Hán hay nhìn nhầm.',
-      xpReward: 80, subUnits: [su0_5, su0_6], lesson: su0_5.lesson
+      badgeColor: 'bg-rose-50 text-rose-700 border-rose-300',
+      description: 'Tập viết 24 chữ gốc & quy tắc bút thuận trên canvas HanziWriter.',
+      xpReward: 80, subUnits: [su0_6, su0_7], lesson: su0_6.lesson
     },
     {
       levelNumber: 0, chapterNumber: 4,
-      title: `Số đếm & ${LEVEL_0_STARTER_CHARS.length} Chữ vỡ lòng`,
+      title: '12 Bộ thủ vàng & 24 Cặp dễ nhầm',
       difficultyLabel: 'Chương 4 • 2 phần',
+      badgeColor: 'bg-amber-50 text-amber-700 border-amber-300',
+      description: 'Nhớ 12 bộ thủ và phân biệt 24 cặp chữ Hán hay nhìn nhầm.',
+      xpReward: 80, subUnits: [su0_8, su0_9], lesson: su0_8.lesson
+    },
+    {
+      levelNumber: 0, chapterNumber: 5,
+      title: `Số đếm & ${LEVEL_0_STARTER_CHARS.length} Chữ vỡ lòng`,
+      difficultyLabel: 'Chương 5 • 2 phần',
       badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-300',
       description: 'Thuộc bộ số đếm, đại từ, động từ lõi và ghép những câu đầu đời.',
-      xpReward: 85, subUnits: [su0_7, su0_8], lesson: su0_7.lesson
+      xpReward: 85, subUnits: [su0_10, su0_11], lesson: su0_10.lesson
     }
   ];
 }
@@ -1578,7 +1811,9 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
   if (levelNumber === 0) {
     const l0Subs = getChaptersForLevel(0).flatMap((c) => c.subUnits);
     const exercises = l0Subs
-      .flatMap((su) => su.lesson.exercises.filter((_, i) => i % 7 === 0).slice(0, 4))
+      .flatMap((su, idx) =>
+        su.lesson.exercises.filter((_, i) => i === 2 || i === 15 || (idx < 8 && i === 25))
+      )
       .slice(0, 30)
       .map((ex, idx) => ({ ...ex, id: idx + 1 }));
     return {
@@ -1588,7 +1823,7 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
       difficultyLabel: 'Ôn tổng hợp • 30 câu',
       xpReward: 100,
       lessonKind: 'levelReview',
-      description: 'Kiểm tra tổng hợp 4 thanh điệu, 8 nét viết, 12 bộ thủ và bộ chữ vỡ lòng trước khi chinh phục Ải 1.',
+      description: 'Kiểm tra tổng hợp thanh điệu, 23 thanh mẫu, vận mẫu khó, 8 nét viết, 12 bộ thủ và chữ vỡ lòng trước khi chinh phục Ải 1.',
       exercises
     };
   }
