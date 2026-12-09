@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { InteractiveLesson, Exercise } from '../data/lessonExercises';
 import {
-  X,
   Volume2,
   Mic,
   CheckCircle2,
@@ -9,6 +8,7 @@ import {
   Sparkles,
   Trophy,
   BookOpen,
+  ArrowLeft,
   ArrowRight,
   RotateCcw,
   Lightbulb,
@@ -449,7 +449,7 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                 : 'bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white shadow-xl shadow-green-600/30'
             }`}
           >
-            {t('Trở về Lộ trình', '返回学习路线')}
+            {t('Quay lại sơ đồ Ải', '返回关卡地图')}
           </button>
         </div>
       </div>
@@ -464,9 +464,10 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           <button
             onClick={onExit}
             className="p-1.5 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100 transition active:scale-95"
-            title="Thoát bài học"
+            title={t('Quay lại sơ đồ Ải', '返回关卡地图')}
+            aria-label={t('Quay lại sơ đồ Ải', '返回关卡地图')}
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
 
           <div className="flex-1 bg-pink-100/90 h-3 rounded-full overflow-hidden p-0.5 border border-pink-200">

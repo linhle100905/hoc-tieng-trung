@@ -181,12 +181,17 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
         <div className="shrink-0 flex items-center justify-between gap-2 bg-white/88 backdrop-blur-md border border-pink-200/90 rounded-2xl px-2.5 py-2 shadow-sm">
           <button
             onClick={() => {
-              setActiveLesson(null);
+              if (pageMode === 'practice') {
+                setPageMode('theory');
+              } else {
+                setActiveLesson(null);
+              }
               setShowLessonMenu(false);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200/90 text-xs font-bold text-rose-900 hover:text-rose-950 active:scale-95 transition"
           >
-            <ArrowLeft className="w-4 h-4" /> {t('Danh sách', '返回列表')}
+            <ArrowLeft className="w-4 h-4" />{' '}
+            {pageMode === 'practice' ? t('Lý thuyết', '语法讲解') : t('Danh sách', '返回列表')}
           </button>
           <button
             type="button"

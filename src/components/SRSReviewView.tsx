@@ -32,6 +32,7 @@ import { QuizView } from './QuizView';
 import confetti from 'canvas-confetti';
 import {
   Brain,
+  ArrowLeft,
   Volume2,
   Eye,
   Keyboard,
@@ -261,19 +262,30 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     return (
       <div className="h-full min-h-0 flex flex-col gap-1.5">
         <div className="shrink-0 space-y-1.5">
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
+          <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={() => setActiveSubTab('srs')}
-              className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
+              className="p-2 rounded-xl bg-white/90 border border-pink-200/90 text-rose-700 hover:bg-pink-50 shadow-sm active:scale-95 transition shrink-0"
+              title={t('Quay lại Ôn SRS', '返回 SRS 看板')}
+              aria-label={t('Quay lại Ôn SRS', '返回 SRS 看板')}
             >
-              <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
+              <ArrowLeft className="w-4 h-4" />
             </button>
-            <button
-              onClick={() => setActiveSubTab('quiz')}
-              className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
-            >
-              <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
-            </button>
+            <div className="flex-1 grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
+              <button
+                onClick={() => setActiveSubTab('srs')}
+                className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
+              >
+                <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
+              </button>
+              <button
+                onClick={() => setActiveSubTab('quiz')}
+                className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+              >
+                <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-4 gap-1 p-1 bg-white/90 rounded-2xl border border-pink-200/80 shadow-sm">
@@ -342,12 +354,13 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     return (
       <div className="h-full min-h-0 flex flex-col gap-2.5 animate-fade-in">
         {/* Pinned Session Header */}
-        <div className="shrink-0 flex items-center justify-between bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl px-3.5 py-2.5 shadow-sm">
+        <div className="shrink-0 flex items-center justify-between bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl px-2.5 py-2 shadow-sm">
           <button
+            type="button"
             onClick={() => setInSession(false)}
-            className="text-xs font-bold text-rose-800 hover:text-rose-950"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-rose-800 hover:text-rose-950 active:scale-95 transition"
           >
-            {t('← Thoát phiên', '← 退出复习')}
+            <ArrowLeft className="w-4 h-4" /> {t('Quay lại', '返回')}
           </button>
           <div className="flex items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-700 font-bold border border-purple-500/30">

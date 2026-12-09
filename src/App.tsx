@@ -108,9 +108,10 @@ export const App: React.FC = () => {
     return [];
   });
 
-  // Full-screen interactive modes
+  // Full-screen interactive modes + remembered Roadmap level modal so Back returns to the level's Duolingo map
   const [activeInteractiveLesson, setActiveInteractiveLesson] = useState<InteractiveLesson | null>(null);
   const [activeDialogueLevel, setActiveDialogueLevel] = useState<LearningLevel | null>(null);
+  const [roadmapPreviewLevel, setRoadmapPreviewLevel] = useState<number | null>(null);
 
   // Vocab card index & floating ☰ menu
   const [wordIndex, setWordIndex] = useState<number>(0);
@@ -688,7 +689,10 @@ export const App: React.FC = () => {
               return (
                 <InteractiveLessonView
                   lesson={activeInteractiveLesson}
-                  onExit={() => setActiveInteractiveLesson(null)}
+                  onExit={() => {
+                    setRoadmapPreviewLevel(lvlNum);
+                    setActiveInteractiveLesson(null);
+                  }}
                   onComplete={handleInteractiveComplete}
                   completedChaptersCount={completedForLvl}
                   totalChaptersCount={totalChCount}
@@ -716,7 +720,10 @@ export const App: React.FC = () => {
           ) : activeDialogueLevel ? (
             <DialogueView
               level={activeDialogueLevel}
-              onBack={() => setActiveDialogueLevel(null)}
+              onBack={() => {
+                setRoadmapPreviewLevel(activeDialogueLevel.levelNumber);
+                setActiveDialogueLevel(null);
+              }}
               onLevelCompleted={handleDialogueCompleted}
             />
           ) : (
@@ -727,14 +734,21 @@ export const App: React.FC = () => {
                   completedChaptersByLevel={completedChaptersByLevel}
                   completedSubChaptersByLevel={completedSubChaptersByLevel}
                   completedLevelReviews={completedLevelReviews}
-                  onStartChapter={(_lvl, chapter: LessonChapter, subUnit?: LessonSubUnit) => {
+                  openLevelNumber={roadmapPreviewLevel}
+                  onOpenLevelChange={setRoadmapPreviewLevel}
+                  onStartChapter={(lvl, chapter: LessonChapter, subUnit?: LessonSubUnit) => {
+                    setRoadmapPreviewLevel(lvl.levelNumber);
                     setActiveInteractiveLesson(subUnit ? subUnit.lesson : chapter.lesson);
                   }}
                   onStartLevelReview={(level) => {
                     const revLesson = buildLevelReviewLesson(level.levelNumber);
-                    if (revLesson) setActiveInteractiveLesson(revLesson);
+                    if (revLesson) {
+                      setRoadmapPreviewLevel(level.levelNumber);
+                      setActiveInteractiveLesson(revLesson);
+                    }
                   }}
                   onStartDialogue={(level) => {
+                    setRoadmapPreviewLevel(level.levelNumber);
                     setActiveDialogueLevel(level);
                   }}
                 />

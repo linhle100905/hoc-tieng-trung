@@ -26,6 +26,8 @@ interface RoadmapViewProps {
   completedChaptersByLevel: Record<number, number[]>;
   completedSubChaptersByLevel?: Record<number, string[]>;
   completedLevelReviews: number[];
+  openLevelNumber?: number | null;
+  onOpenLevelChange?: (levelNumber: number | null) => void;
   onStartChapter: (level: LearningLevel, chapter: LessonChapter, subUnit?: LessonSubUnit) => void;
   onStartLevelReview: (level: LearningLevel) => void;
   onStartDialogue: (level: LearningLevel) => void;
@@ -467,12 +469,27 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({
   completedChaptersByLevel,
   completedSubChaptersByLevel = {},
   completedLevelReviews,
+  openLevelNumber,
+  onOpenLevelChange,
   onStartChapter,
   onStartLevelReview,
   onStartDialogue
 }) => {
   const { lang, t } = useLanguage();
-  const [selectedPreview, setSelectedPreview] = useState<LearningLevel | null>(null);
+  const [internalPreview, setInternalPreview] = useState<LearningLevel | null>(null);
+  const selectedPreview =
+    openLevelNumber !== undefined
+      ? openLevelNumber === null
+        ? null
+        : CONVERSATION_LEVELS.find((l) => l.levelNumber === openLevelNumber) || null
+      : internalPreview;
+  const setSelectedPreview = (lvl: LearningLevel | null) => {
+    if (onOpenLevelChange) {
+      onOpenLevelChange(lvl ? lvl.levelNumber : null);
+    } else {
+      setInternalPreview(lvl);
+    }
+  };
   const [activeNodeKey, setActiveNodeKey] = useState<string | null>(null);
   const nextNodeRef = useRef<HTMLDivElement | null>(null);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('all');

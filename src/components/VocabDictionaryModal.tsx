@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { VocabWord } from '../data/hsk1';
-import { Search, X, Volume2, CheckCircle, BookOpen } from 'lucide-react';
+import { Search, X, ArrowLeft, Volume2, CheckCircle, BookOpen } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { useLanguage } from '../utils/i18n';
 import { getWordPos, getPosLabel } from '../utils/posTagger';
@@ -47,20 +47,29 @@ export const VocabDictionaryModal: React.FC<VocabDictionaryModalProps> = ({
     <div className="fixed inset-0 z-50 bg-rose-50/90 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in">
       <div className="bg-white/82 border border-pink-200/80 rounded-3xl w-full max-w-md h-[85vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-4 border-b border-pink-200/80 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-blue-500/20 text-blue-600">
+        <div className="p-4 border-b border-pink-200/80 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-xl bg-pink-50 border border-pink-200 text-rose-600 hover:bg-pink-100 transition active:scale-95 shrink-0"
+              aria-label={t('Quay lại thẻ từ', '返回词卡')}
+              title={t('Quay lại thẻ từ', '返回词卡')}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="p-2 rounded-xl bg-blue-500/20 text-blue-600 shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-rose-950">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-rose-950 truncate">
                 {t('Từ điển', '词典')} {currentHskLevel}
               </h3>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl bg-white/85 text-rose-600 hover:text-rose-950 transition active:scale-95"
+            className="p-1.5 rounded-xl bg-white/85 text-rose-600 hover:text-rose-950 transition active:scale-95 shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
