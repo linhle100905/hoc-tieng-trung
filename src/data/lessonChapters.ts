@@ -467,24 +467,27 @@ function makeConfusableExercisesForSlice(wordsSlice: TopicWord[], seed: number, 
   return chosen.map((p, idx) => {
     const askA = (seed + idx) % 2 === 0;
     const correctChar = askA ? p.charA : p.charB;
+    const correctPy = askA ? p.pinyinA : p.pinyinB;
     const correctMeaning = askA ? p.meaningA : p.meaningB;
     const wrongChar = askA ? p.charB : p.charA;
+    const wrongPy = askA ? p.pinyinB : p.pinyinA;
 
     const options =
       idx % 2 === 0
         ? [
-            { id: 'a', text: correctChar, isCorrect: true },
-            { id: 'b', text: wrongChar, isCorrect: false }
+            { id: 'a', text: correctChar, subText: correctPy, isCorrect: true },
+            { id: 'b', text: wrongChar, subText: wrongPy, isCorrect: false }
           ]
         : [
-            { id: 'a', text: wrongChar, isCorrect: false },
-            { id: 'b', text: correctChar, isCorrect: true }
+            { id: 'a', text: wrongChar, subText: wrongPy, isCorrect: false },
+            { id: 'b', text: correctChar, subText: correctPy, isCorrect: true }
           ];
 
     return {
       id: 0,
       type: 'choice',
-      prompt: `Phân biệt cặp chữ dễ nhầm: đâu là "${correctMeaning}"?`,
+      prompt: `Phân biệt cặp chữ dễ nhầm: đâu là "${correctMeaning}" (${correctPy})?`,
+      audioText: correctChar,
       tips: `Mẹo nhớ ${p.charA} / ${p.charB}: ${p.tip}`,
       options
     };
@@ -570,36 +573,28 @@ function createLevel0Chapters(): LessonChapter[] {
       ...toneGrid.slice(0, 8).map((t) =>
         makeSpeakExercise(t.hanzi, t.pinyin, t.meaning, 'word', 'Đọc đúng cao độ thanh điệu vào Micro:')
       ),
-      ...toneGrid.slice(0, 10).map((t, idx) => {
-        const pool =
-          idx < 4
-            ? toneGrid.slice(0, 4)
-            : idx < 8
-              ? toneGrid.slice(4, 8)
-              : toneGrid;
-        return {
-          id: 0, type: 'listen' as const,
-          prompt: 'Nghe âm bản xứ và chọn đúng chữ Hán:',
-          audioText: t.hanzi,
-          options: buildOptions(
-            t, pool, (x) => x.hanzi,
-            (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
-            idx + 3
-          )
-        };
-      }),
+      ...toneGrid.slice(0, 10).map((t, idx) => ({
+        id: 0, type: 'listen' as const,
+        prompt: 'Nghe âm bản xứ và chọn chữ mang đúng thanh điệu vừa nghe:',
+        audioText: t.hanzi,
+        options: buildOptions(
+          t, toneGrid, (x) => x.hanzi,
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning, isCorrect }),
+          idx + 3
+        )
+      })),
       // Gõ phiên âm + Lặp đúng 2 thanh hay nhầm (Thanh 2 vs Thanh 3)
-      makePinyinInput('马', 'mǎ', 'Con ngựa'),
-      makePinyinInput('麻', 'má', 'Cây gai'),
+      makePinyinInput('马', 'mǎ', 'Con ngựa (gõ ma3)'),
+      makePinyinInput('麻', 'má', 'Cây gai (gõ ma2)'),
       {
         id: 0, type: 'listen',
-        prompt: 'Ôn lại thanh dễ nhầm: nghe âm bản xứ và chọn đúng chữ Hán:',
+        prompt: 'Ôn lại thanh dễ nhầm: chọn chữ mang Thanh 3 (bǎ):',
         audioText: '把',
         options: [
-          { id: 'a', text: '八', isCorrect: false },
-          { id: 'b', text: '拔', isCorrect: false },
-          { id: 'c', text: '把', isCorrect: true },
-          { id: 'd', text: '爸', isCorrect: false }
+          { id: 'a', text: '八 (bā)', isCorrect: false },
+          { id: 'b', text: '拔 (bá)', isCorrect: false },
+          { id: 'c', text: '把 (bǎ)', isCorrect: true },
+          { id: 'd', text: '爸 (bà)', isCorrect: false }
         ]
       },
       makeSpeakExercise('马', 'mǎ', 'Đọc lại Thanh 3 thật trầm rồi đi lên (mǎ):', 'word', 'Đọc lại âm Thanh 3 cho thật chuẩn:')
@@ -642,11 +637,11 @@ function createLevel0Chapters(): LessonChapter[] {
       })),
       ...initialsBank.map((it, idx) => ({
         id: 0, type: 'listen' as const,
-        prompt: 'Nghe thật kỹ và chọn chữ Hán đúng:',
+        prompt: 'Nghe thật kỹ và chọn chữ mang đúng thanh mẫu:',
         audioText: it.hanzi,
         options: buildOptions(
           it, initialsBank, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning, isCorrect }),
           idx * 3 + 2
         )
       })),
@@ -720,26 +715,26 @@ function createLevel0Chapters(): LessonChapter[] {
       ...(['天', '女', '好', '明', '月', '山', '中', '上', '下', '门'] as const).map((ch, idx) =>
         makeSpeakExercise(ch, ['tiān', 'nǚ', 'hǎo', 'míng', 'yuè', 'shān', 'zhōng', 'shàng', 'xià', 'mén'][idx], `Chữ ${ch}`, 'hanziRead', 'Nhìn chữ Hán thuần và đọc vào Micro:')
       ),
-      makePinyinToHanzi('好', 'hǎo', 'Tốt, khỏe'),
-      makePinyinToHanzi('明', 'míng', 'Sáng / Ngày mai'),
+      makePinyinToHanzi('好', 'hǎo', 'Tốt (bộ 女 + 子)'),
+      makePinyinToHanzi('明', 'míng', 'Sáng / Ngày mai (日 + 月)'),
       makePinyinToHanzi('中', 'zhōng', 'Ở giữa / Trung'),
       makePinyinToHanzi('大', 'dà', 'To lớn'),
       {
-        id: 0, type: 'listen', prompt: 'Nghe phát âm và chọn chữ Hán đúng:', audioText: '明',
+        id: 0, type: 'listen', prompt: 'Nghe và chọn chữ có nghĩa "Sáng / Ngày mai":', audioText: '明',
         options: [
-          { id: 'a', text: '明', isCorrect: true },
-          { id: 'b', text: '好', isCorrect: false },
-          { id: 'c', text: '门', isCorrect: false },
-          { id: 'd', text: '山', isCorrect: false }
+          { id: 'a', text: '明 (míng)', subText: 'Nhật 日 + Nguyệt 月', isCorrect: true },
+          { id: 'b', text: '好 (hǎo)', subText: 'Nữ 女 + Tử 子', isCorrect: false },
+          { id: 'c', text: '门 (mén)', subText: 'Cửa', isCorrect: false },
+          { id: 'd', text: '山 (shān)', subText: 'Núi', isCorrect: false }
         ]
       },
       {
-        id: 0, type: 'listen', prompt: 'Nghe phát âm và chọn chữ Hán đúng:', audioText: '天',
+        id: 0, type: 'listen', prompt: 'Nghe và chọn chữ "Trời / Ngày":', audioText: '天',
         options: [
-          { id: 'a', text: '大', isCorrect: false },
-          { id: 'b', text: '太', isCorrect: false },
-          { id: 'c', text: '天', isCorrect: true },
-          { id: 'd', text: '本', isCorrect: false }
+          { id: 'a', text: '大 (dà)', isCorrect: false },
+          { id: 'b', text: '太 (tài)', isCorrect: false },
+          { id: 'c', text: '天 (tiān)', isCorrect: true },
+          { id: 'd', text: '本 (běn)', isCorrect: false }
         ]
       },
       // Lặp 2 chữ trọng tâm
@@ -781,11 +776,11 @@ function createLevel0Chapters(): LessonChapter[] {
       ),
       ...radicals12.slice(4, 12).map((r, idx) => ({
         id: 0, type: 'choice' as const,
-        prompt: `Chữ nào chứa ${r.meaning.split(':')[0].trim()}?`,
-        tips: r.tip,
+        prompt: `Chữ nào chứa bộ thủ mang nghĩa "${r.meaning.split(':')[0]}"?`,
+        audioText: r.hanzi,
         options: buildOptions(
           r, radicals12, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: `${x.hanzi} (${x.pinyin})`, subText: x.meaning.split('(')[0].trim(), isCorrect }),
           idx + 5
         )
       })),
@@ -805,20 +800,23 @@ function createLevel0Chapters(): LessonChapter[] {
       ...CONFUSABLE_HANZI_PAIRS.map((p, idx) => {
         const askA = idx % 2 === 0;
         const cChar = askA ? p.charA : p.charB;
+        const cPy = askA ? p.pinyinA : p.pinyinB;
         const cMean = askA ? p.meaningA : p.meaningB;
         const wChar = askA ? p.charB : p.charA;
+        const wPy = askA ? p.pinyinB : p.pinyinA;
         return {
           id: 0, type: 'choice' as const,
-          prompt: `Phân biệt cặp chữ dễ nhầm: Đâu là "${cMean}"?`,
+          prompt: `Phân biệt cặp chữ dễ nhầm: Đâu là "${cMean}" (${cPy})?`,
+          audioText: cChar,
           tips: `Mẹo nhớ: ${p.tip}`,
           options: idx % 2 === 0
             ? [
-                { id: 'a', text: cChar, isCorrect: true },
-                { id: 'b', text: wChar, isCorrect: false }
+                { id: 'a', text: cChar, subText: cPy, isCorrect: true },
+                { id: 'b', text: wChar, subText: wPy, isCorrect: false }
               ]
             : [
-                { id: 'a', text: wChar, isCorrect: false },
-                { id: 'b', text: cChar, isCorrect: true }
+                { id: 'a', text: wChar, subText: wPy, isCorrect: false },
+                { id: 'b', text: cChar, subText: cPy, isCorrect: true }
               ]
         };
       }),
@@ -827,8 +825,8 @@ function createLevel0Chapters(): LessonChapter[] {
       makeWriteExercise('太', 'tài', 'THÁI', 'Viết chữ 太 (Quá: thêm dấu chấm dưới chữ 大)'),
       makeWriteExercise('目', 'mù', 'MỤC', 'Viết chữ 目 (Mắt: có 2 gạch ngang bên trong)'),
       // Lặp 2 cặp dễ nhầm nhất
-      makePinyinToHanzi('买', 'mǎi', 'Mua'),
-      makePinyinToHanzi('您', 'nín', 'Ngài (kính ngữ)')
+      makePinyinToHanzi('买', 'mǎi', 'Mua (không có dấu thập trên đầu)'),
+      makePinyinToHanzi('您', 'nín', 'Ngài (kính ngữ, có bộ Tâm dưới)')
     ]
   );
 
@@ -875,7 +873,7 @@ function createLevel0Chapters(): LessonChapter[] {
         audioText: n.hanzi,
         options: buildOptions(
           n, numbers0, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           idx + 7
         )
       })),
@@ -1034,7 +1032,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: words[i].hanzi,
         options: buildOptions(
           words[i], g1Words, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 7 + idx
         )
       })),
@@ -1103,7 +1101,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: words[i].hanzi,
         options: buildOptions(
           words[i], g2Words, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 13 + idx
         )
       })),
@@ -1175,7 +1173,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: words[i].hanzi,
         options: buildOptions(
           words[i], words, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 19 + idx
         )
       })),
@@ -1248,7 +1246,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         options: buildOptions(
           { hanzi: it.hanzi, pinyin: it.pinyin, meaning: it.meaning },
           tier1Pool, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 5 + idx
         )
       })),
@@ -1310,7 +1308,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         options: buildOptions(
           { hanzi: it.hanzi, pinyin: it.pinyin, meaning: it.meaning },
           tier3Pool, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 23 + idx
         )
       })),
@@ -1339,15 +1337,13 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
     45,
     [
       ...sentences.map((s, idx) => buildFillExercise(s, sentences, words, levelNumber * 17 + idx)),
-      ...[0, 3, 6, 9, 12, 15].map((i) => {
-        const matchedWord = words.find((w) => w.hanzi === sentences[i].fillTarget);
-        return makePinyinToHanzi(
-          sentences[i].fillTarget,
-          sentences[i].fillPinyin,
-          matchedWord ? matchedWord.meaning : `Từ còn thiếu trong câu: "${sentences[i].meaning}"`,
-          'Ôn từ trọng tâm • Gõ Pinyin ra chữ Hán:'
-        );
-      }),
+      ...[0, 3, 6, 9, 12, 15].map((i) =>
+        makePinyinToHanzi(
+          sentences[i].fillTarget, sentences[i].fillPinyin,
+          `Gõ từ còn thiếu trong câu: "${sentences[i].meaning}"`,
+          `Gõ Pinyin cụm từ "${sentences[i].fillTarget}" (${sentences[i].fillPinyin}):`
+        )
+      ),
       ...[1, 5, 10, 14, 17].map((i, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Nghe câu "${sentences[i].hanzi}" và chọn nghĩa đúng:`,
@@ -1377,7 +1373,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         audioText: s.hanzi,
         options: buildOptions(
           s, sentences, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 19 + idx
         )
       })),
@@ -1435,9 +1431,10 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       ...[0, 8, 16].map((i, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Tình huống muốn nói "${sentences[i].meaning}", chọn câu tiếng Trung chuẩn:`,
+        audioText: sentences[i].hanzi,
         options: buildOptions(
           sentences[i], sentences, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.pinyin, isCorrect }),
           levelNumber * 37 + idx
         )
       }))
@@ -1617,7 +1614,7 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
       audioText: words[i].hanzi,
       options: buildOptions(
         words[i], words, (x) => x.hanzi,
-        (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+        (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
         levelNumber * 19 + idx
       )
     })),
@@ -1627,7 +1624,7 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
       audioText: sentences[i].hanzi,
       options: buildOptions(
         sentences[i], sentences, (x) => x.hanzi,
-        (x, isCorrect, id) => ({ id, text: x.hanzi, isCorrect }),
+        (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
         levelNumber * 23 + idx
       )
     }))
