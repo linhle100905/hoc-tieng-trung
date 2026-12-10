@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Volume2, Lightbulb, ChevronDown } from 'lucide-react';
 import { analyzePronunciation } from '../utils/pronunciationCoach';
 import { speakChinese } from '../utils/speech';
@@ -64,6 +64,10 @@ export const PronunciationCoachBox: React.FC<PronunciationCoachBoxProps> = ({
   const { t } = useLanguage();
   const [manualOpen, setManualOpen] = useState(false);
 
+  useEffect(() => {
+    setManualOpen(false);
+  }, [targetHanzi]);
+
   const analysis = useMemo(
     () => analyzePronunciation(targetHanzi, targetPinyin, hasFailed ? spokenText : undefined),
     [targetHanzi, targetPinyin, spokenText, hasFailed]
@@ -71,26 +75,28 @@ export const PronunciationCoachBox: React.FC<PronunciationCoachBoxProps> = ({
 
   if (!canRevealTarget || analysis.syllables.length === 0) return null;
 
-  const isExpanded = hasFailed || manualOpen;
+  const isExpanded = manualOpen;
   const slowRate = Math.min(speed, 0.65);
 
   return (
     <div className="w-full text-left animate-fade-in" onClick={(e) => e.stopPropagation()}>
-      {!hasFailed && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setManualOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300/80 text-[11px] font-bold text-amber-800 transition active:scale-95"
-          >
-            <Lightbulb className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-            <span>{t('Hướng dẫn phát âm chuẩn', '发音技巧指导')}</span>
-            <ChevronDown
-              className={`w-3 h-3 shrink-0 transition-transform ${manualOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
-      )}
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setManualOpen((v) => !v)}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold transition active:scale-95 ${
+            hasFailed && !manualOpen
+              ? 'bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-900 shadow-sm'
+              : 'bg-amber-50 hover:bg-amber-100 border-amber-300/80 text-amber-800'
+          }`}
+        >
+          <Lightbulb className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+          <span>{t('Hướng dẫn phát âm chuẩn', '发音技巧指导')}</span>
+          <ChevronDown
+            className={`w-3 h-3 shrink-0 transition-transform ${manualOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
 
       {isExpanded && (
         <div
