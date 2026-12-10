@@ -581,30 +581,15 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </button>
 
                 {!revealed && (
-                  <div className="flex flex-col items-center gap-1.5">
-                    <button
-                      onClick={() => setRevealed(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-sky-600 active:scale-95 transition"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      {drillMode === 'qa'
-                        ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
-                        : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
-                    </button>
-                    {(drillMode === 'qa' || drillMode === 'shadowing') && result === 'idle' && (
-                      <p className="text-[11px] font-medium text-rose-600 text-center px-2">
-                        {drillMode === 'qa'
-                          ? t(
-                              'Nghe câu hỏi rồi bấm micro trả lời tự nhiên theo ý bạn',
-                              '听完问题后点击麦克风自由回答'
-                            )
-                          : t(
-                              'Chế độ Nhại theo: đọc nhắc lại nguyên câu vừa nghe (tự đáp ở mục Hỏi–Đáp)',
-                              '跟读模式：请完整复述听到的句子（自由问答请点“情景问答”）'
-                            )}
-                      </p>
-                    )}
-                  </div>
+                  <button
+                    onClick={() => setRevealed(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-sky-600 active:scale-95 transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {drillMode === 'qa'
+                      ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
+                      : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
+                  </button>
                 )}
               </div>
 
