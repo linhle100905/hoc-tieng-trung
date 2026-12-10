@@ -23,6 +23,8 @@ import {
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
+import { TappableHanziText } from './TappableHanziText';
+import { evaluateQaReply, translateChineseLocally, TranslatedChineseResult } from '../utils/chineseTranslate';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage } from '../utils/i18n';
 import confetti from 'canvas-confetti';
@@ -44,6 +46,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
   const [isRolePlayMode, setIsRolePlayMode] = useState(true);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenTranscript, setSpokenTranscript] = useState('');
+  const [spokenTranslation, setSpokenTranslation] = useState<TranslatedChineseResult | null>(null);
   const [micLevel, setMicLevel] = useState(0);
   const [micFailed, setMicFailed] = useState(false);
   const [micFeedback, setMicFeedback] = useState('');
@@ -72,6 +75,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     setMicLevel(0);
     setMicFailed(false);
     setSpokenTranscript('');
+    setSpokenTranslation(null);
     setMicFeedback('');
     return () => {
       recognizerRef.current?.stop();
@@ -109,6 +113,7 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     setMicFailed(false);
     setIsListeningMic(true);
     setSpokenTranscript('');
+    setSpokenTranslation(null);
 
     const recognizer = new ChineseSpeechRecognizer(
       (transcript, isFinal) => {
@@ -136,8 +141,33 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     recognizer.start();
   };
 
-  const checkSpeech = (spoken: string) => {
-    const isMatch = evaluateChineseSpeech(spoken, currentTurn.hanzi);
+  const checkSpeech = async (spoken: string) => {
+    const localTrans = translateChineseLocally(spoken);
+    setSpokenTranslation(localTrans);
+
+    let isMatch = evaluateChineseSpeech(spoken, currentTurn.hanzi);
+    let customFailReason = '';
+
+    // In communicative dialogue, if user replies naturally to Partner A instead of verbatim script, accept if valid
+    if (!isMatch && activeTurnIndex > 0) {
+      const prevTurn = turns[activeTurnIndex - 1];
+      if (prevTurn && prevTurn.speaker === 'A') {
+        const qaRes = await evaluateQaReply(
+          spoken,
+          prevTurn.hanzi,
+          prevTurn.vietnamese,
+          currentTurn.hanzi,
+          currentTurn.vietnamese
+        );
+        setSpokenTranslation({
+          pinyin: qaRes.pinyin || localTrans.pinyin,
+          vietnamese: qaRes.vietnamese || localTrans.vietnamese,
+          source: qaRes.source
+        });
+        isMatch = qaRes.isValid;
+        customFailReason = qaRes.reasonVi;
+      }
+    }
 
     if (isMatch) {
       soundFx.playSuccess();
@@ -163,7 +193,10 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
     } else {
       soundFx.playWrong();
       setMicFailed(true);
-      setMicFeedback('Máy nghe chưa khớp câu mẫu. Bạn hãy đọc lại rõ hơn hoặc bấm "Bỏ qua →".');
+      setMicFeedback(
+        customFailReason ||
+          'Máy nghe chưa khớp hoặc chưa sát câu hỏi giao tiếp. Bạn hãy nói lại rõ hơn hoặc bấm "Tiếp theo"!'
+      );
     }
   };
 
@@ -379,11 +412,25 @@ export const DialogueView: React.FC<DialogueViewProps> = ({
               </div>
             )}
 
-            {spokenTranscript && (
-              <p className="text-xs text-rose-600 mt-2">
-                {t('Máy nghe được:', '识别到：')} <strong className="text-rose-950 font-chinese">"{spokenTranscript}"</strong>
-              </p>
-            )}
+            {spokenTranscript && (() => {
+              const trans = spokenTranslation || translateChineseLocally(spokenTranscript);
+              return (
+                <div className="mt-2 px-3 py-2 rounded-xl bg-pink-50/90 border border-pink-200 text-center space-y-0.5 w-full">
+                  <span className="text-[11px] text-rose-600 block">
+                    {t('Máy nghe được:', '识别到：')}
+                  </span>
+                  <div className="text-sm font-bold font-chinese text-rose-950">
+                    <TappableHanziText text={spokenTranscript} speed={speed} />
+                  </div>
+                  {trans.pinyin && (
+                    <p className="text-xs font-mono font-semibold text-amber-700">{trans.pinyin}</p>
+                  )}
+                  {trans.vietnamese && (
+                    <p className="text-xs text-rose-700 leading-snug">{trans.vietnamese}</p>
+                  )}
+                </div>
+              );
+            })()}
 
             {micFeedback && (
               <div className="mt-2 p-2.5 rounded-xl bg-amber-50/90 border border-amber-500/40 text-amber-800 text-xs flex items-start gap-1.5 text-left w-full">

@@ -581,15 +581,25 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </button>
 
                 {!revealed && (
-                  <button
-                    onClick={() => setRevealed(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-sky-600 active:scale-95 transition"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    {drillMode === 'qa'
-                      ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
-                      : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
-                  </button>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <button
+                      onClick={() => setRevealed(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-bold text-sky-600 active:scale-95 transition"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      {drillMode === 'qa'
+                        ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
+                        : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
+                    </button>
+                    {drillMode === 'qa' && result === 'idle' && (
+                      <p className="text-[11px] font-medium text-rose-600 text-center">
+                        {t(
+                          'Nghe câu hỏi rồi bấm micro trả lời tự nhiên theo ý bạn',
+                          '听完问题后点击麦克风自由回答'
+                        )}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -683,16 +693,22 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 );
               })()}
 
-              {drillMode !== 'dictation' && (
-                <PronunciationCoachBox
-                  targetHanzi={currentItem.targetHanzi}
-                  targetPinyin={currentItem.targetPinyin}
-                  spokenText={spokenText}
-                  hasFailed={result === 'fail'}
-                  canRevealTarget={revealed || result === 'pass' || result === 'fail'}
-                  speed={speed}
-                />
-              )}
+              {drillMode !== 'dictation' &&
+                !(
+                  drillMode === 'qa' &&
+                  result === 'pass' &&
+                  spokenText &&
+                  !evaluateChineseSpeech(spokenText, currentItem.targetHanzi)
+                ) && (
+                  <PronunciationCoachBox
+                    targetHanzi={currentItem.targetHanzi}
+                    targetPinyin={currentItem.targetPinyin}
+                    spokenText={spokenText}
+                    hasFailed={result === 'fail'}
+                    canRevealTarget={revealed || result === 'pass' || result === 'fail'}
+                    speed={speed}
+                  />
+                )}
 
               {micError && (
                 <div className="p-2.5 rounded-xl bg-amber-50/90 border border-amber-500/40 text-xs text-amber-800 flex items-start gap-2">

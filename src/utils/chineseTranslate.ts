@@ -2,7 +2,7 @@ import { HSK1_VOCAB } from '../data/hsk1';
 import { HSK2_VOCAB } from '../data/hsk2';
 import { HSK3_VOCAB } from '../data/hsk3';
 import { ALL_TOPIC_BANKS } from '../data/lessonChapters';
-import { CHAT_SCENARIOS, GEMINI_KEY_STORAGE } from './aiChatEngine';
+import { CHAT_SCENARIOS, GEMINI_KEY_STORAGE, detectGarbledChatInput } from './aiChatEngine';
 import { evaluateChineseSpeech } from './speech';
 
 export interface TranslatedChineseResult {
@@ -411,6 +411,18 @@ export function evaluateQaReplyLocally(
     };
   }
 
+  // 0. Catch garbled speech (stray non-Chinese letters like Lt, unpunctuated broken run-ons, etc.)
+  const garbledReason = detectGarbledChatInput(spoken);
+  if (garbledReason) {
+    return {
+      isValid: false,
+      reasonVi: garbledReason,
+      pinyin: trans.pinyin,
+      vietnamese: trans.vietnamese,
+      source: 'local'
+    };
+  }
+
   // 1. Exact/complete match to sample answer is always valid
   if (evaluateChineseSpeech(spoken, sampleAnswerHanzi)) {
     return {
@@ -445,7 +457,7 @@ export function evaluateQaReplyLocally(
     };
   }
 
-  // 3. Intent-based relevance check
+  // 3. Intent-based relevance check for real-life communication
   const q = questionHanzi;
 
   // Polite formulas (Thanks / Sorry / Bye / Goodnight)
@@ -456,6 +468,54 @@ export function evaluateQaReplyLocally(
       : {
           isValid: false,
           reasonVi: 'Câu này nên đáp lịch sự phù hợp tình huống (vd: 不客气, 没关系, 再见...).',
+          ...trans
+        };
+  }
+
+  // Location / Direction questions (在哪里 / 怎么走 / 去哪里)
+  if (/在哪里|去哪|哪儿|怎么走|远不远|什么地方|到哪/.test(q)) {
+    const placeOk = /在|去|到|往|左|右|前|后|里|外|上|下|旁|对面|近|远|米|分钟|路|街|站|地铁|机场|酒店|公司|学校|医院|超市|家|店|馆|楼|层|越南|河内|胡志明|中国|北京|上海|这|那|不知道|不清|没|不/.test(spoken);
+    return placeOk
+      ? { isValid: true, reasonVi: '', ...trans }
+      : {
+          isValid: false,
+          reasonVi: 'Câu hỏi về địa điểm/chỉ đường: hãy nói tên nơi chốn, hướng đi hoặc khoảng cách nhé (vd: 在前面, 坐地铁去...).',
+          ...trans
+        };
+  }
+
+  // Food / Drink / Buying / Preference questions (吃什么 / 喝什么 / 喜欢什么 / 买什么 / 要什么)
+  if (/吃什么|喝什么|喜欢什么|买什么|要什么|点什么|爱吃|想吃|想喝/.test(q)) {
+    const itemOk = /吃|喝|喜欢|爱|想|要|点|买|来|给|茶|咖啡|水|汁|奶|面|饭|菜|蛋|肉|鱼|果|酒|包|书|衣|鞋|手机|都|随便|不|没|可以|行|好/.test(spoken);
+    return itemOk
+      ? { isValid: true, reasonVi: '', ...trans }
+      : {
+          isValid: false,
+          reasonVi: 'Hãy trả lời món ăn, đồ uống hoặc thứ bạn thích/muốn mua nhé (vd: 我想喝茶, 我喜欢吃牛肉面...).',
+          ...trans
+        };
+  }
+
+  // Time / Date / Weather questions (什么时候 / 星期几 / 几月 / 天气)
+  if (/什么时候|星期几|几月|几号|哪天|天气|冷吗|热吗|冷不冷|热不热/.test(q)) {
+    const timeWeatherOk = /天|点|分|半|早|晚|周|星期|礼拜|月|号|年|今|明|昨|后|现|刚|快|要|热|冷|雨|晴|暖|凉|风|阴|雪|舒服|不错|好|还|不|没/.test(spoken);
+    return timeWeatherOk
+      ? { isValid: true, reasonVi: '', ...trans }
+      : {
+          isValid: false,
+          reasonVi: 'Câu hỏi về thời gian/thời tiết: hãy nêu thời điểm, thứ ngày hoặc cảm nhận thời tiết nhé.',
+          ...trans
+        };
+  }
+
+  // Why / Situation questions (为什么 / 怎么了)
+  if (/为什么|怎么了/.test(q)) {
+    const reasonOk = /因为|所以|太|有点|没|不|想|要|忙|累|病|痛|饿|渴|困|难|好|坏|忘|迟|堵|觉得|喜欢|工作|学习|睡|事/.test(spoken);
+    return reasonOk
+      ? { isValid: true, reasonVi: '', ...trans }
+      : {
+          isValid: false,
+          reasonVi: 'Câu hỏi lý do/tình huống: hãy giải thích ngắn gọn nguyên nhân hoặc tình trạng (vd: 因为我很忙 / 没事...).',
           ...trans
         };
   }
@@ -511,8 +571,11 @@ export function evaluateQaReplyLocally(
         };
   }
 
-  // General open questions: must have >= 2 distinct meaningful chars and not just a bare question mark phrase
-  if (uniqueChars.size >= 2 && !/^(什么|哪里|谁|为什么)$/.test(spokenChars.join(''))) {
+  // General open questions: must be a coherent communicative phrase (not bare question fragment)
+  if (
+    uniqueChars.size >= 2 &&
+    !/^(什么|哪里|谁|为什么|这个|那个)[啊呢吗呀]?$/.test(spokenChars.join(''))
+  ) {
     return { isValid: true, reasonVi: '', ...trans };
   }
 
