@@ -10,7 +10,13 @@ import {
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
+import { TappableHanziText } from './TappableHanziText';
 import { normalizeHanziForCompare } from '../utils/pinyinMatch';
+import {
+  translateChineseLocally,
+  translateChineseWithGeminiIfConfigured,
+  TranslatedChineseResult
+} from '../utils/chineseTranslate';
 import { soundFx } from '../utils/soundFx';
 import { PinyinChartView } from './PinyinChartView';
 import { AiChatView } from './AiChatView';
@@ -72,6 +78,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [isListening, setIsListening] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [spokenText, setSpokenText] = useState('');
+  const [geminiSpokenTrans, setGeminiSpokenTrans] = useState<TranslatedChineseResult | null>(null);
   const [typedText, setTypedText] = useState('');
   const [result, setResult] = useState<'idle' | 'pass' | 'fail'>('idle');
   const [micError, setMicError] = useState('');
@@ -79,6 +86,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [completedCount, setCompletedCount] = useState(0);
 
   const recognizerRef = useRef<ChineseSpeechRecognizer | null>(null);
+  const activeCardIdRef = useRef<string>('');
 
   const scopedBanks = useMemo(() => {
     return ALL_TOPIC_BANKS.filter((b) => {
@@ -152,6 +160,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     setRevealed(false);
     setHasPlayedAudio(false);
     setSpokenText('');
+    setGeminiSpokenTrans(null);
+    activeCardIdRef.current = currentItem.id;
     setTypedText('');
     setResult('idle');
     setMicError('');
@@ -214,7 +224,10 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     setMicError('');
     setResult('idle');
     setSpokenText('');
+    setGeminiSpokenTrans(null);
     setIsListening(true);
+    const cardIdAtStart = currentItem.id;
+    const questionHint = drillMode === 'qa' ? currentItem.promptHanzi : undefined;
 
     const rec = new ChineseSpeechRecognizer(
       (transcript, isFinal) => {
@@ -222,6 +235,13 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         if (isFinal) {
           setIsListening(false);
           setMicLevel(0);
+          if (transcript.trim()) {
+            void translateChineseWithGeminiIfConfigured(transcript, questionHint).then((res) => {
+              if (res && activeCardIdRef.current === cardIdAtStart) {
+                setGeminiSpokenTrans(res);
+              }
+            });
+          }
           if (drillMode === 'qa') {
             const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
             const isMeaningfulChineseReply =
@@ -610,12 +630,25 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                 </div>
               )}
 
-              {spokenText && (
-                <div className="px-3 py-2 rounded-xl bg-pink-50/85 border border-pink-200/80 text-center">
-                  <span className="text-[11.5px] text-rose-600 block">{t('Máy nghe được bạn nói:', '识别到你说：')}</span>
-                  <span className="text-base font-bold font-chinese text-rose-950">{spokenText}</span>
-                </div>
-              )}
+              {spokenText && (() => {
+                const trans = geminiSpokenTrans || translateChineseLocally(spokenText);
+                return (
+                  <div className="px-3 py-2.5 rounded-xl bg-pink-50/85 border border-pink-200/80 text-center space-y-0.5">
+                    <span className="text-[11px] text-rose-600 block">
+                      {t('Máy nghe được bạn nói:', '识别到你说：')}
+                    </span>
+                    <div className="text-base font-bold font-chinese text-rose-950">
+                      <TappableHanziText text={spokenText} speed={speed} />
+                    </div>
+                    {trans.pinyin && (
+                      <p className="text-xs font-mono font-semibold text-amber-700">{trans.pinyin}</p>
+                    )}
+                    {trans.vietnamese && (
+                      <p className="text-xs text-rose-700 leading-snug">{trans.vietnamese}</p>
+                    )}
+                  </div>
+                );
+              })()}
 
               {drillMode !== 'dictation' && (
                 <PronunciationCoachBox

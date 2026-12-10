@@ -573,6 +573,70 @@ export const extractCleanMatchedSpeech = (spoken: string, target: string): strin
   return chosen;
 };
 
+const VALID_REDUPLICATED_CHARS = new Set([
+  '妈', '爸', '哥', '姐', '弟', '妹', '奶', '爷', '叔', '宝',
+  '谢', '看', '试', '听', '说', '走', '想', '问', '聊', '笑',
+  '慢', '好', '少', '多', '大', '小', '高', '长', '早', '快',
+  '星', '虎', '马', '哈', '嘻', '啦', '呀', '个', '天', '年', '人', '常'
+]);
+
+/**
+ * Deduplicate overlapping recognition segments and unintended stutter repeats
+ * in free-speech mode (e.g. "我睡" + "我睡得好" -> "我睡得好", "我我" -> "我"),
+ * while keeping legitimate Chinese reduplication like 妈妈, 谢谢, 看看.
+ */
+export const mergeFreeSpokenSegments = (segments: string[]): string => {
+  const clean = segments.map((s) => s.trim()).filter(Boolean);
+  if (clean.length === 0) return '';
+
+  let merged = clean[0];
+  for (let i = 1; i < clean.length; i++) {
+    const next = clean[i];
+    if (!next) continue;
+    if (merged.endsWith(next)) continue;
+    if (next.startsWith(merged)) {
+      merged = next;
+      continue;
+    }
+
+    const maxOverlap = Math.min(merged.length, next.length);
+    let overlapLen = 0;
+    for (let len = maxOverlap; len >= 1; len--) {
+      if (merged.slice(-len) === next.slice(0, len)) {
+        // Avoid merging legitimate 1-char reduplication like 妈 + 妈 across pause unless >= 2 chars or non-reduplicated char
+        if (len >= 2 || !VALID_REDUPLICATED_CHARS.has(next[0])) {
+          overlapLen = len;
+          break;
+        }
+      }
+    }
+    merged = overlapLen > 0 ? merged + next.slice(overlapLen) : merged + next;
+  }
+
+  // Collapse repeated multi-char phrases back-to-back (e.g. 睡得好睡得好 -> 睡得好)
+  let prev: string;
+  do {
+    prev = merged;
+    merged = merged.replace(/([\u4e00-\u9fa5]{2,12})\1+/g, '$1');
+  } while (merged !== prev);
+
+  // Collapse consecutive duplicate single Hanzi unless it is a natural Chinese reduplicated char
+  const chars = Array.from(merged);
+  const out: string[] = [];
+  for (const ch of chars) {
+    const last = out[out.length - 1];
+    if (
+      last === ch &&
+      /[\u4e00-\u9fa5]/.test(ch) &&
+      !VALID_REDUPLICATED_CHARS.has(ch)
+    ) {
+      continue;
+    }
+    out.push(ch);
+  }
+  return out.join('');
+};
+
 /**
  * Merge chronological spoken segments against `target`:
  * - Keeps all previously matched/right characters in order.
@@ -583,7 +647,7 @@ export const mergeSpokenSegmentsWithTarget = (segments: string[], target?: strin
   const cleanSegments = segments.map((s) => s.trim()).filter(Boolean);
   if (cleanSegments.length === 0) return '';
   if (!target || !target.trim()) {
-    return cleanSegments.join('');
+    return mergeFreeSpokenSegments(cleanSegments);
   }
 
   // 1. If the latest segment on its own already satisfies the target cleanly, return it directly
