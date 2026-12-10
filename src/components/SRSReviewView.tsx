@@ -262,30 +262,19 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     return (
       <div className="h-full min-h-0 flex flex-col gap-1.5">
         <div className="shrink-0 space-y-1.5">
-          <div className="flex items-center gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
             <button
-              type="button"
               onClick={() => setActiveSubTab('srs')}
-              className="p-2 rounded-xl bg-white/90 border border-pink-200/90 text-rose-700 hover:bg-pink-50 shadow-sm active:scale-95 transition shrink-0"
-              title={t('Quay lại Ôn SRS', '返回 SRS 看板')}
-              aria-label={t('Quay lại Ôn SRS', '返回 SRS 看板')}
+              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
             </button>
-            <div className="flex-1 grid grid-cols-2 gap-1.5 p-1 bg-white/90 backdrop-blur-md border border-pink-200/90 rounded-2xl shadow-sm">
-              <button
-                onClick={() => setActiveSubTab('srs')}
-                className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap text-rose-600 hover:text-rose-950 flex items-center justify-center gap-1.5"
-              >
-                <Brain className="w-4 h-4 shrink-0" /> {t('Ôn thông minh SRS', '智能复习 SRS')}
-              </button>
-              <button
-                onClick={() => setActiveSubTab('quiz')}
-                className="py-1.5 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
-              >
-                <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
-              </button>
-            </div>
+            <button
+              onClick={() => setActiveSubTab('quiz')}
+              className="py-2 px-1 rounded-xl text-[11.5px] font-bold whitespace-nowrap bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow flex items-center justify-center gap-1.5"
+            >
+              <Award className="w-4 h-4 shrink-0" /> {t('Trắc nghiệm nhanh', '快速测验')}
+            </button>
           </div>
 
           <div className="grid grid-cols-4 gap-1 p-1 bg-white/90 rounded-2xl border border-pink-200/80 shadow-sm">
