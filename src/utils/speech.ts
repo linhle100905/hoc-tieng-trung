@@ -475,16 +475,7 @@ export const evaluateChineseSpeech = (spoken: string, target: string): boolean =
   }
 
   const lcs = computeOrderedLcsLength(cleanSpoken, cleanTarget);
-  if (cleanTarget.length <= 3) {
-    return cleanSpoken.length >= cleanTarget.length && lcs === cleanTarget.length;
-  }
-
-  // Long sentences (>= 4 chars): must cover >= 85% in order (at most 1 dropped/variant particle)
-  const minRequiredChars = Math.max(
-    cleanTarget.length - 1,
-    Math.round(cleanTarget.length * 0.85)
-  );
-  return cleanSpoken.length >= minRequiredChars && lcs >= minRequiredChars;
+  return cleanSpoken.length >= cleanTarget.length && lcs === cleanTarget.length;
 };
 
 const stripPunctAndSpaces = (input: string): string =>
