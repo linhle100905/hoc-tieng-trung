@@ -431,7 +431,72 @@ function buildBuiltinReply(
     };
   }
 
-  // Smart contextual continuation by scenario
+  // Sleep / rest / chill at home
+  if (has('睡觉', '睡懒觉', '休息', '在家', '躺', '困', 'shuijiao', 'xiuxi', 'zai jia')) {
+    return {
+      replyHanzi: '哈哈哈太真实了！平时那么忙，周末在家好好睡觉最舒服了！你一般早上几点起床呀？',
+      replyPinyin: 'Hāhāhā tài zhēnshí le! Píngshí nàme máng, zhōumò zài jiā hǎohāo shuìjiào zuì shūfu le! Nǐ yìbān zǎoshang jǐ diǎn qǐchuáng ya?',
+      replyVietnamese: 'Hahaha chân thật quá! Ngày thường bận thế, cuối tuần ở nhà ngủ nghỉ là sướng nhất rồi! Sáng bạn hay dậy lúc mấy giờ thế?',
+      feedback,
+      suggestions: [
+        { hanzi: '周末我一般九点才起床。', pinyin: 'Zhōumò wǒ yìbān jiǔ diǎn cái qǐchuáng.', meaning: 'Cuối tuần thường 9 giờ mình mới dậy.' },
+        { hanzi: '我喜欢睡到十点，然后喝杯咖啡。', pinyin: 'Wǒ xǐhuan shuì dào shí diǎn, ránhòu hē bēi kāfēi.', meaning: 'Mình thích ngủ đến 10 giờ rồi uống một ly cà phê.' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Hobbies / free time / study / work / activities
+  if (
+    has(
+      '喜欢', '看电影', '电影', '听音乐', '音乐', '看书', '读书', '游戏', '运动', '跑步', '游泳',
+      '逛街', '散步', '学中文', '学习', '工作', '上班', '做饭', '唱歌', '拍照',
+      'xihuan', 'dianying', 'yinyue', 'xuexi', 'gongzuo'
+    )
+  ) {
+    return {
+      replyHanzi: '哇，听起来好棒呀！我也挺喜欢的，平时既放松又有意思！那你每天大概学中文多长时间呢？',
+      replyPinyin: 'Wa, tīng qǐlái hǎo bàng ya! Wǒ yě tǐng xǐhuan de, píngshí jì fàngsōng yòu yǒuyìsi! Nà nǐ měitiān dàgài xué Zhōngwén duō cháng shíjiān ne?',
+      replyVietnamese: 'Oa, nghe hay ghê! Mình cũng thích lắm, vừa thư giãn vừa thú vị! Thế mỗi ngày bạn học tiếng Trung khoảng bao lâu?',
+      feedback,
+      suggestions: [
+        { hanzi: '我每天学中文半个小时左右。', pinyin: 'Wǒ měitiān xué Zhōngwén bàn gè xiǎoshí zuǒyòu.', meaning: 'Mỗi ngày mình học tiếng Trung khoảng nửa tiếng.' },
+        { hanzi: '有空我就用手机练习口语。', pinyin: 'Yǒu kòng wǒ jiù yòng shǒujī liànxí kǒuyǔ.', meaning: 'Rảnh là mình dùng điện thoại luyện nói.' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Feelings / states / well-being
+  if (has('很好', '挺好', '不错', '开心', '高兴', '还行', '还好', '一般', '太累', '好累', '难', '容易', 'hen hao', 'kaixin', 'bu cuo')) {
+    return {
+      replyHanzi: '哈哈那就太好了！保持好心情学中文会进步特别快，你最近在学哪一课呀？',
+      replyPinyin: 'Hāhā nà jiù tài hǎo le! Bǎochí hǎo xīnqíng xué Zhōngwén huì jìnbù tèbié kuài, nǐ zuìjìn zài xué nǎ yí kè ya?',
+      replyVietnamese: 'Haha thế thì tuyệt quá! Giữ tâm trạng vui vẻ học tiếng Trung tiến bộ nhanh lắm, dạo này bạn đang học bài nào thế?',
+      feedback,
+      suggestions: [
+        { hanzi: '我在练习日常对话和问路。', pinyin: 'Wǒ zài liànxí rìcháng duìhuà hé wènlù.', meaning: 'Mình đang luyện hội thoại hằng ngày và hỏi đường.' },
+        { hanzi: '我觉得汉语很有意思！', pinyin: 'Wǒ juéde Hànyǔ hěn yǒuyìsi!', meaning: 'Mình thấy tiếng Trung rất thú vị!' }
+      ],
+      source: 'builtin'
+    };
+  }
+
+  // Smart contextual continuation by scenario (avoid repeating lastAiText!)
+  if (scenarioId === 'free' && lastAiText && lastAiText.includes('平时周末最喜欢做什么')) {
+    return {
+      replyHanzi: '原来是这样！那你除了平时忙的时候，最近有没有想去哪里旅游或者吃什么美食？',
+      replyPinyin: 'Yuánlái shì zhèyàng! Nà nǐ chúle píngshí máng de shíhou, zuìjìn yǒu méiyǒu xiǎng qù nǎlǐ lǚyóu huòzhě chī shénme měishí?',
+      replyVietnamese: 'À ra thế! Ngoài lúc bận ra, dạo này bạn có muốn đi du lịch đâu hay ăn món ngon gì không?',
+      feedback,
+      suggestions: [
+        { hanzi: '我想去中国吃火锅和看风景！', pinyin: 'Wǒ xiǎng qù Zhōngguó chī huǒguō hé kàn fēngjǐng!', meaning: 'Mình muốn đi Trung Quốc ăn lẩu và ngắm cảnh!' },
+        { hanzi: '我周末想和朋友去喝奶茶。', pinyin: 'Wǒ zhōumò xiǎng hé péngyou qù hē nǎichá.', meaning: 'Cuối tuần mình muốn đi uống trà sữa với bạn.' }
+      ],
+      source: 'builtin'
+    };
+  }
+
   const fallbacks: Record<ChatScenarioId, AiTurnReply> = {
     free: {
       replyHanzi: '说得很有意思！你的中文越来越自然了，那你平时周末最喜欢做什么呢？',
@@ -547,17 +612,22 @@ Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdow
   ]
 }`;
 
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
+
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller?.signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: systemPrompt }] }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.5 }
         })
       }
     );
+    if (timeoutId) clearTimeout(timeoutId);
 
     if (!res.ok) {
       return buildBuiltinReply(userText, scenario.id, lastAiText);

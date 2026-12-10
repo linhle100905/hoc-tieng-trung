@@ -46,6 +46,7 @@ interface ChatMessage {
   vietnamese?: string;
   feedback?: string;
   isUnclear?: boolean;
+  isVerified?: boolean;
   source?: 'gemini' | 'builtin';
 }
 
@@ -133,45 +134,50 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
     setMessages(nextHistory);
     setIsSending(true);
 
-    const reply = await generateAiChatReply(
-      textToSend,
-      activeScenario,
-      nextHistory.map((m) => ({ role: m.role, text: m.hanzi }))
-    );
+    try {
+      const reply = await generateAiChatReply(
+        textToSend,
+        activeScenario,
+        nextHistory.map((m) => ({ role: m.role, text: m.hanzi }))
+      );
 
-    if (reply.isUnclear) {
-      soundFx.playWrong();
-    } else {
-      soundFx.playSuccess();
-      onXpEarned(8);
+      if (reply.isUnclear) {
+        soundFx.playWrong();
+      } else {
+        soundFx.playSuccess();
+        onXpEarned(8);
+      }
+
+      const aiMsg: ChatMessage = {
+        id: userMsgId + 1,
+        role: 'ai',
+        hanzi: reply.replyHanzi,
+        pinyin: reply.replyPinyin,
+        vietnamese: reply.replyVietnamese,
+        feedback: reply.feedback,
+        isUnclear: reply.isUnclear,
+        source: reply.source
+      };
+
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          m.id === userMsgId
+            ? {
+                ...m,
+                pinyin: reply.userPinyin || m.pinyin,
+                vietnamese: reply.userVietnamese || m.vietnamese,
+                isUnclear: reply.isUnclear,
+                isVerified: !reply.isUnclear
+              }
+            : m
+        ),
+        aiMsg
+      ]);
+      speakChinese(reply.replyHanzi, speed);
+      setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
+    } finally {
+      setIsSending(false);
     }
-
-    const aiMsg: ChatMessage = {
-      id: userMsgId + 1,
-      role: 'ai',
-      hanzi: reply.replyHanzi,
-      pinyin: reply.replyPinyin,
-      vietnamese: reply.replyVietnamese,
-      feedback: reply.feedback,
-      isUnclear: reply.isUnclear,
-      source: reply.source
-    };
-
-    setMessages((prev) => [
-      ...prev.map((m) =>
-        m.id === userMsgId
-          ? {
-              ...m,
-              pinyin: reply.userPinyin || m.pinyin,
-              vietnamese: reply.userVietnamese || m.vietnamese,
-              isUnclear: reply.isUnclear
-            }
-          : m
-      ),
-      aiMsg
-    ]);
-    setIsSending(false);
-    speakChinese(reply.replyHanzi, speed);
   };
 
   const handleToggleMic = () => {
@@ -388,6 +394,20 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
                       <p className={`text-xs ${isAi ? 'text-rose-800' : 'text-white/95'}`}>
                         {msg.vietnamese}
                       </p>
+                    )}
+                  </div>
+                )}
+
+                {!isAi && (msg.isVerified || msg.isUnclear) && (
+                  <div className="mt-1.5 flex items-center gap-1 text-[11px] font-bold">
+                    {msg.isUnclear ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/25 text-white">
+                        <AlertCircle className="w-3 h-3" /> {t('Chưa rõ nghĩa — thử nói lại nhé', '没太听清，请再说一次')}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-white">
+                        <CheckCircle2 className="w-3 h-3" /> {t('Tự nhiên • +8 XP', '表达自然 • +8 XP')}
+                      </span>
                     )}
                   </div>
                 )}
