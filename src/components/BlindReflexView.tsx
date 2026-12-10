@@ -564,7 +564,7 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
           {/* Scrollable Middle Area (Loa, nút xem chữ, nội dung mở ra, kết quả) */}
           <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll flex flex-col pr-0.5">
-            <div className="my-auto w-full space-y-2.5 py-1">
+            <div className="w-full space-y-2.5 pt-2 pb-1">
               {/* Big Audio Button (chỉ phát khi nhấn vào loa) */}
               <div className="flex flex-col items-center py-0.5 gap-2">
                 <button
@@ -591,12 +591,17 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                         ? t('Xem câu hỏi & đáp án mẫu', '查看问题与参考回答')
                         : t('Xem chữ Hán & Pinyin', '查看汉字与拼音')}
                     </button>
-                    {drillMode === 'qa' && result === 'idle' && (
-                      <p className="text-[11px] font-medium text-rose-600 text-center">
-                        {t(
-                          'Nghe câu hỏi rồi bấm micro trả lời tự nhiên theo ý bạn',
-                          '听完问题后点击麦克风自由回答'
-                        )}
+                    {(drillMode === 'qa' || drillMode === 'shadowing') && result === 'idle' && (
+                      <p className="text-[11px] font-medium text-rose-600 text-center px-2">
+                        {drillMode === 'qa'
+                          ? t(
+                              'Nghe câu hỏi rồi bấm micro trả lời tự nhiên theo ý bạn',
+                              '听完问题后点击麦克风自由回答'
+                            )
+                          : t(
+                              'Chế độ Nhại theo: đọc nhắc lại nguyên câu vừa nghe (tự đáp ở mục Hỏi–Đáp)',
+                              '跟读模式：请完整复述听到的句子（自由问答请点“情景问答”）'
+                            )}
                       </p>
                     )}
                   </div>
