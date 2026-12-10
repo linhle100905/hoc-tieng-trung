@@ -15,6 +15,7 @@ import { normalizeHanziForCompare } from '../utils/pinyinMatch';
 import {
   translateChineseLocally,
   translateChineseWithGeminiIfConfigured,
+  evaluateQaReply,
   TranslatedChineseResult
 } from '../utils/chineseTranslate';
 import { soundFx } from '../utils/soundFx';
@@ -79,6 +80,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
   const [micLevel, setMicLevel] = useState(0);
   const [spokenText, setSpokenText] = useState('');
   const [geminiSpokenTrans, setGeminiSpokenTrans] = useState<TranslatedChineseResult | null>(null);
+  const [isEvaluatingQa, setIsEvaluatingQa] = useState(false);
+  const [failReason, setFailReason] = useState('');
   const [typedText, setTypedText] = useState('');
   const [result, setResult] = useState<'idle' | 'pass' | 'fail'>('idle');
   const [micError, setMicError] = useState('');
@@ -161,6 +164,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     setHasPlayedAudio(false);
     setSpokenText('');
     setGeminiSpokenTrans(null);
+    setIsEvaluatingQa(false);
+    setFailReason('');
     activeCardIdRef.current = currentItem.id;
     setTypedText('');
     setResult('idle');
@@ -198,8 +203,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
     });
   };
 
-  const handleFail = () => {
+  const handleFail = (reason?: string) => {
     setResult('fail');
+    setFailReason(reason || '');
     setCombo(0);
     soundFx.playWrong();
   };
@@ -223,11 +229,16 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
 
     setMicError('');
     setResult('idle');
+    setFailReason('');
     setSpokenText('');
     setGeminiSpokenTrans(null);
+    setIsEvaluatingQa(false);
     setIsListening(true);
     const cardIdAtStart = currentItem.id;
-    const questionHint = drillMode === 'qa' ? currentItem.promptHanzi : undefined;
+    const promptHanziAtStart = currentItem.promptHanzi;
+    const promptMeaningAtStart = currentItem.promptMeaning;
+    const targetHanziAtStart = currentItem.targetHanzi;
+    const targetMeaningAtStart = currentItem.targetMeaning;
 
     const rec = new ChineseSpeechRecognizer(
       (transcript, isFinal) => {
@@ -235,27 +246,49 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
         if (isFinal) {
           setIsListening(false);
           setMicLevel(0);
-          if (transcript.trim()) {
-            void translateChineseWithGeminiIfConfigured(transcript, questionHint).then((res) => {
-              if (res && activeCardIdRef.current === cardIdAtStart) {
-                setGeminiSpokenTrans(res);
-              }
-            });
-          }
           if (drillMode === 'qa') {
-            const chineseChars = transcript.match(/[\u4e00-\u9fa5]/g) || [];
-            const isMeaningfulChineseReply =
-              evaluateChineseSpeech(transcript, currentItem.targetHanzi) ||
-              (chineseChars.length >= 2 && new Set(chineseChars).size >= 2);
-            if (isMeaningfulChineseReply) {
+            setIsEvaluatingQa(true);
+            void evaluateQaReply(
+              transcript,
+              promptHanziAtStart,
+              promptMeaningAtStart,
+              targetHanziAtStart,
+              targetMeaningAtStart
+            )
+              .then((res) => {
+                if (activeCardIdRef.current !== cardIdAtStart) return;
+                setIsEvaluatingQa(false);
+                if (res.pinyin || res.vietnamese) {
+                  setGeminiSpokenTrans({
+                    pinyin: res.pinyin,
+                    vietnamese: res.vietnamese,
+                    source: res.source
+                  });
+                }
+                if (res.isValid) {
+                  handlePass();
+                } else {
+                  handleFail(res.reasonVi);
+                }
+              })
+              .catch(() => {
+                if (activeCardIdRef.current !== cardIdAtStart) return;
+                setIsEvaluatingQa(false);
+                handleFail('Chưa đánh giá được câu trả lời. Bạn thử nói lại nhé.');
+              });
+          } else {
+            if (transcript.trim()) {
+              void translateChineseWithGeminiIfConfigured(transcript).then((res) => {
+                if (res && activeCardIdRef.current === cardIdAtStart) {
+                  setGeminiSpokenTrans(res);
+                }
+              });
+            }
+            if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
               handlePass();
             } else {
               handleFail();
             }
-          } else if (evaluateChineseSpeech(transcript, currentItem.targetHanzi)) {
-            handlePass();
-          } else {
-            handleFail();
           }
         }
       },
@@ -703,7 +736,8 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                     <p className="text-[11.5px] text-rose-700 leading-snug">
                       {drillMode === 'dictation'
                         ? `${t('Đáp án:', '答案：')} ${currentItem.targetHanzi} (${currentItem.targetPinyin})`
-                        : t(
+                        : failReason ||
+                          t(
                             'Máy nghe chưa khớp câu mẫu. Bạn có thể đọc lại hoặc bỏ qua.',
                             '语音不太匹配，请重读或下一题。'
                           )}
@@ -714,7 +748,9 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
                   <button
                     onClick={() => {
                       setResult('idle');
+                      setFailReason('');
                       setSpokenText('');
+                      setGeminiSpokenTrans(null);
                       setMicError('');
                     }}
                     className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition active:scale-95"
@@ -732,18 +768,25 @@ export const BlindReflexView: React.FC<BlindReflexViewProps> = ({ onXpEarned }) 
             ) : (
               <>
                 {drillMode !== 'dictation' ? (
-                  <button
-                    onClick={handleStartMic}
-                    aria-label={t('Micro thu âm', '麦克风录音')}
-                    title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
-                    className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
-                      isListening
-                        ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
-                        : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
-                    }`}
-                  >
-                    <Mic className="w-6 h-6" />
-                  </button>
+                  isEvaluatingQa ? (
+                    <div className="w-full py-3 rounded-2xl bg-pink-100/90 border border-pink-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-2 animate-pulse">
+                      <RefreshCw className="w-4 h-4 animate-spin text-rose-500" />
+                      {t('Đang kiểm tra ý câu trả lời...', '正在评估回答是否切题...')}
+                    </div>
+                  ) : (
+                    <button
+                      onClick={handleStartMic}
+                      aria-label={t('Micro thu âm', '麦克风录音')}
+                      title={isListening ? t('Đang nghe... Bấm để dừng', '正在聆听...点击停止') : t('Bấm Micro để nói', '按麦克风说话')}
+                      className={`w-full py-3 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95 ${
+                        isListening
+                          ? 'bg-rose-600 text-white animate-pulse ring-4 ring-rose-500/30'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                      }`}
+                    >
+                      <Mic className="w-6 h-6" />
+                    </button>
+                  )
                 ) : (
                   <div className="flex gap-2">
                     <input
