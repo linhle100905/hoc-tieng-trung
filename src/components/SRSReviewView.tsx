@@ -210,6 +210,7 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
     setIsRevealed(true);
     if (ok) {
       soundFx.playSuccess();
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       speakChinese(currentWord.hanzi, speed);
     } else {
       soundFx.playWrong();
@@ -635,23 +636,12 @@ export const SRSReviewView: React.FC<SRSReviewViewProps> = ({
                 <div className="flex-1 min-h-0 overflow-y-auto smooth-scroll pr-0.5 flex flex-col">
                   {isRevealed ? (
                     <div className="my-auto space-y-2.5 pt-2 border-t border-pink-200/80 animate-fade-in">
-                      {typeFeedback !== 'idle' && (
-                        <div
-                          className={`px-3 py-2 rounded-xl text-xs font-bold text-center ${
-                            typeFeedback === 'correct'
-                              ? 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/40'
-                              : 'bg-rose-500/20 text-rose-700 border border-rose-500/40'
-                          }`}
-                        >
-                          {typeFeedback === 'correct'
-                            ? t(
-                                'Gõ chính xác! Chọn "Nhớ tốt" hoặc "Quá dễ" bên dưới.',
-                                '输入正确！请在下方选择“记得”或“简单”。'
-                              )
-                            : t(
-                                `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`,
-                                `你输入了“${typedHanzi}”，正确答案是“${currentWord.hanzi}”。`
-                              )}
+                      {typeFeedback === 'wrong' && (
+                        <div className="px-3 py-2 rounded-xl text-xs font-bold text-center bg-rose-500/20 text-rose-700 border border-rose-500/40">
+                          {t(
+                            `Bạn gõ "${typedHanzi}" — Chữ đúng là "${currentWord.hanzi}".`,
+                            `你输入了“${typedHanzi}”，正确答案是“${currentWord.hanzi}”。`
+                          )}
                         </div>
                       )}
 
