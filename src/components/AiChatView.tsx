@@ -13,6 +13,8 @@ import {
 } from '../utils/speech';
 import { SpeedMenuButton } from './SpeedMenuButton';
 import { LiveMicMeter } from './PronunciationCoachBox';
+import { TappableHanziText } from './TappableHanziText';
+import { translateChineseLocally } from '../utils/chineseTranslate';
 import { soundFx } from '../utils/soundFx';
 import { useLanguage, translateScenarioLabel, translatePartnerName } from '../utils/i18n';
 import {
@@ -43,6 +45,7 @@ interface ChatMessage {
   pinyin?: string;
   vietnamese?: string;
   feedback?: string;
+  isUnclear?: boolean;
   source?: 'gemini' | 'builtin';
 }
 
@@ -115,17 +118,20 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
     setInputText('');
     setMicError('');
 
+    const userMsgId = Date.now();
+    const localTrans = translateChineseLocally(textToSend);
+
     const userMsg: ChatMessage = {
-      id: Date.now(),
+      id: userMsgId,
       role: 'user',
-      hanzi: textToSend
+      hanzi: textToSend,
+      pinyin: localTrans.pinyin || undefined,
+      vietnamese: localTrans.vietnamese || undefined
     };
 
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setIsSending(true);
-    soundFx.playSuccess();
-    onXpEarned(8);
 
     const reply = await generateAiChatReply(
       textToSend,
@@ -133,17 +139,37 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
       nextHistory.map((m) => ({ role: m.role, text: m.hanzi }))
     );
 
+    if (reply.isUnclear) {
+      soundFx.playWrong();
+    } else {
+      soundFx.playSuccess();
+      onXpEarned(8);
+    }
+
     const aiMsg: ChatMessage = {
-      id: Date.now() + 1,
+      id: userMsgId + 1,
       role: 'ai',
       hanzi: reply.replyHanzi,
       pinyin: reply.replyPinyin,
       vietnamese: reply.replyVietnamese,
       feedback: reply.feedback,
+      isUnclear: reply.isUnclear,
       source: reply.source
     };
 
-    setMessages((prev) => [...prev, aiMsg]);
+    setMessages((prev) => [
+      ...prev.map((m) =>
+        m.id === userMsgId
+          ? {
+              ...m,
+              pinyin: reply.userPinyin || m.pinyin,
+              vietnamese: reply.userVietnamese || m.vietnamese,
+              isUnclear: reply.isUnclear
+            }
+          : m
+      ),
+      aiMsg
+    ]);
     setIsSending(false);
     speakChinese(reply.replyHanzi, speed);
   };
@@ -306,41 +332,62 @@ export const AiChatView: React.FC<AiChatViewProps> = ({ onXpEarned }) => {
       <div className="flex-1 min-h-0 bg-white/82 backdrop-blur-md border border-pink-200/90 rounded-3xl p-3.5 shadow-lg shadow-pink-200/35 space-y-3 overflow-y-auto smooth-scroll">
         {messages.map((msg) => {
           const isAi = msg.role === 'ai';
+          const showMeta = isAi ? !hideHints : true;
           return (
             <div key={msg.id} className={`flex flex-col ${isAi ? 'items-start' : 'items-end'}`}>
               <div
                 className={`max-w-[88%] rounded-2xl p-3 shadow-sm border ${
                   isAi
                     ? 'bg-white/95 border-pink-200 rounded-tl-sm text-rose-950'
-                    : 'bg-gradient-to-r from-pink-400 to-rose-400 border-pink-300 rounded-tr-sm text-white'
+                    : msg.isUnclear
+                      ? 'bg-gradient-to-r from-amber-500 to-rose-500 border-amber-300 rounded-tr-sm text-white'
+                      : 'bg-gradient-to-r from-pink-400 to-rose-400 border-pink-300 rounded-tr-sm text-white'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p
+                  <div
                     className={`text-base font-chinese font-bold leading-snug ${
                       isAi ? 'text-rose-950' : 'text-white'
                     }`}
                   >
-                    {msg.hanzi}
-                  </p>
-                  {isAi && (
-                    <button
-                      onClick={() => speakChinese(msg.hanzi, speed)}
-                      className="p-1.5 rounded-full bg-pink-50 text-rose-500 hover:bg-pink-100 shrink-0"
-                      title="Nghe lại"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
-                  )}
+                    <TappableHanziText
+                      text={msg.hanzi}
+                      speed={speed}
+                      activeTone={isAi ? 'rose' : 'light'}
+                    />
+                  </div>
+                  <button
+                    onClick={() => speakChinese(msg.hanzi, speed)}
+                    className={`p-1.5 rounded-full shrink-0 ${
+                      isAi
+                        ? 'bg-pink-50 text-rose-500 hover:bg-pink-100'
+                        : 'bg-white/20 text-white hover:bg-white/30'
+                    }`}
+                    title={isAi ? 'Nghe lại' : 'Nghe lại câu của bạn'}
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {isAi && !hideHints && (
-                  <div className="mt-1.5 pt-1.5 border-t border-pink-100 space-y-0.5">
+                {showMeta && (msg.pinyin || msg.vietnamese) && (
+                  <div
+                    className={`mt-1.5 pt-1.5 border-t space-y-0.5 ${
+                      isAi ? 'border-pink-100' : 'border-white/25'
+                    }`}
+                  >
                     {msg.pinyin && (
-                      <p className="text-xs font-mono font-semibold text-rose-500">{msg.pinyin}</p>
+                      <p
+                        className={`text-xs font-mono font-semibold ${
+                          isAi ? 'text-rose-500' : 'text-pink-100'
+                        }`}
+                      >
+                        {msg.pinyin}
+                      </p>
                     )}
                     {msg.vietnamese && (
-                      <p className="text-xs text-rose-800">{msg.vietnamese}</p>
+                      <p className={`text-xs ${isAi ? 'text-rose-800' : 'text-white/95'}`}>
+                        {msg.vietnamese}
+                      </p>
                     )}
                   </div>
                 )}

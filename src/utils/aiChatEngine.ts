@@ -32,6 +32,9 @@ export interface AiTurnReply {
   replyPinyin: string;
   replyVietnamese: string;
   feedback?: string;
+  userPinyin?: string;
+  userVietnamese?: string;
+  isUnclear?: boolean;
   suggestions: ChatSuggestion[];
   source: 'gemini' | 'builtin';
 }
@@ -160,37 +163,153 @@ function detectCommonVietnameseMistakes(text: string): string | undefined {
   return undefined;
 }
 
-function buildBuiltinReply(userText: string, scenarioId: ChatScenarioId): AiTurnReply {
+const VALID_SINGLE_CHAR_REPLIES = new Set([
+  '好', '行', '是', '对', '嗯', '哦', '早', '买', '要', '吃', '喝', '去', '来', '谢', '不', '没'
+]);
+
+/**
+ * Detect speech-recognition glitches, mixed non-Chinese tokens inside Hanzi,
+ * AI prompt echoes, or incoherent run-on fragments so the chat does not blindly praise them.
+ */
+export function detectGarbledChatInput(text: string, lastAiText?: string): string | undefined {
+  const trimmed = text.trim();
+  if (!trimmed) return 'Bạn chưa nhập hoặc nói nội dung nào.';
+
+  const hasHanzi = /[\u4e00-\u9fa5]/.test(trimmed);
+  if (hasHanzi) {
+    // Strip legitimate size/tech/exam ASCII tokens before checking stray Latin letters mixed into Hanzi
+    const withoutAllowedAscii = trimmed
+      .replace(/([SMLsml])\s*码/g, '')
+      .replace(/\b(HSK|VIP|APP|AI|ATM|WIFI|WC|OK|RMB|KFC|XL|XXL)\b/gi, '');
+    const strayLatinMatches = withoutAllowedAscii.match(/[a-zA-Z]+/g);
+    if (strayLatinMatches && strayLatinMatches.length > 0) {
+      return `Máy nghe bị lẫn ký tự lạ (${strayLatinMatches.join(', ')}) trong câu tiếng Trung. Bạn hãy bấm micro nói chậm, rõ lại câu trả lời nhé!`;
+    }
+
+    const hanziOnly = (trimmed.match(/[\u4e00-\u9fa5]/g) || []).join('');
+    if (hanziOnly.length === 1 && !VALID_SINGLE_CHAR_REPLIES.has(hanziOnly)) {
+      return `Máy chỉ nghe được một chữ "${hanziOnly}" chưa đủ ý — bạn nói nguyên câu dài hơn nhé!`;
+    }
+
+    // Catch echoing the AI's own prompt back through speaker bleed using ordered 3-char chunks
+    if (lastAiText) {
+      const aiOnly = (lastAiText.match(/[\u4e00-\u9fa5]/g) || []).join('');
+      if (aiOnly.length >= 8 && hanziOnly.length >= 6) {
+        let matchedTrigrams = 0;
+        const totalTrigrams = Math.max(1, hanziOnly.length - 2);
+        for (let i = 0; i <= hanziOnly.length - 3; i++) {
+          if (aiOnly.includes(hanziOnly.slice(i, i + 3))) {
+            matchedTrigrams++;
+          }
+        }
+        if (hanziOnly === aiOnly || matchedTrigrams / totalTrigrams >= 0.55) {
+          return 'Có vẻ micro thu lại chính câu AI vừa đọc — bạn đợi AI đọc xong rồi bấm micro trả lời nhé!';
+        }
+      }
+    }
+
+    // Catch unpunctuated incoherent run-on STT combining self-intro directly into unrelated question fragments
+    if (
+      !/[，。！？,.!?]/.test(trimmed) &&
+      hanziOnly.length >= 11 &&
+      /(我是|我叫).*(要什么|买什么|多少钱)/.test(hanziOnly)
+    ) {
+      return 'Câu bạn nói đang bị dính liền nhiều ý không khớp nhau (do máy nghe nhầm). Bạn ngắt nhịp rõ từng câu ngắn nhé!';
+    }
+  } else {
+    // Pure non-Hanzi input (expected Pinyin or short Latin greeting)
+    const cleanAlpha = trimmed.replace(/[^a-zA-Z0-9\s?!.,'’\-]/g, '').trim();
+    if (!cleanAlpha || cleanAlpha.length < 2) {
+      return 'Nội dung chưa rõ ràng — bạn hãy nói tiếng Trung hoặc gõ Pinyin/chữ Hán đầy đủ nhé!';
+    }
+  }
+
+  return undefined;
+}
+
+function getContextualSuggestions(scenarioId: ChatScenarioId): ChatSuggestion[] {
+  switch (scenarioId) {
+    case 'restaurant':
+      return [
+        { hanzi: '我想点一份牛肉面和一杯冰茶。', pinyin: 'Wǒ xiǎng diǎn yí fèn niúròumiàn hé yì bēi bīngchá.', meaning: 'Tôi muốn gọi một phần mì bò và một ly trà đá.' },
+        { hanzi: '请给我菜单看一下，谢谢！', pinyin: 'Qǐng gěi wǒ càidān kàn yíxià, xièxie!', meaning: 'Cho tôi xem thực đơn một chút, cảm ơn!' }
+      ];
+    case 'shopping':
+      return [
+        { hanzi: '请问这件白色的多少钱？', pinyin: 'Qǐngwèn zhè jiàn báisè de duōshao qián?', meaning: 'Xin hỏi chiếc màu trắng này bao nhiêu tiền?' },
+        { hanzi: '有没有M码？可以便宜一点吗？', pinyin: 'Yǒu méiyǒu M mǎ? Kěyǐ piányi yìdiǎn ma?', meaning: 'Có size M không? Có thể bớt chút được không?' }
+      ];
+    case 'travel':
+      return [
+        { hanzi: '请问地铁站怎么走？', pinyin: 'Qǐngwèn dìtiězhàn zěnme zǒu?', meaning: 'Xin hỏi ga tàu điện đi đường nào?' },
+        { hanzi: '去机场要多长时间？', pinyin: 'Qù jīchǎng yào duō cháng shíjiān?', meaning: 'Đi sân bay mất bao lâu?' }
+      ];
+    case 'wechat':
+      return [
+        { hanzi: '我周末有空，一起喝咖啡吧！', pinyin: 'Wǒ zhōumò yǒu kòng, yìqǐ hē kāfēi ba!', meaning: 'Cuối tuần mình rảnh, đi uống cà phê nhé!' },
+        { hanzi: '我今天在家里学习中文。', pinyin: 'Wǒ jīntiān zài jiālǐ xuéxí Zhōngwén.', meaning: 'Hôm nay mình học tiếng Trung ở nhà.' }
+      ];
+    case 'business':
+      return [
+        { hanzi: '请问五百件的批发价是多少？', pinyin: 'Qǐngwèn wǔbǎi jiàn de pīfā jià shì duōshao?', meaning: 'Xin hỏi giá sỉ cho 500 chiếc là bao nhiêu?' },
+        { hanzi: '我们可以先看两个样品吗？', pinyin: 'Wǒmen kěyǐ xiān kàn liǎng gè yàngpǐn ma?', meaning: 'Chúng tôi có thể xem trước 2 mẫu không?' }
+      ];
+    default:
+      return [
+        { hanzi: '你好！我叫林，来自越南。', pinyin: 'Nǐ hǎo! Wǒ jiào Lín, láizì Yuènán.', meaning: 'Xin chào! Mình tên là Lâm, đến từ Việt Nam.' },
+        { hanzi: '我学中文三个月了，很高兴认识你！', pinyin: 'Wǒ xué Zhōngwén sān gè yuè le, hěn gāoxìng rènshi nǐ!', meaning: 'Mình học tiếng Trung được 3 tháng rồi, rất vui được làm quen!' }
+      ];
+  }
+}
+
+function buildBuiltinReply(
+  userText: string,
+  scenarioId: ChatScenarioId,
+  lastAiText?: string
+): AiTurnReply {
+  const unclearFeedback = detectGarbledChatInput(userText, lastAiText);
+  if (unclearFeedback) {
+    return {
+      replyHanzi: '不好意思，刚才好像没听清楚你的意思，你可以再说一遍吗？',
+      replyPinyin: 'Bù hǎoyìsi, gāngcái hǎoxiàng méi tīng qīngchu nǐ de yìsi, nǐ kěyǐ zài shuō yí biàn ma?',
+      replyVietnamese: 'Xin lỗi, vừa rồi mình chưa nghe rõ ý bạn lắm, bạn có thể nói chậm lại một lần nữa không?',
+      feedback: unclearFeedback,
+      isUnclear: true,
+      suggestions: getContextualSuggestions(scenarioId),
+      source: 'builtin'
+    };
+  }
+
   const lower = userText.toLowerCase();
   const feedback = detectCommonVietnameseMistakes(userText);
 
   const has = (...keys: string[]) => keys.some((k) => userText.includes(k) || lower.includes(k));
 
-  // Greeting / intro
-  if (has('你好', '您好', '早', 'ni hao', 'nin hao', 'hello', 'chào', 'hi')) {
+  // Name / nationality / Vietnam (check before generic greeting so "你好，我是李林" gets a real name response!)
+  if (has('叫', '我是', '名字', '越南', '来自', '哪国', 'wo jiao', 'wo shi', 'yuenan')) {
     return {
-      replyHanzi: '你好呀！今天过得怎么样？你的中文发音很不错哦！',
-      replyPinyin: 'Nǐ hǎo ya! Jīntiān guò de zěnmeyàng? Nǐ de Zhōngwén fāyīn hěn búcuò o!',
-      replyVietnamese: 'Chào bạn nha! Hôm nay của bạn thế nào? Tiếng Trung của bạn ổn lắm đó!',
+      replyHanzi: '你好呀，很高兴认识你！你学中文多久了，平时觉得口语难不难？',
+      replyPinyin: 'Nǐ hǎo ya, hěn gāoxìng rènshi nǐ! Nǐ xué Zhōngwén duōjiǔ le, píngshí juéde kǒuyǔ nán bu nán?',
+      replyVietnamese: 'Chào bạn nha, rất vui được làm quen! Bạn học tiếng Trung bao lâu rồi, thấy nói có khó không?',
       feedback,
       suggestions: [
-        { hanzi: '我今天很开心，谢谢你！', pinyin: 'Wǒ jīntiān hěn kāixīn, xièxie nǐ!', meaning: 'Hôm nay mình rất vui, cảm ơn bạn!' },
-        { hanzi: '我来自越南，正在练习说中文。', pinyin: 'Wǒ láizì Yuènán, zhèngzài liànxí shuō Zhōngwén.', meaning: 'Mình đến từ Việt Nam, đang luyện nói tiếng Trung.' }
+        { hanzi: '我来自越南，学中文快两个月了。', pinyin: 'Wǒ láizì Yuènán, xué Zhōngwén kuài liǎng gè yuè le.', meaning: 'Mình đến từ Việt Nam, học tiếng Trung gần 2 tháng rồi.' },
+        { hanzi: '我住在胡志明市，平时每天都练习说话。', pinyin: 'Wǒ zhù zài Húzhìmíng shì, píngshí měitiān dōu liànxí shuōhuà.', meaning: 'Mình sống ở TP.HCM, ngày nào cũng luyện nói.' }
       ],
       source: 'builtin'
     };
   }
 
-  // Name / nationality / Vietnam
-  if (has('叫', '名字', '越南', '来自', '哪国', 'wo jiao', 'yuenan')) {
+  // Greeting / intro
+  if (has('你好', '您好', '早', 'ni hao', 'nin hao', 'hello', 'chào', 'hi')) {
     return {
-      replyHanzi: '哇，原来你是越南朋友！我特别喜欢越南咖啡和河粉，你住在哪座城市呀？',
-      replyPinyin: 'Wa, yuánlái nǐ shì Yuènán péngyou! Wǒ tèbié xǐhuan Yuènán kāfēi hé héfěn, nǐ zhù zài nǎ zuò chéngshì ya?',
-      replyVietnamese: 'Oa, hóa ra bạn là người Việt Nam! Mình cực thích cà phê và phở VN, bạn sống ở thành phố nào thế?',
+      replyHanzi: '你好呀！今天过得怎么样？你叫什么名字呢？',
+      replyPinyin: 'Nǐ hǎo ya! Jīntiān guò de zěnmeyàng? Nǐ jiào shénme míngzi ne?',
+      replyVietnamese: 'Chào bạn nha! Hôm nay của bạn thế nào? Bạn tên là gì thế?',
       feedback,
       suggestions: [
-        { hanzi: '我住在胡志明市，欢迎你来玩！', pinyin: 'Wǒ zhù zài Húzhìmíng shì, huānyíng nǐ lái wán!', meaning: 'Mình sống ở TP.HCM, mời bạn sang chơi!' },
-        { hanzi: '我在河内工作，平时喜欢旅游。', pinyin: 'Wǒ zài Hénèi gōngzuò, píngshí xǐhuan lǚyóu.', meaning: 'Mình làm việc ở Hà Nội, bình thường thích du lịch.' }
+        { hanzi: '我今天很开心，我叫小红！', pinyin: 'Wǒ jīntiān hěn kāixīn, wǒ jiào Xiǎohóng!', meaning: 'Hôm nay mình rất vui, mình tên là Tiểu Hồng!' },
+        { hanzi: '我来自越南，正在练习说中文。', pinyin: 'Wǒ láizì Yuènán, zhèngzài liànxí shuō Zhōngwén.', meaning: 'Mình đến từ Việt Nam, đang luyện nói tiếng Trung.' }
       ],
       source: 'builtin'
     };
@@ -390,9 +509,11 @@ export async function generateAiChatReply(
   scenario: ChatScenario,
   history: { role: 'user' | 'ai'; text: string }[]
 ): Promise<AiTurnReply> {
-  const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE)?.trim();
+  const lastAiText = [...history].reverse().find((m) => m.role === 'ai')?.text;
+  const apiKey =
+    typeof localStorage !== 'undefined' ? localStorage.getItem(GEMINI_KEY_STORAGE)?.trim() : undefined;
   if (!apiKey) {
-    return buildBuiltinReply(userText, scenario.id);
+    return buildBuiltinReply(userText, scenario.id, lastAiText);
   }
 
   try {
@@ -407,12 +528,19 @@ ${recentHistory}
 
 Học viên vừa nói/nhắn: "${userText}"
 
+QUY TẮC QUAN TRỌNG:
+1. Nếu câu học viên bị lỗi nhận diện giọng nói (lẫn chữ cái lạ như Lt, từ ghép vô nghĩa), lạc đề hoàn toàn so với câu hỏi trước, hoặc sai ngữ pháp: TUYỆT ĐỐI KHÔNG khen "phát âm tốt/nói hay". Hãy đặt "isUnclear": true (nếu vô nghĩa/lẫn tạp âm/lạc đề), trả lời lịch sự bằng tiếng Trung mời nói rõ lại, và góp ý thẳng thắn, dễ hiểu bằng tiếng Việt trong "feedback".
+2. Luôn trả về "userPinyin" (Pinyin có dấu thanh điệu cho câu của học viên) và "userVietnamese" (dịch nghĩa tiếng Việt sát với những gì học viên vừa nói/nhắn).
+
 Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdown):
 {
+  "userPinyin": "Pinyin có dấu thanh điệu chuẩn cho câu học viên vừa nói/nhắn",
+  "userVietnamese": "Nghĩa tiếng Việt của câu học viên vừa nói/nhắn",
+  "isUnclear": false,
   "replyHanzi": "Câu trả lời tự nhiên bằng chữ Hán giản thể (1-2 câu)",
   "replyPinyin": "Pinyin có dấu thanh điệu chuẩn cho replyHanzi",
   "replyVietnamese": "Dịch nghĩa tiếng Việt tự nhiên cho replyHanzi",
-  "feedback": "Nếu học viên có lỗi ngữ pháp/từ vựng thì góp ý ngắn 1 câu bằng tiếng Việt, nếu đúng rồi thì khen ngắn hoặc để chuỗi rỗng",
+  "feedback": "Nếu học viên có lỗi ngữ pháp/từ vựng/lẫn ký tự lạ/lạc đề thì góp ý ngắn 1 câu bằng tiếng Việt, nếu câu tự nhiên thì để chuỗi rỗng",
   "suggestions": [
     { "hanzi": "Gợi ý 1 học viên có thể đáp lại", "pinyin": "Pinyin gợi ý 1", "meaning": "Nghĩa Việt gợi ý 1" },
     { "hanzi": "Gợi ý 2 học viên có thể đáp lại", "pinyin": "Pinyin gợi ý 2", "meaning": "Nghĩa Việt gợi ý 2" }
@@ -426,13 +554,13 @@ Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdow
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: systemPrompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.7 }
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.5 }
         })
       }
     );
 
     if (!res.ok) {
-      return buildBuiltinReply(userText, scenario.id);
+      return buildBuiltinReply(userText, scenario.id, lastAiText);
     }
 
     const json = await res.json();
@@ -440,11 +568,16 @@ Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdow
     const parsed = JSON.parse(rawText);
 
     if (parsed.replyHanzi && parsed.replyPinyin && parsed.replyVietnamese) {
+      const unclearFromRule = detectGarbledChatInput(userText, lastAiText);
+      const isUnclear = Boolean(parsed.isUnclear || unclearFromRule);
       return {
         replyHanzi: parsed.replyHanzi,
         replyPinyin: parsed.replyPinyin,
         replyVietnamese: parsed.replyVietnamese,
-        feedback: parsed.feedback || undefined,
+        feedback: parsed.feedback || unclearFromRule || undefined,
+        userPinyin: parsed.userPinyin || undefined,
+        userVietnamese: parsed.userVietnamese || undefined,
+        isUnclear,
         suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : [],
         source: 'gemini'
       };
@@ -453,5 +586,5 @@ Hãy trả lời DUY NHẤT dưới dạng JSON hợp lệ (không bọc markdow
     // Graceful fallback to built-in bilingual partner
   }
 
-  return buildBuiltinReply(userText, scenario.id);
+  return buildBuiltinReply(userText, scenario.id, lastAiText);
 }
