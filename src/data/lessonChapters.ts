@@ -160,61 +160,58 @@ function buildOptions<T>(
   }));
 }
 
-function buildPinyinScrambleFromStrings(
-  pinyin: string,
-  meaning: string,
-  hanzi: string,
-  distractorPinyins: string[],
+function buildPinyinScrambleFromClean(
+  item: CleanScrambleItem,
+  allCleanItems: CleanScrambleItem[],
   seed: number
 ): Exercise {
-  const cleanPinyin = pinyin.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、]/g, '').trim();
-  const tokens = cleanPinyin.split(/\s+/).filter(Boolean);
+  const cleanPinyin = item.pinyin.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、]/g, '').trim();
+  const finalTokens = cleanPinyin.split(/\s+/).filter(Boolean);
+  const cleanHanziBlocks = item.hanziBlocks.filter((b) => !/^[，、？！。,.?!]$/.test(b));
 
-  let finalTokens = tokens;
-  if (tokens.length > 8) {
-    const clauses = pinyin
-      .split(/[,，.!！？?]/)
-      .map((c) => c.trim().split(/\s+/).filter(Boolean))
-      .filter((arr) => arr.length >= 2);
-    if (clauses.length > 0) {
-      finalTokens = clauses.sort((a, b) => b.length - a.length)[0].slice(0, 8);
-    } else {
-      finalTokens = tokens.slice(0, 8);
-    }
-  }
+  const targetPairs = finalTokens.map((token, idx) => ({
+    token,
+    audioText: cleanHanziBlocks.length === finalTokens.length ? cleanHanziBlocks[idx] : ''
+  }));
 
-  const extraTokens: string[] = [];
-  for (const dp of rotateList(distractorPinyins, seed)) {
-    const candTokens = dp
-      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、]/g, '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    for (const ct of candTokens) {
+  const extraPairs: { token: string; audioText: string }[] = [];
+  for (const other of rotateList(allCleanItems, seed)) {
+    if (other.hanzi === item.hanzi) continue;
+    const candPinyin = other.pinyin.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?!，。！？、]/g, '').trim();
+    const candTokens = candPinyin.split(/\s+/).filter(Boolean);
+    const candBlocks = other.hanziBlocks.filter((b) => !/^[，、？！。,.?!]$/.test(b));
+
+    for (let i = 0; i < candTokens.length; i++) {
+      const ct = candTokens[i];
       if (
         !finalTokens.some((t) => t.toLowerCase() === ct.toLowerCase()) &&
-        !extraTokens.includes(ct)
+        !extraPairs.some((p) => p.token.toLowerCase() === ct.toLowerCase())
       ) {
-        extraTokens.push(ct);
-        if (extraTokens.length >= 2) break;
+        extraPairs.push({
+          token: ct,
+          audioText: candBlocks.length === candTokens.length ? candBlocks[i] : ''
+        });
+        if (extraPairs.length >= 2) break;
       }
     }
-    if (extraTokens.length >= 2) break;
+    if (extraPairs.length >= 2) break;
   }
 
-  const combined = [...finalTokens, ...extraTokens];
+  const combined = [...targetPairs, ...extraPairs];
   const scrambled = [...combined].sort(
-    (a, b) => ((a.charCodeAt(0) * 17 + seed) % 31) - ((b.charCodeAt(0) * 17 + seed) % 31)
+    (a, b) =>
+      ((a.token.charCodeAt(0) * 17 + seed) % 31) - ((b.token.charCodeAt(0) * 17 + seed) % 31)
   );
 
   return {
     id: 0,
     type: 'scramble',
     prompt: 'Nghe Loa và ghép thứ tự Pinyin hoàn chỉnh cho câu:',
-    targetVietnamese: meaning,
+    targetVietnamese: item.meaning,
     correctOrder: finalTokens,
-    scrambleWords: scrambled,
-    audioText: hanzi
+    scrambleWords: scrambled.map((x) => x.token),
+    scrambleAudioTexts: scrambled.map((x) => x.audioText),
+    audioText: item.hanzi
   };
 }
 
@@ -262,22 +259,9 @@ function buildHanziTileScrambleFromClean(
     correctOrder: cleanBlocks,
     scrambleWords: scrambled.map((x) => x.hanzi),
     scramblePinyins: scrambled.map((x) => x.pinyin),
+    scrambleAudioTexts: scrambled.map((x) => x.hanzi),
     audioText: item.hanzi
   };
-}
-
-function buildPinyinScrambleFromClean(
-  item: CleanScrambleItem,
-  allCleanItems: CleanScrambleItem[],
-  seed: number
-): Exercise {
-  return buildPinyinScrambleFromStrings(
-    item.pinyin,
-    item.meaning,
-    item.hanzi,
-    allCleanItems.map((x) => x.pinyin),
-    seed
-  );
 }
 
 function buildFillExercise(

@@ -99,8 +99,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   
   // For Scramble (Word builder)
-  const [selectedWordChips, setSelectedWordChips] = useState<{ chipId: number; text: string; pinyin: string }[]>([]);
-  const [availableWordChips, setAvailableWordChips] = useState<{ id: number; text: string; pinyin: string; used: boolean }[]>([]);
+  const [selectedWordChips, setSelectedWordChips] = useState<{ chipId: number; text: string; pinyin: string; audioText: string }[]>([]);
+  const [availableWordChips, setAvailableWordChips] = useState<{ id: number; text: string; pinyin: string; audioText: string; used: boolean }[]>([]);
 
   // For Speech
   const [isListeningMic, setIsListeningMic] = useState(false);
@@ -169,6 +169,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
           id: index,
           text: w,
           pinyin: getTilePinyin(w, currentExercise.scramblePinyins?.[index]),
+          audioText:
+            currentExercise.scrambleAudioTexts?.[index] ||
+            (/[\u4e00-\u9fa5]/.test(w) ? w : ''),
           used: false
         }))
       );
@@ -184,11 +187,18 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
   };
 
   // Word chip clicked in Scramble
-  const handleChipClick = (chip: { id: number; text: string; pinyin: string; used: boolean }) => {
+  const handleChipClick = (chip: { id: number; text: string; pinyin: string; audioText: string; used: boolean }) => {
     if (checkStatus !== 'idle') return;
     if (chip.used) return;
 
-    setSelectedWordChips([...selectedWordChips, { chipId: chip.id, text: chip.text, pinyin: chip.pinyin }]);
+    if (chip.audioText) {
+      speakChinese(chip.audioText, speakRate);
+    }
+
+    setSelectedWordChips([
+      ...selectedWordChips,
+      { chipId: chip.id, text: chip.text, pinyin: chip.pinyin, audioText: chip.audioText }
+    ]);
     setAvailableWordChips(
       availableWordChips.map((c) => (c.id === chip.id ? { ...c, used: true } : c))
     );
