@@ -204,10 +204,13 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
     );
   };
 
-  // Remove word chip from answer zone
+  // Remove word chip from answer zone (or replay audio if already checked)
   const handleRemoveChip = (indexToRemove: number) => {
-    if (checkStatus !== 'idle') return;
     const removed = selectedWordChips[indexToRemove];
+    if (checkStatus !== 'idle') {
+      if (removed?.audioText) speakChinese(removed.audioText, speakRate);
+      return;
+    }
     const newSelected = selectedWordChips.filter((_, idx) => idx !== indexToRemove);
     setSelectedWordChips(newSelected);
 
@@ -655,6 +658,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   <button
                     key={opt.id}
                     onClick={() => {
+                      if (currentExercise.type === 'choice' && /[\u4e00-\u9fa5]/.test(opt.text)) {
+                        speakChinese(opt.text, speakRate);
+                      }
                       if (checkStatus === 'idle') setSelectedChoiceId(opt.id);
                     }}
                     className={`p-4 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between active:scale-[0.98] ${
@@ -796,6 +802,9 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   <button
                     key={opt.id}
                     onClick={() => {
+                      if (/[\u4e00-\u9fa5]/.test(opt.text)) {
+                        speakChinese(opt.text, speakRate);
+                      }
                       if (checkStatus === 'idle') setSelectedChoiceId(opt.id);
                     }}
                     className={`p-3.5 rounded-2xl border text-center transition-all ${

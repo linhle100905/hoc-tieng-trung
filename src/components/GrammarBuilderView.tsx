@@ -121,14 +121,17 @@ export const GrammarBuilderView: React.FC<GrammarBuilderViewProps> = ({ onXpEarn
   };
 
   const handleToggleBlock = (block: GrammarBlock & { uid: number }) => {
-    if (status === 'correct') return;
+    if (status === 'correct') {
+      speakChinese(block.hanzi, 0.85);
+      return;
+    }
     setStatus('idle');
     const exists = selectedBlocks.some((b) => b.uid === block.uid);
     if (exists) {
       setSelectedBlocks((prev) => prev.filter((b) => b.uid !== block.uid));
     } else {
       setSelectedBlocks((prev) => [...prev, block]);
-      speakChinese(block.hanzi, 0.95);
+      speakChinese(block.hanzi, 0.85);
     }
   };
 
