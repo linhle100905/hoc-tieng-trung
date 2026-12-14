@@ -31,6 +31,7 @@ import { SpeedMenuButton } from './SpeedMenuButton';
 import { HanziWriterCard } from './HanziWriterCard';
 import { LiveMicMeter, PronunciationCoachBox } from './PronunciationCoachBox';
 import { TappableHanziText } from './TappableHanziText';
+import { translateChineseLocally } from '../utils/chineseTranslate';
 import {
   verifyPinyinAnswer,
   applyToneToLastSyllable,
@@ -67,6 +68,40 @@ function getTilePinyin(word: string, explicitPinyin?: string): string {
   const chars = Array.from(word).filter((c) => /[\u4e00-\u9fa5]/.test(c));
   const parts = chars.map((c) => hanziPinyinMapCache!.get(c) || '');
   return parts.every(Boolean) ? parts.join(' ') : '';
+}
+
+function splitFillPinyin(
+  fullPinyin?: string,
+  blankPinyin?: string,
+  blankPrefix?: string,
+  blankSuffix?: string
+): { prefix: string; suffix: string } {
+  const norm = (s: string) => s.toLowerCase().replace(/[\s’']/g, '');
+  if (fullPinyin && blankPinyin) {
+    const cleanBlank = norm(blankPinyin);
+    const chars = Array.from(fullPinyin);
+    let compact = '';
+    const idxMap: number[] = [];
+    for (let i = 0; i < chars.length; i++) {
+      if (!/[\s’']/.test(chars[i])) {
+        compact += chars[i].toLowerCase();
+        idxMap.push(i);
+      }
+    }
+    const matchPos = compact.indexOf(cleanBlank);
+    if (matchPos !== -1) {
+      const startIdx = idxMap[matchPos];
+      const endIdx = idxMap[matchPos + cleanBlank.length - 1] + 1;
+      return {
+        prefix: fullPinyin.slice(0, startIdx).trim(),
+        suffix: fullPinyin.slice(endIdx).replace(/^[\s]+/, '')
+      };
+    }
+  }
+  return {
+    prefix: blankPrefix ? translateChineseLocally(blankPrefix).pinyin : '',
+    suffix: blankSuffix ? translateChineseLocally(blankSuffix).pinyin : ''
+  };
 }
 
 interface InteractiveLessonViewProps {
@@ -635,6 +670,11 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                   >
                     <TappableHanziText text={currentExercise.targetHanzi} speed={speakRate} />
                   </span>
+                  {currentExercise.type === 'choice' && currentExercise.targetPinyin && (
+                    <span className="mt-1 text-xs font-mono font-semibold text-rose-500">
+                      {currentExercise.targetPinyin}
+                    </span>
+                  )}
                     {exercisePos && (
                       <span
                         className={`mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${exercisePos.badgeClass}`}
@@ -760,9 +800,21 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
         )}
 
         {/* 4. FILL IN THE BLANK (Điền từ hội thoại) */}
-        {currentExercise.type === 'fill' && (
+        {currentExercise.type === 'fill' && (() => {
+          const pickedOption = selectedChoiceId
+            ? currentExercise.options?.find((o) => o.id === selectedChoiceId)
+            : undefined;
+          const fillPinyinParts = splitFillPinyin(
+            currentExercise.targetPinyin,
+            currentExercise.blankPinyin,
+            currentExercise.blankPrefix,
+            currentExercise.blankSuffix
+          );
+          const hasFillPinyin = Boolean(fillPinyinParts.prefix || fillPinyinParts.suffix);
+
+          return (
           <div className="space-y-4 w-full max-w-sm mx-auto">
-            <div className="bg-white/82 p-4 rounded-2xl border border-pink-200/90">
+            <div className="bg-white/92 p-4 rounded-2xl border border-pink-200/90 shadow-sm">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-xs text-rose-600 truncate">{currentExercise.dialogueContext}</span>
                 {currentExercise.audioText && (
@@ -785,14 +837,25 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                     {currentExercise.dialogueSpeaker}
                   </span>
                 )}
-                <span>{currentExercise.blankPrefix}</span>
-                <span className="px-3 py-1 border-b-2 border-amber-400 text-amber-700 font-bold bg-amber-400/10 rounded">
-                  {selectedChoiceId
-                    ? currentExercise.options?.find((o) => o.id === selectedChoiceId)?.text
-                    : '____'}
+                {currentExercise.blankPrefix && (
+                  <TappableHanziText text={currentExercise.blankPrefix} speed={speakRate} />
+                )}
+                <span className="px-3 py-1 border-b-2 border-amber-400 text-amber-800 font-bold bg-amber-50 rounded">
+                  {pickedOption ? pickedOption.text : '____'}
                 </span>
-                <span>{currentExercise.blankSuffix}</span>
+                {currentExercise.blankSuffix && (
+                  <TappableHanziText text={currentExercise.blankSuffix} speed={speakRate} />
+                )}
               </div>
+              {hasFillPinyin && (
+                <p className="mt-2 text-xs font-mono font-semibold text-rose-500 leading-relaxed flex flex-wrap items-center gap-1">
+                  {fillPinyinParts.prefix && <span>{fillPinyinParts.prefix}</span>}
+                  <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300/80 text-amber-700 font-bold">
+                    {pickedOption?.subText || '____'}
+                  </span>
+                  {fillPinyinParts.suffix && <span>{fillPinyinParts.suffix}</span>}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 pt-2">
@@ -807,10 +870,10 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
                       }
                       if (checkStatus === 'idle') setSelectedChoiceId(opt.id);
                     }}
-                    className={`p-3.5 rounded-2xl border text-center transition-all ${
+                    className={`p-3.5 rounded-2xl border text-center transition-all shadow-sm ${
                       isSelected
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-700 font-bold ring-2 ring-amber-400/30'
-                        : 'bg-white/82 border-pink-200/90 text-rose-950 hover:bg-white/85'
+                        ? 'bg-amber-50/95 border-amber-400 text-amber-900 font-bold ring-2 ring-amber-400/50 shadow-md'
+                        : 'bg-white/95 border-pink-200/90 text-rose-950 hover:bg-pink-50/95'
                     }`}
                   >
                     <span className="text-2xl font-chinese block">{opt.text}</span>
@@ -820,7 +883,8 @@ export const InteractiveLessonView: React.FC<InteractiveLessonViewProps> = ({
               })}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* 4B. WRITE TYPE (Tập viết chữ Hán trực tiếp trong bài học) */}
         {currentExercise.type === 'write' && (

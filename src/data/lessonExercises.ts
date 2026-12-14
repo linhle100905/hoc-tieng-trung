@@ -28,6 +28,7 @@ export interface Exercise {
   dialogueContext?: string;
   blankPrefix?: string;
   blankSuffix?: string;
+  blankPinyin?: string;
   speakMode?: 'word' | 'sentence' | 'shadow' | 'qaReflex' | 'hanziRead';
   questionHanzi?: string;
   questionPinyin?: string;

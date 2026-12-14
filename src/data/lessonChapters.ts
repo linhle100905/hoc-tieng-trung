@@ -287,6 +287,8 @@ function buildFillExercise(
     dialogueSpeaker: '',
     blankPrefix,
     blankSuffix,
+    blankPinyin: sentence.fillPinyin,
+    targetPinyin: sentence.pinyin,
     audioText: sentence.hanzi,
     options: buildOptions(
       { text: sentence.fillTarget, subText: sentence.fillPinyin },
@@ -1575,6 +1577,7 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         id: 0, type: 'choice' as const,
         prompt: `Nghe câu "${sentences[i].hanzi}" và chọn nghĩa đúng:`,
         targetHanzi: sentences[i].hanzi,
+        targetPinyin: sentences[i].pinyin,
         audioText: sentences[i].hanzi,
         options: buildOptions(
           sentences[i], sentences, (x) => x.meaning,
