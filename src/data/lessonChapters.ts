@@ -306,6 +306,85 @@ function buildFillExercise(
   };
 }
 
+/**
+ * Derive TopicSentence-compatible fill-in items strictly from CLEAN_SCRAMBLE_BY_LEVEL
+ * so Chương 5, Chương 6, and Ôn tập Tổng hợp only contain words the learner has already studied.
+ */
+function buildCleanSentencesFromScramble(
+  cleanItems: CleanScrambleItem[],
+  words: TopicWord[],
+  seed: number
+): TopicSentence[] {
+  const taughtWords = new Set(words.map((w) => w.hanzi));
+
+  return cleanItems.map((item, idx) => {
+    const clauses: { blocks: string[]; pinyins: string[] }[] = [];
+    let curBlocks: string[] = [];
+    let curPinyins: string[] = [];
+    let pyIdx = 0;
+
+    for (const blk of item.hanziBlocks) {
+      if (/^[，、？！。,.?!]$/.test(blk)) {
+        if (curBlocks.length > 0) {
+          clauses.push({ blocks: curBlocks, pinyins: curPinyins });
+          curBlocks = [];
+          curPinyins = [];
+        }
+      } else {
+        curBlocks.push(blk);
+        curPinyins.push(item.pinyinBlocks[pyIdx] || '');
+        pyIdx++;
+      }
+    }
+    if (curBlocks.length > 0) {
+      clauses.push({ blocks: curBlocks, pinyins: curPinyins });
+    }
+
+    const totalCleanChars = clauses.reduce((acc, cl) => acc + cl.blocks.length, 0);
+    const candidates: { target: string; pinyin: string; priority: number }[] = [];
+    for (const cl of clauses) {
+      for (let len = Math.min(4, cl.blocks.length); len >= 1; len--) {
+        for (let start = 0; start <= cl.blocks.length - len; start++) {
+          const sliceHanzi = cl.blocks.slice(start, start + len).join('');
+          // Ensure surrounding sentence context always remains around the blank
+          if (sliceHanzi.length > 4 || len >= totalCleanChars || !item.hanzi.includes(sliceHanzi)) continue;
+          const isTaughtWord = taughtWords.has(sliceHanzi);
+          if (isTaughtWord || (len >= 2 && cl.blocks.length > len)) {
+            candidates.push({
+              target: sliceHanzi,
+              pinyin: cl.pinyins.slice(start, start + len).join(' '),
+              priority: isTaughtWord ? 100 + len : 10 + len
+            });
+          }
+        }
+      }
+    }
+
+    let chosen = candidates.sort((a, b) => b.priority - a.priority)[0];
+    if (candidates.length > 1) {
+      const topPriority = chosen.priority;
+      const topGroup = candidates.filter((c) => c.priority >= topPriority - 1);
+      chosen = topGroup[(seed + idx) % topGroup.length];
+    }
+
+    if (!chosen) {
+      const firstCl = clauses[0];
+      const fallbackTarget = firstCl ? firstCl.blocks[0] : item.hanziBlocks[0];
+      const fallbackPinyin = firstCl ? firstCl.pinyins[0] : (item.pinyinBlocks[0] || '');
+      chosen = { target: fallbackTarget, pinyin: fallbackPinyin, priority: 1 };
+    }
+
+    return {
+      hanzi: item.hanzi,
+      pinyin: item.pinyin,
+      meaning: item.meaning,
+      fillTarget: chosen.target,
+      fillPinyin: chosen.pinyin,
+      context: item.tier === 1 ? 'Cụm từ & câu ngắn đã học' : item.tier === 2 ? 'Mẫu câu giao tiếp cơ bản' : 'Câu ghép từ đã học'
+    };
+  });
+}
+
 function makePinyinToHanzi(hanzi: string, pinyin: string, meaning: string, customPrompt?: string): Exercise {
   return {
     id: 0,
@@ -1556,53 +1635,67 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
 
   // -----------------------------------------------------------------------
   // CHƯƠNG 5: NGHE HIỂU, ĐIỀN KHUYẾT & SHADOWING — 2 Phần (5.1, 5.2), 31 câu/phần
+  // Sử dụng 100% câu sạch từ CLEAN_SCRAMBLE_BY_LEVEL (toàn bộ từ đã học)
   // -----------------------------------------------------------------------
   const ch5Title = CHAPTER_TEMPLATES[5].title;
+  const cleanAll = cleanScramble.length > 0 ? buildCleanSentencesFromScramble(cleanScramble, words, levelNumber * 13) : sentences;
+  // Prefer multi-clause / multi-word sentences (>= 4 Hanzi) so whole taught words are blanked cleanly
+  const longClean = cleanAll.filter((s) => s.hanzi.replace(/[，、？！。,.?!]/g, '').length >= 4);
+  const multiWordClean =
+    longClean.length >= 16
+      ? longClean
+      : cleanAll.filter((s) => s.hanzi.replace(/[，、？！。,.?!]/g, '').length >= 3);
+  const ch5Sentences: TopicSentence[] = [];
+  for (let i = 0; i < 18 && multiWordClean.length > 0; i++) {
+    ch5Sentences.push(multiWordClean[i % multiWordClean.length]);
+  }
+  const safeCh5Sents = ch5Sentences.length >= 18 ? ch5Sentences : sentences;
 
   const su5_1 = makeSubUnit(
     levelNumber, topicTitle, 5, ch5Title, '5.1',
     'Điền từ vào câu & Gõ khuyết', 'Chương 5 • 31 câu',
-    'Điền từ còn thiếu cho toàn bộ 18 câu mẫu có Loa nghe, kết hợp gõ Pinyin từ trọng tâm.',
+    'Điền từ đã học vào chỗ trống cho 18 câu có Loa nghe, kết hợp gõ Pinyin từ trọng tâm.',
     45,
     [
-      ...sentences.map((s, idx) => buildFillExercise(s, sentences, words, levelNumber * 17 + idx)),
+      ...safeCh5Sents.map((s, idx) => buildFillExercise(s, safeCh5Sents, words, levelNumber * 17 + idx)),
       ...[0, 3, 6, 9, 12, 15].map((i) =>
         makePinyinToHanzi(
-          sentences[i].fillTarget, sentences[i].fillPinyin,
-          `Gõ từ còn thiếu trong câu: "${sentences[i].meaning}"`,
-          `Gõ Pinyin cụm từ "${sentences[i].fillTarget}" (${sentences[i].fillPinyin}):`
+          safeCh5Sents[i].fillTarget, safeCh5Sents[i].fillPinyin,
+          `Gõ từ còn thiếu trong câu: "${safeCh5Sents[i].meaning}"`,
+          `Gõ Pinyin cụm từ "${safeCh5Sents[i].fillTarget}" (${safeCh5Sents[i].fillPinyin}):`
         )
       ),
       ...[1, 5, 10, 14, 17].map((i, idx) => ({
         id: 0, type: 'choice' as const,
-        prompt: `Nghe câu "${sentences[i].hanzi}" và chọn nghĩa đúng:`,
-        targetHanzi: sentences[i].hanzi,
-        targetPinyin: sentences[i].pinyin,
-        audioText: sentences[i].hanzi,
+        prompt: `Nghe câu "${safeCh5Sents[i].hanzi}" và chọn nghĩa đúng:`,
+        targetHanzi: safeCh5Sents[i].hanzi,
+        targetPinyin: safeCh5Sents[i].pinyin,
+        audioText: safeCh5Sents[i].hanzi,
         options: buildOptions(
-          sentences[i], sentences, (x) => x.meaning,
+          safeCh5Sents[i], safeCh5Sents, (x) => x.meaning,
           (x, isCorrect, id) => ({ id, text: x.meaning, isCorrect }),
           levelNumber * 31 + idx
         )
       })),
       // Chỉ lặp 2 câu điền khuyết khó nhất
-      buildFillExercise(sentences[8], sentences, words, levelNumber + 19),
-      buildFillExercise(sentences[16], sentences, words, levelNumber + 23)
+      buildFillExercise(safeCh5Sents[11], safeCh5Sents, words, levelNumber + 19),
+      buildFillExercise(safeCh5Sents[16], safeCh5Sents, words, levelNumber + 23)
     ]
   );
 
+  const ch5ListenPool = cleanAll.length >= 24 ? cleanAll.slice(10, 28) : sentences;
   const su5_2 = makeSubUnit(
     levelNumber, topicTitle, 5, ch5Title, '5.2',
     'Nghe hội thoại dài & Đọc đuổi Shadowing', 'Chương 5 • 31 câu',
-    'Luyện tai nghe câu dài, chọn đáp án Hỏi–Đáp Q&A và đọc đuổi Shadowing tốc độ bản xứ.',
+    'Luyện tai nghe câu dài từ vốn từ đã học, chọn đáp án Hỏi–Đáp Q&A và đọc đuổi Shadowing.',
     45,
     [
-      ...sentences.slice(0, 12).map((s, idx) => ({
+      ...ch5ListenPool.slice(0, 12).map((s, idx) => ({
         id: 0, type: 'listen' as const,
         prompt: 'Nghe câu nói bản xứ và chọn đúng câu chữ Hán:',
         audioText: s.hanzi,
         options: buildOptions(
-          s, sentences, (x) => x.hanzi,
+          s, ch5ListenPool, (x) => x.hanzi,
           (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
           levelNumber * 19 + idx
         )
@@ -1610,6 +1703,8 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       ...qas.map((qa, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Nghe câu hỏi "${qa.questionHanzi}" (${qa.questionMeaning}), chọn cách đáp tự nhiên:`,
+        targetHanzi: qa.questionHanzi,
+        targetPinyin: qa.questionPinyin,
         audioText: qa.questionHanzi,
         options: buildOptions(
           qa, qas, (x) => x.answerHanzi,
@@ -1617,15 +1712,26 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           levelNumber * 23 + idx
         )
       })),
-      ...[1, 3, 5, 7, 9, 11, 13, 15, 17].map((i) =>
-        makeSpeakExercise(
-          sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning, 'shadow',
-          `Nghe bản xứ & đọc đuổi Shadowing (${sentences[i].context}):`
-        )
-      ),
+      ...[0, 2, 4, 6, 8, 10, 12, 14, 16].map((i) => {
+        const s = ch5ListenPool[i] || safeCh5Sents[i % safeCh5Sents.length];
+        return makeSpeakExercise(
+          s.hanzi, s.pinyin, s.meaning, 'shadow',
+          `Nghe bản xứ & đọc đuổi Shadowing (${s.meaning}):`
+        );
+      }),
       // Chỉ lặp 2 câu Shadowing khó
-      makeSpeakExercise(sentences[14].hanzi, sentences[14].pinyin, sentences[14].meaning, 'shadow', 'Lặp lại thật lưu loát câu giao tiếp dài:'),
-      makeSpeakExercise(sentences[16].hanzi, sentences[16].pinyin, sentences[16].meaning, 'shadow', 'Lặp lại lần nữa chuẩn ngữ điệu bản xứ:')
+      makeSpeakExercise(
+        (ch5ListenPool[15] || safeCh5Sents[14]).hanzi,
+        (ch5ListenPool[15] || safeCh5Sents[14]).pinyin,
+        (ch5ListenPool[15] || safeCh5Sents[14]).meaning,
+        'shadow', 'Lặp lại thật lưu loát câu giao tiếp dài:'
+      ),
+      makeSpeakExercise(
+        (ch5ListenPool[17] || safeCh5Sents[16]).hanzi,
+        (ch5ListenPool[17] || safeCh5Sents[16]).pinyin,
+        (ch5ListenPool[17] || safeCh5Sents[16]).meaning,
+        'shadow', 'Lặp lại lần nữa chuẩn ngữ điệu bản xứ:'
+      )
     ]
   );
 
@@ -1633,41 +1739,46 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
   // CHƯƠNG 6: THỰC CHIẾN — DỊCH, NHẮN TIN & HỎI–ĐÁP — 2 Phần (6.1, 6.2)
   // -----------------------------------------------------------------------
   const ch6Title = CHAPTER_TEMPLATES[6].title;
+  const ch6Pool = cleanAll.length >= 28 ? cleanAll.slice(8, 30) : sentences;
 
   const su6_1 = makeSubUnit(
     levelNumber, topicTitle, 6, ch6Title, '6.1',
     'Nhắn tin Pinyin → Hán & Dịch 2 chiều', 'Chương 6 • 31 câu',
-    'Nhắn tin tiếng Trung thực tế qua Pinyin, gõ phiên âm và dịch nhanh 2 chiều Việt–Trung.',
+    'Nhắn tin tiếng Trung thực tế qua Pinyin từ vốn từ đã học, gõ phiên âm và dịch nhanh 2 chiều Việt–Trung.',
     50,
     [
-      ...sentences.slice(0, 12).map((s) =>
-        makePinyinToHanzi(s.hanzi, s.pinyin, s.meaning, `Nhắn tin thực chiến (${s.context}):`)
+      ...ch6Pool.slice(0, 12).map((s) =>
+        makePinyinToHanzi(s.hanzi, s.pinyin, s.meaning, `Nhắn tin thực chiến (${s.meaning}):`)
       ),
-      ...sentences.slice(6, 16).map((s, idx) => ({
+      ...ch6Pool.slice(8, 18).map((s, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Đọc câu "${s.hanzi}" và chọn nghĩa tiếng Việt đúng:`,
         targetHanzi: s.hanzi,
+        targetPinyin: s.pinyin,
         audioText: s.hanzi,
         options: buildOptions(
-          s, sentences, (x) => x.meaning,
+          s, ch6Pool, (x) => x.meaning,
           (x, isCorrect, id) => ({ id, text: x.meaning, isCorrect }),
           levelNumber * 29 + idx
         )
       })),
-      ...sentences.slice(12, 18).map((s) =>
+      ...ch6Pool.slice(12, 18).map((s) =>
         makePinyinInput(s.hanzi, s.pinyin, s.meaning, 'Nhìn câu tiếng Trung & gõ phiên âm Pinyin:')
       ),
       // Chỉ lặp 3 câu thực dụng qua chọn câu tiếng Trung theo tình huống tiếng Việt
-      ...[0, 8, 16].map((i, idx) => ({
-        id: 0, type: 'choice' as const,
-        prompt: `Tình huống muốn nói "${sentences[i].meaning}", chọn câu tiếng Trung chuẩn:`,
-        audioText: sentences[i].hanzi,
-        options: buildOptions(
-          sentences[i], sentences, (x) => x.hanzi,
-          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.pinyin, isCorrect }),
-          levelNumber * 37 + idx
-        )
-      }))
+      ...[2, 10, 19].map((i, idx) => {
+        const s = ch6Pool[i] || ch6Pool[idx];
+        return {
+          id: 0, type: 'choice' as const,
+          prompt: `Tình huống muốn nói "${s.meaning}", chọn câu tiếng Trung chuẩn:`,
+          audioText: s.hanzi,
+          options: buildOptions(
+            s, ch6Pool, (x) => x.hanzi,
+            (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.pinyin, isCorrect }),
+            levelNumber * 37 + idx
+          )
+        };
+      })
     ]
   );
 
@@ -1839,6 +1950,11 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
     )
   }));
 
+  const cleanReviewSents =
+    cleanScramble.length > 0
+      ? buildCleanSentencesFromScramble(cleanScramble, words, levelNumber * 43)
+      : sentences;
+
   const listenGroup: Exercise[] = [
     ...[2, 5, 11, 17].map((i, idx) => ({
       id: 0, type: 'listen' as const,
@@ -1850,20 +1966,28 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
         levelNumber * 19 + idx
       )
     })),
-    ...[0, 4, 9, 13].map((i, idx) => ({
-      id: 0, type: 'listen' as const,
-      prompt: 'Nghe câu giao tiếp và chọn câu chữ Hán chuẩn:',
-      audioText: sentences[i].hanzi,
-      options: buildOptions(
-        sentences[i], sentences, (x) => x.hanzi,
-        (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
-        levelNumber * 23 + idx
-      )
-    }))
+    ...[4, 11, 18, 25].map((i, idx) => {
+      const s = cleanReviewSents[i] || cleanReviewSents[idx % cleanReviewSents.length];
+      return {
+        id: 0, type: 'listen' as const,
+        prompt: 'Nghe câu giao tiếp và chọn câu chữ Hán chuẩn:',
+        audioText: s.hanzi,
+        options: buildOptions(
+          s, cleanReviewSents, (x) => x.hanzi,
+          (x, isCorrect, id) => ({ id, text: x.hanzi, subText: x.meaning, isCorrect }),
+          levelNumber * 23 + idx
+        )
+      };
+    })
   ];
 
-  const fillGroup: Exercise[] = [1, 5, 8, 12, 14, 16].map((i, idx) =>
-    buildFillExercise(sentences[i], sentences, words, levelNumber * 29 + idx)
+  const fillGroup: Exercise[] = [2, 8, 13, 19, 24, 27].map((i, idx) =>
+    buildFillExercise(
+      cleanReviewSents[i] || cleanReviewSents[idx % cleanReviewSents.length],
+      cleanReviewSents,
+      words,
+      levelNumber * 29 + idx
+    )
   );
 
   const scrambleIndices = [2, 7, 12, 17, 23, 28];
@@ -1884,17 +2008,20 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
         'Ôn tổng hợp • Gõ Pinyin ra chữ Hán:'
       )
     ),
-    ...[3, 11].map((i) =>
-      makePinyinToHanzi(
-        sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning,
+    ...[6, 16].map((i) => {
+      const s = cleanReviewSents[i] || cleanReviewSents[0];
+      return makePinyinToHanzi(
+        s.hanzi, s.pinyin, s.meaning,
         'Ôn tổng hợp • Nhắn tin Pinyin ra câu tiếng Trung:'
-      )
-    )
+      );
+    })
   ];
 
   const qaChoiceGroup: Exercise[] = [1, 2, 5, 6].map((i, idx) => ({
     id: 0, type: 'choice' as const,
     prompt: `Đối phương hỏi: "${qas[i].questionHanzi}" (${qas[i].questionMeaning}), bạn đáp thế nào?`,
+    targetHanzi: qas[i].questionHanzi,
+    targetPinyin: qas[i].questionPinyin,
     audioText: qas[i].questionHanzi,
     options: buildOptions(
       qas[i], qas, (x) => x.answerHanzi,
@@ -1911,12 +2038,13 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
         { tips: words[i].tips }
       )
     ),
-    ...[6, 15].map((i) =>
-      makeSpeakExercise(
-        sentences[i].hanzi, sentences[i].pinyin, sentences[i].meaning, 'shadow',
-        `Đọc trôi chảy câu giao tiếp (${sentences[i].context}):`
-      )
-    ),
+    ...[9, 21].map((i) => {
+      const s = cleanReviewSents[i] || cleanReviewSents[0];
+      return makeSpeakExercise(
+        s.hanzi, s.pinyin, s.meaning, 'shadow',
+        `Đọc trôi chảy câu giao tiếp (${s.meaning}):`
+      );
+    }),
     ...[4, 7].map((i) =>
       makeSpeakExercise(
         qas[i].answerHanzi, qas[i].answerPinyin, qas[i].answerMeaning, 'qaReflex',
