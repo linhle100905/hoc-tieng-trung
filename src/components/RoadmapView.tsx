@@ -382,7 +382,7 @@ function renderSubUnitNodeFace(subUnitId: string) {
   if (subUnitId === '6.1' || subUnitId === '6.2') {
     return <Mic className="w-7 h-7" />;
   }
-  if (subUnitId === '0.8' || subUnitId === '0.9' || subUnitId === '0.11' || subUnitId === '3.1') {
+  if (subUnitId === '0.8' || subUnitId === '0.9' || subUnitId === '0.11' || subUnitId === '0.12' || subUnitId === '3.1') {
     return <span className="font-chinese font-bold text-2xl leading-none">字</span>;
   }
   if (subUnitId === '0.5' || subUnitId === '3.2' || subUnitId === '5.1') {

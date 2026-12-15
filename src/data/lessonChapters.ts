@@ -1,5 +1,5 @@
 import { Exercise, InteractiveLesson } from './lessonExercises';
-import { TopicBank, TopicSentence, TopicWord } from './topicBankTypes';
+import { TopicBank, TopicQA, TopicSentence, TopicWord } from './topicBankTypes';
 import { TOPIC_BANK_1_TO_5 } from './topicBank1to5';
 import { TOPIC_BANK_6_TO_10 } from './topicBank6to10';
 import { TOPIC_BANK_11_TO_17 } from './topicBank11to17';
@@ -304,6 +304,151 @@ function buildFillExercise(
       3
     )
   };
+}
+
+function getCumulativeAllowedCharsForLevel(levelNumber: number): Set<string> {
+  const allowed = new Set<string>(LEVEL_0_STARTER_CHARS);
+  for (const b of ALL_TOPIC_BANKS) {
+    if (b.levelNumber <= levelNumber) {
+      for (const w of b.words) {
+        for (const c of Array.from(w.hanzi)) {
+          if (/[\u4e00-\u9fa5]/.test(c)) allowed.add(c);
+        }
+      }
+    }
+  }
+  return allowed;
+}
+
+function isStringWithinAllowedChars(text: string, allowed: Set<string>): boolean {
+  return Array.from(text).every((c) => !/[\u4e00-\u9fa5]/.test(c) || allowed.has(c));
+}
+
+function buildCleanQasForLevel(
+  levelNumber: number,
+  cleanItems: CleanScrambleItem[],
+  bankQas: TopicQA[]
+): TopicQA[] {
+  const allowed = getCumulativeAllowedCharsForLevel(levelNumber);
+  const result: TopicQA[] = [];
+  const usedQuestions = new Set<string>();
+
+  const pushQa = (qa: TopicQA) => {
+    const qKey = qa.questionHanzi.replace(/[，。！？、,.!?\s]/g, '');
+    if (!qKey || usedQuestions.has(qKey)) return;
+    if (!isStringWithinAllowedChars(qa.questionHanzi, allowed)) return;
+    if (!isStringWithinAllowedChars(qa.answerHanzi, allowed)) return;
+    usedQuestions.add(qKey);
+    result.push(qa);
+  };
+
+  // 1. Keep any original QAs that already strictly stay within learned vocabulary
+  for (const qa of bankQas) {
+    if (result.length >= 8) break;
+    pushQa(qa);
+  }
+
+  // 2. Pair real clean questions from CLEAN_SCRAMBLE_BY_LEVEL first
+  const cleanRealQuestions = cleanItems.filter((it) => /[吗什哪几怎多呢？?]/.test(it.hanzi));
+  const cleanGreetings = cleanItems.filter(
+    (it) => !/[吗什哪几怎多呢？?]/.test(it.hanzi) && /你好|您好|早上好|晚上好|谢谢|对不起|打扰|麻烦|再见|晚安|明天见/.test(it.hanzi)
+  );
+  const cleanStatements = cleanItems.filter(
+    (it) => !/[吗什哪几怎多呢？?]/.test(it.hanzi) && it.hanzi.length >= 2
+  );
+
+  for (const qItem of cleanRealQuestions) {
+    if (result.length >= 8) break;
+    // If multi-clause statement contains both question + answer (e.g. 你最近很好吗，我也很好), split cleanly!
+    const parts = qItem.hanzi.split(/[，,]/);
+    if (parts.length === 2 && /[吗呢]$/.test(parts[0])) {
+      const pyTokens = qItem.pinyin.split(/\s+/);
+      const qLen = parts[0].length;
+      const qPy = pyTokens.length >= qLen ? `${pyTokens.slice(0, qLen).join(' ')}?` : qItem.pinyin;
+      const aPy = pyTokens.length > qLen ? pyTokens.slice(qLen).join(' ') : qItem.pinyin;
+      const mParts = qItem.meaning.split(/[,，]/);
+      pushQa({
+        questionHanzi: `${parts[0]}？`,
+        questionPinyin: qPy,
+        questionMeaning: mParts.length >= 2 ? `${mParts[0].trim()}?` : qItem.meaning,
+        answerHanzi: parts[1],
+        answerPinyin: aPy,
+        answerMeaning: mParts.length >= 2 ? mParts.slice(1).join(', ').trim() : qItem.meaning
+      });
+      continue;
+    }
+    const ans =
+      qItem.hanzi.includes('好吗') || qItem.hanzi.includes('怎么样')
+        ? cleanStatements.find((st) => st.hanzi.includes('很好') || st.hanzi.includes('马马虎虎')) || cleanStatements[0]
+        : cleanStatements.find((st) => st.hanzi !== qItem.hanzi && !/谢谢|对不起|再见/.test(st.hanzi)) || cleanStatements[0];
+    if (ans) {
+      pushQa({
+        questionHanzi: qItem.hanzi.endsWith('？') || qItem.hanzi.endsWith('?') ? qItem.hanzi : `${qItem.hanzi}？`,
+        questionPinyin: qItem.pinyin,
+        questionMeaning: qItem.meaning,
+        answerHanzi: ans.hanzi,
+        answerPinyin: ans.pinyin,
+        answerMeaning: ans.meaning
+      });
+    }
+  }
+
+  // 3. Transform first-person clean statements ("我...") into natural You/I Q&A pairs ("你...吗？" -> "我...")
+  for (const st of cleanStatements) {
+    if (result.length >= 8) break;
+    if (!st.hanzi.startsWith('我') || st.hanzi.startsWith('我们') || st.hanzi.includes('你')) continue;
+    if (/[，,]/.test(st.hanzi)) continue;
+    const qHanzi = `你${st.hanzi.slice(1)}吗？`;
+    const qPinyin = st.pinyin.replace(/^wǒ\b/i, 'Nǐ') + ' ma?';
+    const strippedVi = st.meaning.replace(/^Tôi\s*/i, '').replace(/[.!]+$/, '');
+    pushQa({
+      questionHanzi: qHanzi,
+      questionPinyin: qPinyin,
+      questionMeaning: `Bạn có ${strippedVi} không?`,
+      answerHanzi: st.hanzi,
+      answerPinyin: st.pinyin,
+      answerMeaning: st.meaning
+    });
+  }
+
+  // 4. Pair natural social prompts (greetings, thanks, apologies, farewells) using '！'
+  for (const gItem of cleanGreetings) {
+    if (result.length >= 8) break;
+    let ans = cleanStatements.find((st) => st.hanzi !== gItem.hanzi && st.hanzi.includes('好'));
+    if (gItem.hanzi.includes('谢谢')) {
+      ans = cleanStatements.find((x) => x.hanzi.includes('不客气')) || ans;
+    } else if (gItem.hanzi.includes('对不起') || gItem.hanzi.includes('麻烦')) {
+      ans = cleanStatements.find((x) => x.hanzi.includes('没关系')) || ans;
+    } else if (gItem.hanzi.includes('晚安') || gItem.hanzi.includes('再见') || gItem.hanzi.includes('明天见')) {
+      ans = cleanStatements.find((x) => x.hanzi !== gItem.hanzi && (x.hanzi.includes('明天见') || x.hanzi.includes('再见') || x.hanzi.includes('晚安'))) || ans;
+    }
+    if (ans) {
+      pushQa({
+        questionHanzi: gItem.hanzi.endsWith('！') || gItem.hanzi.endsWith('!') ? gItem.hanzi : `${gItem.hanzi}！`,
+        questionPinyin: gItem.pinyin,
+        questionMeaning: gItem.meaning,
+        answerHanzi: ans.hanzi,
+        answerPinyin: ans.pinyin,
+        answerMeaning: ans.meaning
+      });
+    }
+  }
+
+  // 4. Final fallback: polite Yes/No confirmation on remaining clean statements from the same level
+  for (const st of cleanStatements) {
+    if (result.length >= 8) break;
+    if (/[，,]/.test(st.hanzi)) continue;
+    pushQa({
+      questionHanzi: `${st.hanzi}，对吗？`,
+      questionPinyin: `${st.pinyin}, duì ma?`,
+      questionMeaning: `${st.meaning.replace(/[.!]+$/, '')}, đúng không?`,
+      answerHanzi: `对，${st.hanzi}`,
+      answerPinyin: `Duì, ${st.pinyin.charAt(0).toLowerCase() + st.pinyin.slice(1)}`,
+      answerMeaning: `Đúng rồi, ${st.meaning.charAt(0).toLowerCase() + st.meaning.slice(1)}`
+    });
+  }
+
+  return result.slice(0, 8);
 }
 
 /**
@@ -1182,32 +1327,88 @@ function createLevel0Chapters(): LessonChapter[] {
     ]
   );
 
-  const coreVerbsAndPronouns = [
+  const starterGroup1 = [
     { hanzi: '我', pinyin: 'wǒ', hv: 'NGÃ', meaning: 'Tôi' },
     { hanzi: '你', pinyin: 'nǐ', hv: 'NHĨ', meaning: 'Bạn' },
     { hanzi: '他', pinyin: 'tā', hv: 'THA', meaning: 'Anh ấy' },
+    { hanzi: '她', pinyin: 'tā', hv: 'THA', meaning: 'Cô ấy' },
+    { hanzi: '它', pinyin: 'tā', hv: 'THA', meaning: 'Nó (đồ vật/con vật)' },
+    { hanzi: '们', pinyin: 'men', hv: 'MÔN', meaning: 'Các / chúng (số nhiều: 我们, 你们)' },
+    { hanzi: '这', pinyin: 'zhè', hv: 'GIÁ', meaning: 'Đây / Này' },
+    { hanzi: '那', pinyin: 'nà', hv: 'NA', meaning: 'Kia / Đó' },
+    { hanzi: '哪', pinyin: 'nǎ', hv: 'NA', meaning: 'Nào (từ hỏi: 哪个)' },
+    { hanzi: '谁', pinyin: 'shéi', hv: 'THÙY', meaning: 'Ai' },
+    { hanzi: '什么', pinyin: 'shénme', hv: 'THẬP MA', meaning: 'Cái gì' },
+    { hanzi: '怎么', pinyin: 'zěnme', hv: 'CHẨM MA', meaning: 'Thế nào / Sao vậy' },
+    { hanzi: '为什么', pinyin: 'wèishénme', hv: 'VỊ THẬP MA', meaning: 'Tại sao (为 wèi = vì)' },
+    { hanzi: '多少', pinyin: 'duōshao', hv: 'ĐA THIỂU', meaning: 'Bao nhiêu (多 nhiều • 少 ít)' },
     { hanzi: '是', pinyin: 'shì', hv: 'THỊ', meaning: 'Là' },
     { hanzi: '有', pinyin: 'yǒu', hv: 'HỮU', meaning: 'Có' },
-    { hanzi: '没', pinyin: 'méi', hv: 'MỘT', meaning: 'Không có (phủ định cho 有 / đã làm)' },
-    { hanzi: '不', pinyin: 'bù', hv: 'BẤT', meaning: 'Không (phủ định hiện tại/tương lai)' },
+    { hanzi: '没', pinyin: 'méi', hv: 'MỘT', meaning: 'Không có / Chưa' },
+    { hanzi: '不', pinyin: 'bù', hv: 'BẤT', meaning: 'Không' },
     { hanzi: '很', pinyin: 'hěn', hv: 'HẨN', meaning: 'Rất' },
+    { hanzi: '真', pinyin: 'zhēn', hv: 'CHÂN', meaning: 'Thật là' },
+    { hanzi: '也', pinyin: 'yě', hv: 'DÃ', meaning: 'Cũng' },
+    { hanzi: '都', pinyin: 'dōu', hv: 'ĐÔ', meaning: 'Đều' },
+    { hanzi: '在', pinyin: 'zài', hv: 'TẠI', meaning: 'Ở tại / Đang' },
+    { hanzi: '的', pinyin: 'de', hv: 'ĐÍCH', meaning: 'Của (sở hữu)' },
+    { hanzi: '得', pinyin: 'de', hv: 'ĐẮC', meaning: 'Trợ từ mức độ (hǎo de)' },
+    { hanzi: '地', pinyin: 'de', hv: 'ĐỊA', meaning: 'Trợ từ trạng ngữ (chăm chỉ...)' },
+    { hanzi: '吗', pinyin: 'ma', hv: 'MA', meaning: 'Không? (cuối câu hỏi)' },
+    { hanzi: '呢', pinyin: 'ne', hv: 'NI', meaning: 'Thế còn...? / Nhé' },
+    { hanzi: '吧', pinyin: 'ba', hv: 'BA', meaning: 'Nhé / Đi / Chắc là' },
+    { hanzi: '啊', pinyin: 'a', hv: 'A', meaning: 'À / Nha (cảm thán)' },
+    { hanzi: '了', pinyin: 'le', hv: 'LIỄU', meaning: 'Rồi (đã hoàn thành/thay đổi)' }
+  ];
+
+  const starterGroup2 = [
     { hanzi: '去', pinyin: 'qù', hv: 'KHỨ', meaning: 'Đi' },
     { hanzi: '来', pinyin: 'lái', hv: 'LAI', meaning: 'Đến' },
     { hanzi: '听', pinyin: 'tīng', hv: 'THÍNH', meaning: 'Nghe' },
     { hanzi: '说', pinyin: 'shuō', hv: 'THUYẾT', meaning: 'Nói' },
-    { hanzi: '看', pinyin: 'kàn', hv: 'KHÁN', meaning: 'Xem, nhìn' },
-    { hanzi: '写', pinyin: 'xiě', hv: 'TẢ', meaning: 'Viết' }
+    { hanzi: '看', pinyin: 'kàn', hv: 'KHÁN', meaning: 'Xem / Nhìn' },
+    { hanzi: '写', pinyin: 'xiě', hv: 'TẢ', meaning: 'Viết' },
+    { hanzi: '学', pinyin: 'xué', hv: 'HỌC', meaning: 'Học' },
+    { hanzi: '做', pinyin: 'zuò', hv: 'TÁC', meaning: 'Làm' },
+    { hanzi: '吃', pinyin: 'chī', hv: 'CẬT', meaning: 'Ăn' },
+    { hanzi: '走', pinyin: 'zǒu', hv: 'TẨU', meaning: 'Đi bộ / Rời đi' },
+    { hanzi: '坐', pinyin: 'zuò', hv: 'TỌA', meaning: 'Ngồi' },
+    { hanzi: '住', pinyin: 'zhù', hv: 'TRÚ', meaning: 'Sống / Ở tại' },
+    { hanzi: '叫', pinyin: 'jiào', hv: 'KHIẾU', meaning: 'Gọi / Tên là' },
+    { hanzi: '回', pinyin: 'huí', hv: 'HỒI', meaning: 'Quay về' },
+    { hanzi: '晚', pinyin: 'wǎn', hv: 'VÃN', meaning: 'Buổi tối / Muộn' },
+    { hanzi: '要', pinyin: 'yào', hv: 'YẾU', meaning: 'Muốn / Cần' },
+    { hanzi: '会', pinyin: 'huì', hv: 'HỘI', meaning: 'Biết (kỹ năng) / Sẽ' },
+    { hanzi: '能', pinyin: 'néng', hv: 'NĂNG', meaning: 'Có thể (năng lực)' },
+    { hanzi: '可以', pinyin: 'kěyǐ', hv: 'KHẢ DĨ', meaning: 'Có thể / Được phép' },
+    { hanzi: '和', pinyin: 'hé', hv: 'HÒA', meaning: 'Và / Cùng với' },
+    { hanzi: '跟', pinyin: 'gēn', hv: 'CÂN', meaning: 'Theo / Cùng với' },
+    { hanzi: '给', pinyin: 'gěi', hv: 'CẤP', meaning: 'Cho / Đưa cho' },
+    { hanzi: '对', pinyin: 'duì', hv: 'ĐỐI', meaning: 'Đúng / Đối với' },
+    { hanzi: '把', pinyin: 'bǎ', hv: 'BẢ', meaning: 'Đem / Lấy (câu chữ 把)' },
+    { hanzi: '被', pinyin: 'bèi', hv: 'BỊ', meaning: 'Bị / Được (bị động)' },
+    { hanzi: '让', pinyin: 'ràng', hv: 'NHƯỢNG', meaning: 'Nhường / Bảo / Khiến' },
+    { hanzi: '从', pinyin: 'cóng', hv: 'TÙNG', meaning: 'Từ (xuất phát điểm)' },
+    { hanzi: '到', pinyin: 'dào', hv: 'ĐÁO', meaning: 'Tới / Đến' },
+    { hanzi: '往', pinyin: 'wǎng', hv: 'VÃNG', meaning: 'Hướng về phía' },
+    { hanzi: '比', pinyin: 'bǐ', hv: 'TỶ', meaning: 'So sánh hơn / Với' },
+    { hanzi: '用', pinyin: 'yòng', hv: 'DỤNG', meaning: 'Dùng / Sử dụng' },
+    { hanzi: '还', pinyin: 'hái', hv: 'HOÀN', meaning: 'Vẫn / Còn / Trả lại' },
+    { hanzi: '就', pinyin: 'jiù', hv: 'TỰU', meaning: 'Thì / Ngay / Liền' },
+    { hanzi: '先', pinyin: 'xiān', hv: 'TIÊN', meaning: 'Trước tiên' },
+    { hanzi: '每', pinyin: 'měi', hv: 'MỖI', meaning: 'Mỗi (ngày/người)' },
+    { hanzi: '只', pinyin: 'zhǐ', hv: 'CHỈ', meaning: 'Chỉ (chỉ có)' },
+    { hanzi: '又', pinyin: 'yòu', hv: 'HỰU', meaning: 'Lại (đã xảy ra nữa)' },
+    { hanzi: '更', pinyin: 'gèng', hv: 'CÁNH', meaning: 'Hơn nữa / Càng' },
+    { hanzi: '但', pinyin: 'dàn', hv: 'ĐÁN', meaning: 'Nhưng (但是)' },
+    { hanzi: '前', pinyin: 'qián', hv: 'TIỀN', meaning: 'Phía trước / Trước' },
+    { hanzi: '后', pinyin: 'hòu', hv: 'HẬU', meaning: 'Phía sau / Sau' },
+    { hanzi: '里', pinyin: 'lǐ', hv: 'LÝ', meaning: 'Bên trong' },
+    { hanzi: '外', pinyin: 'wài', hv: 'NGOẠI', meaning: 'Bên ngoài' },
+    { hanzi: '边', pinyin: 'biān', hv: 'BIÊN', meaning: 'Bên cạnh / Phía' },
+    { hanzi: '手', pinyin: 'shǒu', hv: 'THỦ', meaning: 'Bàn tay' },
+    { hanzi: '子', pinyin: 'zi', hv: 'TỬ', meaning: 'Hậu tố danh từ / Con' }
   ];
-
-  const firstScrambles: { hanzi: string; blocks: string[]; pinyin: string; meaning: string }[] = [
-    { hanzi: '我很好', blocks: ['我', '很', '好'], pinyin: 'wǒ hěn hǎo', meaning: 'Tôi rất tốt / khỏe.' },
-    { hanzi: '你好吗', blocks: ['你', '好', '吗'], pinyin: 'nǐ hǎo ma', meaning: 'Bạn khỏe không?' },
-    { hanzi: '我喝水', blocks: ['我', '喝', '水'], pinyin: 'wǒ hē shuǐ', meaning: 'Tôi uống nước.' },
-    { hanzi: '他去吃', blocks: ['他', '去', '吃'], pinyin: 'tā qù chī', meaning: 'Anh ấy đi ăn.' },
-    { hanzi: '我有一个', blocks: ['我', '有', '一', '个'], pinyin: 'wǒ yǒu yí gè', meaning: 'Tôi có một cái.' },
-    { hanzi: '我看大书', blocks: ['看', '看'], pinyin: '', meaning: '' } // placeholder avoided below
-  ];
-  void firstScrambles;
 
   const starterScrambleRows = [
     { hanzi: '我很好', blocks: ['我', '很', '好'], pinyins: ['wǒ', 'hěn', 'hǎo'], meaning: 'Tôi rất tốt / khỏe.' },
@@ -1220,22 +1421,34 @@ function createLevel0Chapters(): LessonChapter[] {
 
   const su0_11 = makeSubUnit(
     0, lvlTitle, 5, 'Số đếm & Chữ vỡ lòng nền tảng', '0.11',
-    'Đại từ, Động từ lõi & Ghép câu đầu', 'Chương 5 • 30 câu',
-    'Hoàn tất bộ chữ xương sống và ghép những câu tiếng Trung đầu tiên trước khi mở Ải 1.',
-    45,
+    'Đại từ, Từ hỏi & Trợ từ cốt lõi', 'Chương 5 • 37 câu',
+    'Học trọn đại từ nhân xưng, từ để hỏi và trợ từ ngữ khí trước khi bước vào ghép câu.',
+    40,
     [
-      ...coreVerbsAndPronouns.slice(0, 8).map((w) => ({
+      ...starterGroup1.map((w) => ({
         id: 0, type: 'intro' as const,
-        prompt: 'Chữ xương sống cần thuộc:',
+        prompt: 'Chữ nền tảng cần nhớ (Đại từ / Trợ từ):',
         targetHanzi: w.hanzi, targetPinyin: w.pinyin, hanViet: w.hv,
         targetVietnamese: w.meaning, audioText: w.hanzi
       })),
-      ...coreVerbsAndPronouns.slice(8, 14).map((w) =>
-        makeSpeakExercise(w.hanzi, w.pinyin, w.meaning, 'hanziRead', 'Nhìn chữ đọc to vào Micro:')
-      ),
-      ...coreVerbsAndPronouns.slice(0, 6).map((w) =>
+      ...starterGroup1.slice(0, 6).map((w) =>
         makePinyinToHanzi(w.hanzi, w.pinyin, w.meaning)
-      ),
+      )
+    ]
+  );
+
+  const su0_12 = makeSubUnit(
+    0, lvlTitle, 5, 'Số đếm & Chữ vỡ lòng nền tảng', '0.12',
+    'Động từ lõi, Từ nối & Ghép câu đầu', 'Chương 5 • 58 câu',
+    'Thuộc động từ, giới từ & phương vị cốt lõi trước, rồi mới ghép những câu đầu tiên của Ải 0.',
+    50,
+    [
+      ...starterGroup2.map((w) => ({
+        id: 0, type: 'intro' as const,
+        prompt: 'Động từ / Giới từ / Phương vị vỡ lòng:',
+        targetHanzi: w.hanzi, targetPinyin: w.pinyin, hanViet: w.hv,
+        targetVietnamese: w.meaning, audioText: w.hanzi
+      })),
       ...(['我', '是', '有', '去'] as const).map((ch, idx) =>
         makeWriteExercise(ch, ['wǒ', 'shì', 'yǒu', 'qù'][idx], '', `Tập viết chữ "${ch}"`)
       ),
@@ -1245,7 +1458,7 @@ function createLevel0Chapters(): LessonChapter[] {
           .sort((a, b) => ((a.hanzi.charCodeAt(0) + idx) % 3) - 1);
         return {
           id: 0, type: 'scramble' as const,
-          prompt: 'Nghe Loa và ghép câu tiếng Trung đầu tiên:',
+          prompt: 'Nghe Loa và ghép câu từ chữ vừa học:',
           targetVietnamese: row.meaning,
           correctOrder: row.blocks,
           scrambleWords: pairs.map((x) => x.hanzi),
@@ -1253,7 +1466,6 @@ function createLevel0Chapters(): LessonChapter[] {
           audioText: row.hanzi
         };
       }),
-      // Lặp 2 câu lõi đầu tiên qua Micro
       makeSpeakExercise('我很好', 'wǒ hěn hǎo', 'Tôi rất tốt / khỏe', 'sentence', 'Chốt Ải 0 — Nói câu đầu tiên thật tự tin:'),
       makeSpeakExercise('你好吗', 'nǐ hǎo ma', 'Bạn khỏe không?', 'sentence', 'Chốt Ải 0 — Hỏi thăm thật tự nhiên:')
     ]
@@ -1295,10 +1507,10 @@ function createLevel0Chapters(): LessonChapter[] {
     {
       levelNumber: 0, chapterNumber: 5,
       title: `Số đếm & ${LEVEL_0_STARTER_CHARS.length} Chữ vỡ lòng`,
-      difficultyLabel: 'Chương 5 • 2 phần',
+      difficultyLabel: 'Chương 5 • 3 phần',
       badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-      description: 'Thuộc bộ số đếm, đại từ, động từ lõi và ghép những câu đầu đời.',
-      xpReward: 85, subUnits: [su0_10, su0_11], lesson: su0_10.lesson
+      description: 'Học trọn số đếm, đại từ, trợ từ, động từ lõi trước rồi mới ghép những câu đầu đời.',
+      xpReward: 130, subUnits: [su0_10, su0_11, su0_12], lesson: su0_10.lesson
     }
   ];
 }
@@ -1310,6 +1522,7 @@ function createLevel0Chapters(): LessonChapter[] {
 function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
   const { levelNumber, topicTitle, words, sentences, qas } = bank;
   const cleanScramble = CLEAN_SCRAMBLE_BY_LEVEL[levelNumber] || [];
+  const cleanQas = cleanScramble.length > 0 ? buildCleanQasForLevel(levelNumber, cleanScramble, qas) : qas;
 
   const pickHardIndices = (indices: number[], count: number) =>
     [...indices]
@@ -1704,14 +1917,14 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
           levelNumber * 19 + idx
         )
       })),
-      ...qas.map((qa, idx) => ({
+      ...cleanQas.map((qa, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Nghe câu hỏi "${qa.questionHanzi}" (${qa.questionMeaning}), chọn cách đáp tự nhiên:`,
         targetHanzi: qa.questionHanzi,
         targetPinyin: qa.questionPinyin,
         audioText: qa.questionHanzi,
         options: buildOptions(
-          qa, qas, (x) => x.answerHanzi,
+          qa, cleanQas, (x) => x.answerHanzi,
           (x, isCorrect, id) => ({ id, text: x.answerHanzi, subText: x.answerPinyin, isCorrect }),
           levelNumber * 23 + idx
         )
@@ -1793,12 +2006,14 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
     'Thực chiến đủ 8 tình huống Q&A: nghe chọn đáp án, ghép câu sạch, nhắn tin & đối đáp Micro.',
     55,
     [
-      ...qas.map((qa, idx) => ({
+      ...cleanQas.map((qa, idx) => ({
         id: 0, type: 'choice' as const,
         prompt: `Đối phương hỏi: "${qa.questionHanzi}" (${qa.questionMeaning}), chọn câu đáp đúng:`,
+        targetHanzi: qa.questionHanzi,
+        targetPinyin: qa.questionPinyin,
         audioText: qa.questionHanzi,
         options: buildOptions(
-          qa, qas, (x) => x.answerHanzi,
+          qa, cleanQas, (x) => x.answerHanzi,
           (x, isCorrect, id) => ({ id, text: x.answerHanzi, subText: x.answerPinyin, isCorrect }),
           levelNumber * 31 + idx
         )
@@ -1806,13 +2021,14 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
       ...qaScrambleIndices.filter((i) => cleanScramble[i]).map((i, idx) =>
         buildPinyinScrambleFromClean(cleanScramble[i], cleanScramble, levelNumber * 37 + idx)
       ),
-      ...[0, 2, 4, 6, 7].map((i) =>
-        makePinyinToHanzi(
-          qas[i].answerHanzi, qas[i].answerPinyin, qas[i].answerMeaning,
-          `Nhắn tin trả lời câu hỏi "${qas[i].questionMeaning}":`
-        )
-      ),
-      ...qas.map((qa) =>
+      ...[0, 2, 4, 6, 7].map((i) => {
+        const qa = cleanQas[i % cleanQas.length];
+        return makePinyinToHanzi(
+          qa.answerHanzi, qa.answerPinyin, qa.answerMeaning,
+          `Nhắn tin trả lời câu hỏi "${qa.questionMeaning}":`
+        );
+      }),
+      ...cleanQas.map((qa) =>
         makeSpeakExercise(
           qa.answerHanzi, qa.answerPinyin, qa.answerMeaning, 'qaReflex',
           'Nghe câu hỏi bên dưới và tự bật miệng đáp lại:',
@@ -1824,12 +2040,13 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
         )
       ),
       // Chỉ lặp 3 tình huống cốt lõi chốt ải
-      ...[0, 3, 7].map((i) =>
-        makeSpeakExercise(
-          qas[i].answerHanzi, qas[i].answerPinyin, qas[i].answerMeaning, 'shadow',
+      ...[0, 3, 7].map((i) => {
+        const qa = cleanQas[i % cleanQas.length];
+        return makeSpeakExercise(
+          qa.answerHanzi, qa.answerPinyin, qa.answerMeaning, 'shadow',
           'Chốt ải — Đọc thật tự tin câu đáp mẫu quan trọng:'
-        )
-      )
+        );
+      })
     ]
   );
 
@@ -2021,18 +2238,24 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
     })
   ];
 
-  const qaChoiceGroup: Exercise[] = [1, 2, 5, 6].map((i, idx) => ({
-    id: 0, type: 'choice' as const,
-    prompt: `Đối phương hỏi: "${qas[i].questionHanzi}" (${qas[i].questionMeaning}), bạn đáp thế nào?`,
-    targetHanzi: qas[i].questionHanzi,
-    targetPinyin: qas[i].questionPinyin,
-    audioText: qas[i].questionHanzi,
-    options: buildOptions(
-      qas[i], qas, (x) => x.answerHanzi,
-      (x, isCorrect, id) => ({ id, text: x.answerHanzi, subText: x.answerPinyin, isCorrect }),
-      levelNumber * 41 + idx
-    )
-  }));
+  const cleanReviewQas =
+    cleanScramble.length > 0 ? buildCleanQasForLevel(levelNumber, cleanScramble, qas) : qas;
+
+  const qaChoiceGroup: Exercise[] = [1, 2, 5, 6].map((i, idx) => {
+    const qa = cleanReviewQas[i % cleanReviewQas.length];
+    return {
+      id: 0, type: 'choice' as const,
+      prompt: `Đối phương hỏi: "${qa.questionHanzi}" (${qa.questionMeaning}), bạn đáp thế nào?`,
+      targetHanzi: qa.questionHanzi,
+      targetPinyin: qa.questionPinyin,
+      audioText: qa.questionHanzi,
+      options: buildOptions(
+        qa, cleanReviewQas, (x) => x.answerHanzi,
+        (x, isCorrect, id) => ({ id, text: x.answerHanzi, subText: x.answerPinyin, isCorrect }),
+        levelNumber * 41 + idx
+      )
+    };
+  });
 
   const speakGroup: Exercise[] = [
     ...[3, 14].map((i) =>
@@ -2049,17 +2272,18 @@ export function buildLevelReviewLesson(levelNumber: number): InteractiveLesson |
         `Đọc trôi chảy câu giao tiếp (${s.meaning}):`
       );
     }),
-    ...[4, 7].map((i) =>
-      makeSpeakExercise(
-        qas[i].answerHanzi, qas[i].answerPinyin, qas[i].answerMeaning, 'qaReflex',
+    ...[4, 7].map((i) => {
+      const qa = cleanReviewQas[i % cleanReviewQas.length];
+      return makeSpeakExercise(
+        qa.answerHanzi, qa.answerPinyin, qa.answerMeaning, 'qaReflex',
         'Phản xạ đối đáp tổng hợp — Nghe hỏi & tự bật miệng trả lời:',
         {
-          questionHanzi: qas[i].questionHanzi,
-          questionPinyin: qas[i].questionPinyin,
-          questionMeaning: qas[i].questionMeaning
+          questionHanzi: qa.questionHanzi,
+          questionPinyin: qa.questionPinyin,
+          questionMeaning: qa.questionMeaning
         }
-      )
-    )
+      );
+    })
   ];
 
   const buckets = [
