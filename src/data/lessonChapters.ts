@@ -1639,15 +1639,19 @@ function createChaptersFromTopic(bank: TopicBank): LessonChapter[] {
   // -----------------------------------------------------------------------
   const ch5Title = CHAPTER_TEMPLATES[5].title;
   const cleanAll = cleanScramble.length > 0 ? buildCleanSentencesFromScramble(cleanScramble, words, levelNumber * 13) : sentences;
-  // Prefer multi-clause / multi-word sentences (>= 4 Hanzi) so whole taught words are blanked cleanly
-  const longClean = cleanAll.filter((s) => s.hanzi.replace(/[，、？！。,.?!]/g, '').length >= 4);
-  const multiWordClean =
-    longClean.length >= 16
-      ? longClean
-      : cleanAll.filter((s) => s.hanzi.replace(/[，、？！。,.?!]/g, '').length >= 3);
+  // Prioritize sentences >= 4 Hanzi so blanks always sit inside full multi-word sentences and extract whole taught words
+  const taughtWordSet = new Set(words.map((w) => w.hanzi));
+  const cleanByRichness = [
+    ...cleanAll.filter((s) => s.hanzi.replace(/[，、？！。,.?!]/g, '').length >= 4),
+    ...cleanAll.filter(
+      (s) =>
+        s.hanzi.replace(/[，、？！。,.?!]/g, '').length === 3 &&
+        taughtWordSet.has(s.fillTarget)
+    )
+  ];
   const ch5Sentences: TopicSentence[] = [];
-  for (let i = 0; i < 18 && multiWordClean.length > 0; i++) {
-    ch5Sentences.push(multiWordClean[i % multiWordClean.length]);
+  for (let i = 0; i < 18 && cleanByRichness.length > 0; i++) {
+    ch5Sentences.push(cleanByRichness[i % cleanByRichness.length]);
   }
   const safeCh5Sents = ch5Sentences.length >= 18 ? ch5Sentences : sentences;
 
